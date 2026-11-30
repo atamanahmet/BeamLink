@@ -33,6 +33,19 @@ beamlink-peer-dist/
 
 # ── Secrets ───────────────────────────────────────────────────────
 .env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.p12
+*.p8
+*.jks
+*.keystore
+*.pem
+
+# ── Local tooling (not part of the project) ─────────────
+.cursor/
 
 # ── IDEs ──────────────────────────────────────────────────────────
 .idea/
