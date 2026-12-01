@@ -277,12 +277,12 @@ test-frontend:
 test-nexus:
 	@echo ""
 	@echo "▸ [nexus] Maven clean test"
-	cd $(NEXUS_JAVA_DIR) && mvn clean test
+	cd $(ROOT_DIR) && mvn -B -ntp -pl beamlink-nexus -am clean test
 
 test-peer:
 	@echo ""
 	@echo "▸ [peer] Maven clean test"
-	cd $(PEER_JAVA_DIR) && mvn clean test
+	cd $(ROOT_DIR) && mvn -B -ntp -pl beamlink-peer -am clean test
 
 # cleanTestDebugUnitTest removes old result XML. The count prints even when tests fail, then make exits with the Gradle status
 test-android: _check-java
@@ -304,12 +304,12 @@ test-android: _check-java
 _maven-nexus:
 	@echo ""
 	@echo "▸ [nexus] Step 1 - Maven package"
-	cd $(NEXUS_JAVA_DIR) && mvn clean package -DskipTests
+	cd $(ROOT_DIR) && mvn -B -ntp -pl beamlink-nexus -am clean package -DskipTests
 
 _maven-peer:
 	@echo ""
 	@echo "▸ [peer] Step 1 - Maven package"
-	cd $(PEER_JAVA_DIR) && mvn clean package -DskipTests
+	cd $(ROOT_DIR) && mvn -B -ntp -pl beamlink-peer -am clean package -DskipTests
 
 # Globs target/ so the version number in the JAR filename doesn't matter
 _copy-nexus:
