@@ -2,14 +2,14 @@ package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.nexus.dto.InitiateBatchTransferRequest;
-import com.atamanahmet.beamlink.nexus.dto.InitiateBatchTransferResponse;
-import com.atamanahmet.beamlink.nexus.dto.ReceiveBatchRequest;
-import com.atamanahmet.beamlink.nexus.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferRequest;
+import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferResponse;
+import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
-import com.atamanahmet.beamlink.nexus.util.PathNormalizer;
+import com.atamanahmet.beamlink.common.util.PathNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,6 +23,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.nexus.service.GroupTransferContext;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.service.SkipSourceEntryRule;
+import com.atamanahmet.beamlink.common.service.RegisterRejectRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -130,7 +134,7 @@ public class BatchSenderService {
 
     public void resume(UUID batchTransferId) {
         var bt = batchTransferService.get(batchTransferId);
-        if (bt.getStatus() != com.atamanahmet.beamlink.nexus.domain.enums.GroupTransferStatus.PAUSED) {
+        if (bt.getStatus() != com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus.PAUSED) {
             throw new FileTransferException("Batch transfer is not paused, current status: " + bt.getStatus(), null);
         }
 

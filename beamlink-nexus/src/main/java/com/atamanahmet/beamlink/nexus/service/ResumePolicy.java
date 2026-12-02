@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.nexus.domain.enums.ResumePolicyMode;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.ResumePolicyMode;
 
 /**
  * Pure resume rules. Default mode is OWNER_ONLY.

@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.nexus.service.GroupTransferContext;
 @Slf4j
 @Service
 @RequiredArgsConstructor

@@ -2,9 +2,9 @@ package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.peer.exception.TransferErrorCodes;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.exception.TransferErrorCodes;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;

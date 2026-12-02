@@ -4,9 +4,9 @@ import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.peer.service.GroupTransferContext;
 @Slf4j
 @Component
 @RequiredArgsConstructor

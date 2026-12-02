@@ -51,6 +51,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.nexus.exception.ProblemDetailWriter;
 class ProblemDetailMvcTest {
 
     private MockMvc mvc;

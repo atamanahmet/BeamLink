@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.util.FileChecksum;
+import com.atamanahmet.beamlink.common.util.FileChecksum;
 
 /**
  * Pure checks for the X-Chunk-SHA256 header vs chunk bytes.

@@ -1,19 +1,19 @@
 package com.atamanahmet.beamlink.nexus.http;
 
-import com.atamanahmet.beamlink.nexus.constants.TransferConstants;
-import com.atamanahmet.beamlink.nexus.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.nexus.dto.InitiateTransferRequest;
-import com.atamanahmet.beamlink.nexus.dto.ReceiveBatchRequest;
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
+import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
 import com.atamanahmet.beamlink.nexus.dto.ReceiveDirectoryRequest;
 import com.atamanahmet.beamlink.nexus.domain.Device;
-import com.atamanahmet.beamlink.nexus.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
-import com.atamanahmet.beamlink.nexus.security.PeerTransport;
+import com.atamanahmet.beamlink.common.security.PeerTransport;
 import com.atamanahmet.beamlink.nexus.service.DeviceService;
 import com.atamanahmet.beamlink.nexus.service.NexusService;
-import com.atamanahmet.beamlink.nexus.service.RegisterRejectRule;
-import com.atamanahmet.beamlink.nexus.service.SessionLostRule;
-import com.atamanahmet.beamlink.nexus.service.StartOffsetRule;
+import com.atamanahmet.beamlink.common.service.RegisterRejectRule;
+import com.atamanahmet.beamlink.common.service.SessionLostRule;
+import com.atamanahmet.beamlink.common.service.StartOffsetRule;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.common.http.HttpSender;
 @Slf4j
 @Component
 @RequiredArgsConstructor

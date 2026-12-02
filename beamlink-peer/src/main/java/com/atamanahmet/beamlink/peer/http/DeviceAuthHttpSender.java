@@ -10,6 +10,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.common.http.HttpSender;
 /**
  * Injects device auth headers on every outbound request.
  * Only place in codebase that knows about X-Public-Token and X-Public-Id.

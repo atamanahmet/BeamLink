@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.dto;
 
-import com.atamanahmet.beamlink.nexus.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;

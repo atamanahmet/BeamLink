@@ -1,10 +1,13 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.exception.ChunkHttpException;
-import com.atamanahmet.beamlink.nexus.exception.OffsetMismatchException;
-import com.atamanahmet.beamlink.nexus.exception.TransferErrorCodes;
+import com.atamanahmet.beamlink.common.exception.ChunkHttpException;
+import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.common.exception.TransferErrorCodes;
 import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
 
+import com.atamanahmet.beamlink.common.service.DiskPauseRule;
+import com.atamanahmet.beamlink.common.service.PeerUnreachable;
+import com.atamanahmet.beamlink.common.service.SendFailureKind;
 /**
  * Classifies send failures as OFFLINE, RETRY, RESYNC, CHUNK_CORRUPT, or FATAL.
  */

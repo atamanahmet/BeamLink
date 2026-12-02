@@ -3,14 +3,14 @@ package com.atamanahmet.beamlink.nexus.service;
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.nexus.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.nexus.dto.InitiateDirectoryTransferRequest;
-import com.atamanahmet.beamlink.nexus.dto.InitiateDirectoryTransferResponse;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.dto.InitiateDirectoryTransferRequest;
+import com.atamanahmet.beamlink.common.dto.InitiateDirectoryTransferResponse;
 import com.atamanahmet.beamlink.nexus.dto.ReceiveDirectoryRequest;
-import com.atamanahmet.beamlink.nexus.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
-import com.atamanahmet.beamlink.nexus.util.PathNormalizer;
+import com.atamanahmet.beamlink.common.util.PathNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.nexus.service.GroupTransferContext;
+import com.atamanahmet.beamlink.common.service.SkipSourceEntryRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

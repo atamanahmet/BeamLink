@@ -1,18 +1,18 @@
 package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.nexus.dto.ChunkAckResponse;
-import com.atamanahmet.beamlink.nexus.exception.ChunkHttpException;
-import com.atamanahmet.beamlink.nexus.exception.ChunkRetryExhaustedException;
-import com.atamanahmet.beamlink.nexus.exception.FileTransferException;
-import com.atamanahmet.beamlink.nexus.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.dto.ChunkAckResponse;
+import com.atamanahmet.beamlink.common.exception.ChunkHttpException;
+import com.atamanahmet.beamlink.common.exception.ChunkRetryExhaustedException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.nexus.config.TransferProperties;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
-import com.atamanahmet.beamlink.nexus.constants.TransferConstants;
-import com.atamanahmet.beamlink.nexus.util.FileChecksum;
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
+import com.atamanahmet.beamlink.common.util.FileChecksum;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -37,6 +37,10 @@ import java.util.function.Supplier;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.atamanahmet.beamlink.common.service.DiskReserveRule;
+import com.atamanahmet.beamlink.common.service.OffsetResyncRule;
+import com.atamanahmet.beamlink.common.service.SendFailureKind;
+import com.atamanahmet.beamlink.common.service.SessionLostRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

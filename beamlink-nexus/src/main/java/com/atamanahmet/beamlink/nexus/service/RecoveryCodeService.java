@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.nexus.security.RecoveryCodeFormat;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

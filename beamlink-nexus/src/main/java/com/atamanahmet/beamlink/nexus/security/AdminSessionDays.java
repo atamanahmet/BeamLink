@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.security;
 
-import com.atamanahmet.beamlink.nexus.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 
 import java.util.Set;
 

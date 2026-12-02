@@ -1,10 +1,10 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.exception.ChunkHttpException;
-import com.atamanahmet.beamlink.peer.exception.ChunkRetryExhaustedException;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
-import com.atamanahmet.beamlink.peer.exception.OffsetMismatchException;
-import com.atamanahmet.beamlink.peer.exception.TransferErrorCodes;
+import com.atamanahmet.beamlink.common.exception.ChunkHttpException;
+import com.atamanahmet.beamlink.common.exception.ChunkRetryExhaustedException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.common.exception.TransferErrorCodes;
 import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,6 +19,8 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.atamanahmet.beamlink.common.service.DiskReserveRule;
+import com.atamanahmet.beamlink.common.service.SendFailureKind;
 class SendFailureRuleTest {
 
     static Stream<Arguments> cases() {

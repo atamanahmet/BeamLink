@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.domain.enums;
 
-import com.atamanahmet.beamlink.peer.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;

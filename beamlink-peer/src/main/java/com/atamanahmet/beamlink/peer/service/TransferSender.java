@@ -1,18 +1,18 @@
 package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.peer.dto.ChunkAckResponse;
-import com.atamanahmet.beamlink.peer.exception.ChunkHttpException;
-import com.atamanahmet.beamlink.peer.exception.ChunkRetryExhaustedException;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
-import com.atamanahmet.beamlink.peer.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.dto.ChunkAckResponse;
+import com.atamanahmet.beamlink.common.exception.ChunkHttpException;
+import com.atamanahmet.beamlink.common.exception.ChunkRetryExhaustedException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.peer.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
-import com.atamanahmet.beamlink.peer.constants.TransferConstants;
-import com.atamanahmet.beamlink.peer.util.FileChecksum;
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
+import com.atamanahmet.beamlink.common.util.FileChecksum;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -37,6 +37,10 @@ import java.util.function.Supplier;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.atamanahmet.beamlink.common.service.DiskReserveRule;
+import com.atamanahmet.beamlink.common.service.OffsetResyncRule;
+import com.atamanahmet.beamlink.common.service.SendFailureKind;
+import com.atamanahmet.beamlink.common.service.SessionLostRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

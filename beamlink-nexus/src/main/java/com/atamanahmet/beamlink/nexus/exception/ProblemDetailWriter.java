@@ -1,5 +1,7 @@
 package com.atamanahmet.beamlink.nexus.exception;
 
+
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import jakarta.servlet.http.HttpServletResponse;

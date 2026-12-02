@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 
 /**
  * SOURCE wins when both sides pause at once.

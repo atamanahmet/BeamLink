@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.websocket;
 
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.nexus.dto.PeerDTO;
 import com.atamanahmet.beamlink.nexus.mapper.PeerMapper;
 import com.atamanahmet.beamlink.nexus.service.DeviceSessionService;

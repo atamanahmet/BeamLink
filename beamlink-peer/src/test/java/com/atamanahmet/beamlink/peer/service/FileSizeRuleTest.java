@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.atamanahmet.beamlink.peer.service.FileSizeRule;
 class FileSizeRuleTest {
 
     @Test

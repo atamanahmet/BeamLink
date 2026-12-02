@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.repository;
 
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

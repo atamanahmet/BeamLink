@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.exception.SystemOperationException;
+import com.atamanahmet.beamlink.common.exception.SystemOperationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

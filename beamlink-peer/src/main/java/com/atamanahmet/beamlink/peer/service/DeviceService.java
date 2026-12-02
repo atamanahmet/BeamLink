@@ -7,7 +7,7 @@ import com.atamanahmet.beamlink.peer.domain.enums.DeviceState;
 import com.atamanahmet.beamlink.peer.dto.DeviceRenameRequest;
 import com.atamanahmet.beamlink.peer.dto.DeviceStatusDTO;
 import com.atamanahmet.beamlink.peer.event.DeviceApprovedEvent;
-import com.atamanahmet.beamlink.peer.exception.NexusOfflineException;
+import com.atamanahmet.beamlink.common.exception.NexusOfflineException;
 import com.atamanahmet.beamlink.peer.repository.DeviceRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;

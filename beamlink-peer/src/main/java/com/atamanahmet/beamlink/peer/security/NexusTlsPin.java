@@ -19,6 +19,7 @@ import java.security.cert.X509Certificate;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
+import com.atamanahmet.beamlink.peer.security.PinnedLeafTrust;
 /**
  * Trusts only a nexus leaf whose SHA-256 pin matches. Pin replaces hostname checks.
  */

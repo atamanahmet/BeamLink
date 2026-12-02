@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.domain;
 
-import com.atamanahmet.beamlink.nexus.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

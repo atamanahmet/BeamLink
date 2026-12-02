@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.exception.ForbiddenException;
+import com.atamanahmet.beamlink.common.exception.ForbiddenException;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;

@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

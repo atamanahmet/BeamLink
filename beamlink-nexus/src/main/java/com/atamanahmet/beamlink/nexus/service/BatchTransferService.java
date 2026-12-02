@@ -2,9 +2,9 @@ package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.nexus.domain.BatchTransfer;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.nexus.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.repository.BatchTransferRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

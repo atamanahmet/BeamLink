@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 
 import java.util.List;
 import java.util.UUID;

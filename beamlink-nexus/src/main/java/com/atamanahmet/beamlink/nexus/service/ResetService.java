@@ -1,8 +1,8 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.nexus.exception.ResetBusyException;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.exception.ResetBusyException;
 import com.atamanahmet.beamlink.nexus.websocket.DeviceWebSocketHandler;
 import com.atamanahmet.beamlink.nexus.websocket.NexusUiWebSocketHandler;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.atamanahmet.beamlink.common.service.ResetBusyRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

@@ -6,6 +6,8 @@ import org.springframework.http.HttpStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.atamanahmet.beamlink.common.service.SendFailureKind;
+import com.atamanahmet.beamlink.common.service.SessionLostRule;
 class SessionLostRuleTest {
 
     @Test

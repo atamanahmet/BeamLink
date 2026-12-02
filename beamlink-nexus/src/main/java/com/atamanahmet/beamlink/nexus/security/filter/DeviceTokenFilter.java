@@ -7,7 +7,7 @@ import com.atamanahmet.beamlink.nexus.security.AdminTokenVersionRule;
 import com.atamanahmet.beamlink.nexus.security.DeviceTokenService;
 import com.atamanahmet.beamlink.nexus.security.enums.Role;
 import com.atamanahmet.beamlink.nexus.security.enums.TokenType;
-import com.atamanahmet.beamlink.nexus.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import com.atamanahmet.beamlink.nexus.exception.InvalidTokenException;
 import com.atamanahmet.beamlink.nexus.exception.ProblemDetailWriter;
 import com.atamanahmet.beamlink.nexus.service.NexusService;

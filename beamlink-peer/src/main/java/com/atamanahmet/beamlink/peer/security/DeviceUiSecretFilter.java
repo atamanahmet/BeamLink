@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.security;
 
-import com.atamanahmet.beamlink.peer.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import com.atamanahmet.beamlink.peer.exception.ProblemDetailWriter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

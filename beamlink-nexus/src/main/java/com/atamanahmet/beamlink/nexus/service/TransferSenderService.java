@@ -2,14 +2,14 @@ package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.nexus.dto.InitiateTransferRequest;
-import com.atamanahmet.beamlink.nexus.dto.InitiateTransferResponse;
-import com.atamanahmet.beamlink.nexus.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
+import com.atamanahmet.beamlink.common.dto.InitiateTransferResponse;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
 import com.atamanahmet.beamlink.nexus.security.DeviceTokenService;
-import com.atamanahmet.beamlink.nexus.util.PathNormalizer;
+import com.atamanahmet.beamlink.common.util.PathNormalizer;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +24,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.common.service.SessionLostRule;
+import com.atamanahmet.beamlink.common.service.RegisterRejectRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

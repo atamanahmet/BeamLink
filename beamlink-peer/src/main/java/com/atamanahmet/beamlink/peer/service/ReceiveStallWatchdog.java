@@ -1,8 +1,8 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.constants.TransferConstants;
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

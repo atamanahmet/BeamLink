@@ -2,7 +2,7 @@ package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.config.NexusAddressHolder;
 import com.atamanahmet.beamlink.peer.config.NexusMdnsDiscovery;
-import com.atamanahmet.beamlink.peer.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.peer.exception.NexusTlsPinMismatchException;
 import com.atamanahmet.beamlink.peer.security.NexusTlsFingerprint;
 import com.atamanahmet.beamlink.peer.security.NexusTlsPin;

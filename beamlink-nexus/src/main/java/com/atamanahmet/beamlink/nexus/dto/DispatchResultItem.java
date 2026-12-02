@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.dto;
 
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferType;
+import com.atamanahmet.beamlink.common.domain.enums.TransferType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 

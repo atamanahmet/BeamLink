@@ -2,9 +2,9 @@ package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.nexus.config.TransferProperties;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.nexus.exception.TransferErrorCodes;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.exception.TransferErrorCodes;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;

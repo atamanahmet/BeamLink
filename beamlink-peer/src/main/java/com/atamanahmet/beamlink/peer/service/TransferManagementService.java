@@ -3,12 +3,12 @@ package com.atamanahmet.beamlink.peer.service;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.peer.exception.InsufficientDiskException;
-import com.atamanahmet.beamlink.peer.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.common.service.DiskReserveRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

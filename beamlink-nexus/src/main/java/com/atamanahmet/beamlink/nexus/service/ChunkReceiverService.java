@@ -3,16 +3,16 @@ package com.atamanahmet.beamlink.nexus.service;
 import com.atamanahmet.beamlink.nexus.domain.BatchTransfer;
 import com.atamanahmet.beamlink.nexus.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.nexus.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.nexus.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.nexus.dto.ChunkAckResponse;
-import com.atamanahmet.beamlink.nexus.dto.ReceiveBatchRequest;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.dto.ChunkAckResponse;
+import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
 import com.atamanahmet.beamlink.nexus.dto.ReceiveDirectoryRequest;
-import com.atamanahmet.beamlink.nexus.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.exception.InsufficientDiskException;
-import com.atamanahmet.beamlink.nexus.exception.InvalidRequestException;
-import com.atamanahmet.beamlink.nexus.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.nexus.config.TransferProperties;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
@@ -34,6 +34,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.atamanahmet.beamlink.common.service.DiskReserveRule;
+import com.atamanahmet.beamlink.common.service.FinalSizeRule;
+import com.atamanahmet.beamlink.common.service.ReceiveOffsetRule;
+import com.atamanahmet.beamlink.nexus.service.FileSizeRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

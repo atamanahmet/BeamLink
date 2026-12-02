@@ -2,9 +2,9 @@ package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.peer.repository.BatchTransferRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

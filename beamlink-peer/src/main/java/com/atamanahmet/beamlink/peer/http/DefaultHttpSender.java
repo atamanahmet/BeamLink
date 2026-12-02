@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.atamanahmet.beamlink.common.http.HttpSender;
 /**
  * Delegates to the JDK HttpClient
  */

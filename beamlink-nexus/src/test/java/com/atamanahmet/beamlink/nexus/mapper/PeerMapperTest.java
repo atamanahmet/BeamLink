@@ -8,7 +8,7 @@ import com.atamanahmet.beamlink.nexus.dto.PeerSummaryResponse;
 import com.atamanahmet.beamlink.nexus.security.DeviceTokenService;
 import com.atamanahmet.beamlink.nexus.security.NexusTlsCert;
 import com.atamanahmet.beamlink.nexus.security.NexusTlsFingerprint;
-import com.atamanahmet.beamlink.nexus.security.PeerTransport;
+import com.atamanahmet.beamlink.common.security.PeerTransport;
 import com.atamanahmet.beamlink.nexus.service.NexusService;
 import org.junit.jupiter.api.Test;
 

@@ -13,6 +13,8 @@ import java.security.cert.CertificateException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 class ErrorReasonClassifierTest {
 
     @Test

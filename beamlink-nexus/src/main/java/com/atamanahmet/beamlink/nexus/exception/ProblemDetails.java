@@ -9,6 +9,7 @@ import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
 /**
  * Builds RFC 9457 ProblemDetail with code, reason, and correlation id.
  */

@@ -3,13 +3,13 @@ package com.atamanahmet.beamlink.peer.service;
 import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.peer.dto.InitiateDirectoryTransferRequest;
-import com.atamanahmet.beamlink.peer.dto.InitiateDirectoryTransferResponse;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.dto.InitiateDirectoryTransferRequest;
+import com.atamanahmet.beamlink.common.dto.InitiateDirectoryTransferResponse;
 import com.atamanahmet.beamlink.peer.dto.ReceiveDirectoryRequest;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
-import com.atamanahmet.beamlink.peer.util.PathNormalizer;
+import com.atamanahmet.beamlink.common.util.PathNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,6 +29,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.peer.service.GroupTransferContext;
+import com.atamanahmet.beamlink.common.service.SkipSourceEntryRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

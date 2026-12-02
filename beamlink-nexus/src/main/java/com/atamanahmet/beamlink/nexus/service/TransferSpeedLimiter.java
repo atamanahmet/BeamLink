@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.atamanahmet.beamlink.common.service.SpeedLimitMath;
 /**
  * Shared total and per-transfer byte buckets. Null rate means unlimited.
  */

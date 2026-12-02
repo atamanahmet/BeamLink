@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.nexus.dto.DeviceDTO;
-import com.atamanahmet.beamlink.nexus.dto.DeviceRenameResponse;
+import com.atamanahmet.beamlink.common.dto.DeviceRenameResponse;
 import com.atamanahmet.beamlink.nexus.event.DeviceApprovedEvent;
 import com.atamanahmet.beamlink.nexus.event.DeviceRenamedEvent;
 import com.atamanahmet.beamlink.nexus.mapper.PeerMapper;

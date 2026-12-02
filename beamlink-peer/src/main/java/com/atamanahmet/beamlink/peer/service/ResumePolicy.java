@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.peer.domain.enums.ResumePolicyMode;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.ResumePolicyMode;
 
 /**
  * Pure resume rules. Default mode is OWNER_ONLY.

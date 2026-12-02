@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.exception.ErrorReason;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import org.junit.jupiter.api.Test;
 
 import javax.net.ssl.SSLException;

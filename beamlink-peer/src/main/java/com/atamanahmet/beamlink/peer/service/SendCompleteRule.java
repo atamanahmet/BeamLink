@@ -1,7 +1,8 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 
+import com.atamanahmet.beamlink.common.service.FinalSizeRule;
 public final class SendCompleteRule {
 
     private SendCompleteRule() {}

@@ -1,9 +1,9 @@
 package com.atamanahmet.beamlink.nexus.http;
 
 import com.atamanahmet.beamlink.nexus.domain.Device;
-import com.atamanahmet.beamlink.nexus.dto.InitiateTransferRequest;
-import com.atamanahmet.beamlink.nexus.exception.ErrorReason;
-import com.atamanahmet.beamlink.nexus.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.service.DeviceService;
 import com.atamanahmet.beamlink.nexus.service.FileTransferErrorRule;
 import com.atamanahmet.beamlink.nexus.service.NexusService;
@@ -21,6 +21,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.atamanahmet.beamlink.common.http.HttpSender;
 class TransferHttpClientStatusErrorTest {
 
     /**

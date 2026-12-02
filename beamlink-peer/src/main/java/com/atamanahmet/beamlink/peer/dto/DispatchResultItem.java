@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.dto;
 
-import com.atamanahmet.beamlink.peer.domain.enums.TransferType;
+import com.atamanahmet.beamlink.common.domain.enums.TransferType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 

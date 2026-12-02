@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
 /**
  * One log line per error. Detail and cause chain stay in the log.
  */

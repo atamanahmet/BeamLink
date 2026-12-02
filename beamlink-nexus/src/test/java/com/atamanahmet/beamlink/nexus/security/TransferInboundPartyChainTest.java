@@ -1,16 +1,16 @@
 package com.atamanahmet.beamlink.nexus.security;
 
-import com.atamanahmet.beamlink.nexus.constants.TransferConstants;
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
 import com.atamanahmet.beamlink.nexus.domain.Device;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.nexus.domain.enums.DeviceState;
-import com.atamanahmet.beamlink.nexus.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.nexus.repository.DeviceRepository;
 import com.atamanahmet.beamlink.nexus.repository.FileTransferRepository;
 import com.atamanahmet.beamlink.nexus.service.NexusAuthService;
 import com.atamanahmet.beamlink.nexus.service.NexusService;
 import com.atamanahmet.beamlink.nexus.service.StorageService;
-import com.atamanahmet.beamlink.nexus.util.FileChecksum;
+import com.atamanahmet.beamlink.common.util.FileChecksum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

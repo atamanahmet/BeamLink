@@ -1,11 +1,11 @@
 package com.atamanahmet.beamlink.peer.security;
 
-import com.atamanahmet.beamlink.peer.constants.TransferConstants;
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.peer.repository.FileTransferRepository;
 import com.atamanahmet.beamlink.peer.service.DeviceService;
-import com.atamanahmet.beamlink.peer.util.FileChecksum;
+import com.atamanahmet.beamlink.common.util.FileChecksum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

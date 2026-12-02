@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.peer.repository.FileTransferRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

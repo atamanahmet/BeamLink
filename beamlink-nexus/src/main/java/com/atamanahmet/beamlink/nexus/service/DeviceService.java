@@ -6,7 +6,7 @@ import com.atamanahmet.beamlink.nexus.dto.*;
 import com.atamanahmet.beamlink.nexus.event.DeviceApprovedEvent;
 import com.atamanahmet.beamlink.nexus.event.DeviceRenamedEvent;
 import com.atamanahmet.beamlink.nexus.exception.DeviceNotFoundException;
-import com.atamanahmet.beamlink.nexus.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.nexus.exception.NameAlreadyInUseException;
 import com.atamanahmet.beamlink.nexus.mapper.DeviceMapper;
 import com.atamanahmet.beamlink.nexus.mapper.PeerMapper;

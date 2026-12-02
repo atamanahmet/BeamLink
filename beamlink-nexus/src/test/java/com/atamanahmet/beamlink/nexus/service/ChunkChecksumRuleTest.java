@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.util.FileChecksum;
+import com.atamanahmet.beamlink.common.util.FileChecksum;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;

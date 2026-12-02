@@ -3,17 +3,17 @@ package com.atamanahmet.beamlink.peer.service;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.peer.dto.ChunkAckResponse;
-import com.atamanahmet.beamlink.peer.dto.ReceiveBatchRequest;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.dto.ChunkAckResponse;
+import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
 import com.atamanahmet.beamlink.peer.dto.ReceiveDirectoryRequest;
 import com.atamanahmet.beamlink.peer.dto.TransferLogDTO;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.peer.exception.InsufficientDiskException;
-import com.atamanahmet.beamlink.peer.exception.InvalidRequestException;
-import com.atamanahmet.beamlink.peer.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.peer.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
@@ -35,6 +35,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.atamanahmet.beamlink.common.service.DiskReserveRule;
+import com.atamanahmet.beamlink.common.service.FinalSizeRule;
+import com.atamanahmet.beamlink.common.service.ReceiveOffsetRule;
+import com.atamanahmet.beamlink.peer.service.FileSizeRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

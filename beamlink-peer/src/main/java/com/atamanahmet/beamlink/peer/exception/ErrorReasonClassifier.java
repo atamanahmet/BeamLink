@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeoutException;
 
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
 /**
  * Maps a throwable chain to ErrorReason. Pure, no Spring.
  */

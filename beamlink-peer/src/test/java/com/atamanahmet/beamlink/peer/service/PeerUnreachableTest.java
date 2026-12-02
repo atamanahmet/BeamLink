@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import org.junit.jupiter.api.Test;
 
 import java.net.ConnectException;
@@ -12,6 +12,7 @@ import java.nio.channels.UnresolvedAddressException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.atamanahmet.beamlink.common.service.PeerUnreachable;
 class PeerUnreachableTest {
 
     @Test

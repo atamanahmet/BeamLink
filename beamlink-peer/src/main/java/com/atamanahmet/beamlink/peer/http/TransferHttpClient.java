@@ -1,17 +1,17 @@
 package com.atamanahmet.beamlink.peer.http;
 
-import com.atamanahmet.beamlink.peer.constants.TransferConstants;
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.peer.domain.Peer;
 import com.atamanahmet.beamlink.peer.dto.*;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
-import com.atamanahmet.beamlink.peer.security.PeerTransport;
+import com.atamanahmet.beamlink.common.security.PeerTransport;
 import com.atamanahmet.beamlink.peer.service.DeviceService;
 import com.atamanahmet.beamlink.peer.service.PeerCacheService;
-import com.atamanahmet.beamlink.peer.service.RegisterRejectRule;
-import com.atamanahmet.beamlink.peer.service.SessionLostRule;
-import com.atamanahmet.beamlink.peer.service.StartOffsetRule;
+import com.atamanahmet.beamlink.common.service.RegisterRejectRule;
+import com.atamanahmet.beamlink.common.service.SessionLostRule;
+import com.atamanahmet.beamlink.common.service.StartOffsetRule;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -30,6 +30,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.common.http.HttpSender;
+import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
+import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
 /**
  * All outbound HTTP calls from this device to other devices for transfer coordination.
  * Auth headers injected automatically by DeviceAuthHttpSender.

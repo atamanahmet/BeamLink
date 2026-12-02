@@ -12,7 +12,7 @@ import com.atamanahmet.beamlink.nexus.dto.EnrollmentErrorBody;
 import com.atamanahmet.beamlink.nexus.service.DeviceService;
 import com.atamanahmet.beamlink.nexus.service.DeviceEnrollmentService;
 import com.atamanahmet.beamlink.nexus.service.EnrollmentThrottle;
-import com.atamanahmet.beamlink.nexus.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import com.atamanahmet.beamlink.nexus.exception.ProblemDetails;
 import com.atamanahmet.beamlink.nexus.service.NexusResumePolicyStore;
 import com.atamanahmet.beamlink.nexus.websocket.DeviceWebSocketHandler;

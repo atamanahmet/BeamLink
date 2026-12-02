@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.dto;
 
-import com.atamanahmet.beamlink.peer.domain.enums.PauseOwner;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;

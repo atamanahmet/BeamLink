@@ -1,10 +1,10 @@
 package com.atamanahmet.beamlink.peer.controller;
 
-import com.atamanahmet.beamlink.peer.constants.TransferConstants;
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.peer.dto.*;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.peer.security.PeerPrincipal;
 import com.atamanahmet.beamlink.peer.service.ChunkReceiverService;
 import com.atamanahmet.beamlink.peer.service.FileSizeRule;
@@ -22,6 +22,9 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 
+import com.atamanahmet.beamlink.common.dto.ChunkAckResponse;
+import com.atamanahmet.beamlink.common.dto.PrepareReceiveRequest;
+import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
 @Slf4j
 @RestController
 @RequestMapping("/api/transfers")

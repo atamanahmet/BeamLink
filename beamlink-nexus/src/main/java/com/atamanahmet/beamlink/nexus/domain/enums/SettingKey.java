@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.domain.enums;
 
-import com.atamanahmet.beamlink.nexus.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 
 /**
  * Typed settings registry. Bounds live here, not in the DB.

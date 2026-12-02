@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 class SettingsServiceBooleanTest {
 
     private SettingsRepository settingsRepository;
@@ -40,7 +41,7 @@ class SettingsServiceBooleanTest {
                 .thenReturn(Optional.of(new Setting(SettingKey.FIRST_RUN_COMPLETED, "TRUE")));
 
         assertThatThrownBy(() -> settingsService.getBoolean(SettingKey.FIRST_RUN_COMPLETED))
-                .isInstanceOf(com.atamanahmet.beamlink.peer.exception.InvalidRequestException.class)
+                .isInstanceOf(com.atamanahmet.beamlink.common.exception.InvalidRequestException.class)
                 .extracting("code")
                 .isEqualTo("INVALID_SETTING");
     }

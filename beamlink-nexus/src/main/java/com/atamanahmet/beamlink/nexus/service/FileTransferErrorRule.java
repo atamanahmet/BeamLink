@@ -1,8 +1,8 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import com.atamanahmet.beamlink.nexus.exception.ErrorReasonClassifier;
-import com.atamanahmet.beamlink.nexus.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.security.LoopbackAddresses;
 
 /**

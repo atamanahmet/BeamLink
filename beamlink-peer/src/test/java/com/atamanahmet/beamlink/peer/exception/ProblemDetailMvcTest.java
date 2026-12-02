@@ -7,8 +7,8 @@ import com.atamanahmet.beamlink.peer.controller.TransferInboundController;
 import com.atamanahmet.beamlink.peer.controller.TransferManagementController;
 import com.atamanahmet.beamlink.peer.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.peer.dto.InitiateTransferResponse;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.dto.InitiateTransferResponse;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import com.atamanahmet.beamlink.peer.security.PeerPrincipal;
 import com.atamanahmet.beamlink.peer.security.PeerPrincipalMvcSupport;
@@ -73,6 +73,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.peer.exception.ProblemDetailWriter;
 class ProblemDetailMvcTest {
 
     private MockMvc mvc;

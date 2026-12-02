@@ -1,9 +1,9 @@
 package com.atamanahmet.beamlink.peer.http;
 
 import com.atamanahmet.beamlink.peer.domain.Peer;
-import com.atamanahmet.beamlink.peer.dto.InitiateTransferRequest;
-import com.atamanahmet.beamlink.peer.exception.ErrorReason;
-import com.atamanahmet.beamlink.peer.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.peer.service.DeviceService;
 import com.atamanahmet.beamlink.peer.service.FileTransferErrorRule;
 import com.atamanahmet.beamlink.peer.service.PeerCacheService;
@@ -21,6 +21,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.atamanahmet.beamlink.common.http.HttpSender;
 class TransferHttpClientStatusErrorTest {
 
     @Test

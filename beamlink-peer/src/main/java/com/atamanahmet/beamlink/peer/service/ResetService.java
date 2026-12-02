@@ -3,10 +3,10 @@ package com.atamanahmet.beamlink.peer.service;
 import com.atamanahmet.beamlink.peer.config.NexusAddressHolder;
 import com.atamanahmet.beamlink.peer.config.NexusMdnsDiscovery;
 import com.atamanahmet.beamlink.peer.domain.enums.DeviceState;
-import com.atamanahmet.beamlink.peer.domain.enums.GroupTransferStatus;
-import com.atamanahmet.beamlink.peer.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.peer.dto.DeviceResetResponse;
-import com.atamanahmet.beamlink.peer.exception.ResetBusyException;
+import com.atamanahmet.beamlink.common.exception.ResetBusyException;
 import com.atamanahmet.beamlink.peer.security.DeviceKey;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.atamanahmet.beamlink.common.service.ResetBusyRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

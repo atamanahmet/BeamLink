@@ -23,6 +23,13 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.IOException;
 
+import com.atamanahmet.beamlink.common.exception.ErrorReason;
+import com.atamanahmet.beamlink.common.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.ForbiddenException;
+import com.atamanahmet.beamlink.common.exception.InsufficientDiskSpaceException;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.common.exception.ResetBusyException;
 @Slf4j
 @RestControllerAdvice
 @RequiredArgsConstructor

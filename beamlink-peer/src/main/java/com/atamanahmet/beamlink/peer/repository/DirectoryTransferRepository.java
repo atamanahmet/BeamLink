@@ -2,7 +2,7 @@ package com.atamanahmet.beamlink.peer.repository;
 
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
-import com.atamanahmet.beamlink.peer.domain.enums.GroupTransferStatus;
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

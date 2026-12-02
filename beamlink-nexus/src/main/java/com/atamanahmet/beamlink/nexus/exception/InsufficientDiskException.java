@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.exception;
 
-import com.atamanahmet.beamlink.nexus.service.DiskReserveRule;
+import com.atamanahmet.beamlink.common.service.DiskReserveRule;
 
 /**
  * Receiver disk is below the reserve. Maps to 507 INSUFFICIENT_DISK.

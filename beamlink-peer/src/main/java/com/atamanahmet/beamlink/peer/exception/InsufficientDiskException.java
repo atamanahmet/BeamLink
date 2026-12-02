@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.exception;
 
-import com.atamanahmet.beamlink.peer.service.DiskReserveRule;
+import com.atamanahmet.beamlink.common.service.DiskReserveRule;
 
 /**
  * Receiver disk is below the reserve. Maps to 507 INSUFFICIENT_DISK.
