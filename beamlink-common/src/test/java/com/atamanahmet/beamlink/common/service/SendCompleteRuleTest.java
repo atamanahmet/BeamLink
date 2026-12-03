@@ -1,9 +1,10 @@
-package com.atamanahmet.beamlink.nexus.service;
+package com.atamanahmet.beamlink.common.service;
 
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.atamanahmet.beamlink.common.service.SendCompleteRule;
 
 class SendCompleteRuleTest {
 

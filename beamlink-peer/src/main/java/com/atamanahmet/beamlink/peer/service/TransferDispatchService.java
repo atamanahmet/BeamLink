@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.dto.DispatchResultItem;
+import com.atamanahmet.beamlink.common.dto.DispatchResultItem;
 import com.atamanahmet.beamlink.common.dto.InitiateSendRequest;
 import com.atamanahmet.beamlink.common.domain.enums.TransferType;
 import com.atamanahmet.beamlink.peer.dto.*;
@@ -28,7 +28,7 @@ import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferRequest;
 import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferResponse;
 import com.atamanahmet.beamlink.common.dto.InitiateDirectoryTransferRequest;
 import com.atamanahmet.beamlink.common.dto.InitiateDirectoryTransferResponse;
-import com.atamanahmet.beamlink.peer.dto.InitiateSendResponse;
+import com.atamanahmet.beamlink.common.dto.InitiateSendResponse;
 import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
 import com.atamanahmet.beamlink.common.service.SkipSourceEntryRule;
 @Slf4j

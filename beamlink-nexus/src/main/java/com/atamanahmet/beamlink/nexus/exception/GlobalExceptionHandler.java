@@ -2,7 +2,7 @@ package com.atamanahmet.beamlink.nexus.exception;
 
 import com.atamanahmet.beamlink.nexus.dto.EnrollmentErrorBody;
 import com.atamanahmet.beamlink.nexus.service.DeviceEnrollmentService;
-import com.atamanahmet.beamlink.nexus.service.FileSizeRule;
+import com.atamanahmet.beamlink.common.service.FileSizeRule;
 import com.atamanahmet.beamlink.nexus.service.FileTransferErrorRule;
 import tools.jackson.databind.DatabindException;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +30,8 @@ import com.atamanahmet.beamlink.common.exception.InsufficientDiskSpaceException;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.common.exception.ResetBusyException;
+import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 @Slf4j
 @RestControllerAdvice
 @RequiredArgsConstructor

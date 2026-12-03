@@ -4,7 +4,7 @@ import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.common.domain.enums.ResumePolicyMode;
 import com.atamanahmet.beamlink.nexus.domain.enums.SettingKey;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
-import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.common.net.LanIpv4Addresses;
 import com.atamanahmet.beamlink.nexus.service.DiskReserveProvider;
 import com.atamanahmet.beamlink.nexus.service.NexusResumePolicyStore;

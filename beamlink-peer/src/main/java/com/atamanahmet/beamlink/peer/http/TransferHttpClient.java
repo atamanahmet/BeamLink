@@ -5,7 +5,7 @@ import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.peer.domain.Peer;
 import com.atamanahmet.beamlink.peer.dto.*;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
-import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.common.security.PeerTransport;
 import com.atamanahmet.beamlink.peer.service.DeviceService;
 import com.atamanahmet.beamlink.peer.service.PeerCacheService;

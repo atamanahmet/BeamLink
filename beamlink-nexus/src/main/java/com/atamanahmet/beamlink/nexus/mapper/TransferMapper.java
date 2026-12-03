@@ -4,7 +4,7 @@ import com.atamanahmet.beamlink.nexus.domain.BatchTransfer;
 import com.atamanahmet.beamlink.nexus.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferType;
-import com.atamanahmet.beamlink.nexus.dto.TransferSummary;
+import com.atamanahmet.beamlink.common.dto.TransferSummary;
 import com.atamanahmet.beamlink.common.service.SpeedLimitMath;
 import com.atamanahmet.beamlink.nexus.service.SpeedLimitSettingsCache;
 import lombok.RequiredArgsConstructor;

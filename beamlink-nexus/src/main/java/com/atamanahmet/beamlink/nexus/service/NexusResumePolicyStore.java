@@ -4,6 +4,7 @@ import com.atamanahmet.beamlink.common.domain.enums.ResumePolicyMode;
 import com.atamanahmet.beamlink.nexus.domain.enums.SettingKey;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import com.atamanahmet.beamlink.common.service.ResumePolicy;
 
 /**
  * Reads and writes the Nexus resume policy setting.

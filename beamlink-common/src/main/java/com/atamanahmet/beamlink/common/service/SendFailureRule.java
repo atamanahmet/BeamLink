@@ -1,9 +1,9 @@
-package com.atamanahmet.beamlink.peer.service;
+package com.atamanahmet.beamlink.common.service;
 
 import com.atamanahmet.beamlink.common.exception.ChunkHttpException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.common.exception.TransferErrorCodes;
-import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 
 import com.atamanahmet.beamlink.common.service.DiskPauseRule;
 import com.atamanahmet.beamlink.common.service.PeerUnreachable;

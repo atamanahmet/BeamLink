@@ -11,10 +11,10 @@ import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
 import com.atamanahmet.beamlink.peer.dto.ReceiveDirectoryRequest;
 import com.atamanahmet.beamlink.peer.dto.TransferLogDTO;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
-import com.atamanahmet.beamlink.peer.exception.InsufficientDiskException;
+import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
-import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.peer.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +38,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import com.atamanahmet.beamlink.common.service.DiskReserveRule;
 import com.atamanahmet.beamlink.common.service.FinalSizeRule;
 import com.atamanahmet.beamlink.common.service.ReceiveOffsetRule;
-import com.atamanahmet.beamlink.peer.service.FileSizeRule;
+import com.atamanahmet.beamlink.common.service.FileSizeRule;
+import com.atamanahmet.beamlink.common.service.ChunkChecksumRule;
+import com.atamanahmet.beamlink.common.service.GroupStatusRollup;
 @Slf4j
 @Service
 @RequiredArgsConstructor

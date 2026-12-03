@@ -7,9 +7,9 @@ import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
-import com.atamanahmet.beamlink.peer.exception.InsufficientDiskException;
+import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
-import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.UUID;
 
 import com.atamanahmet.beamlink.common.service.DiskReserveRule;
+import com.atamanahmet.beamlink.common.service.GroupStatusRollup;
+import com.atamanahmet.beamlink.common.service.PausedByResolver;
+import com.atamanahmet.beamlink.common.service.ResumePolicy;
 @Slf4j
 @Service
 @RequiredArgsConstructor

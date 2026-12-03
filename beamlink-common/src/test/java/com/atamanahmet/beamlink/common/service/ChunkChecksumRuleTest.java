@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.nexus.service;
+package com.atamanahmet.beamlink.common.service;
 
 import com.atamanahmet.beamlink.common.util.FileChecksum;
 import org.junit.jupiter.api.Test;
@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import com.atamanahmet.beamlink.common.service.ChunkChecksumRule;
 
 class ChunkChecksumRuleTest {
 

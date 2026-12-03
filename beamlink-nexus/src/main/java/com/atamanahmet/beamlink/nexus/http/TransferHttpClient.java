@@ -7,7 +7,7 @@ import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
 import com.atamanahmet.beamlink.nexus.dto.ReceiveDirectoryRequest;
 import com.atamanahmet.beamlink.nexus.domain.Device;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
-import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.common.security.PeerTransport;
 import com.atamanahmet.beamlink.nexus.service.DeviceService;
 import com.atamanahmet.beamlink.nexus.service.NexusService;

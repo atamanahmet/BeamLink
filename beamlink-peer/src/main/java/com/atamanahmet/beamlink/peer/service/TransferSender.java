@@ -8,7 +8,7 @@ import com.atamanahmet.beamlink.common.exception.ChunkHttpException;
 import com.atamanahmet.beamlink.common.exception.ChunkRetryExhaustedException;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
-import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.peer.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import com.atamanahmet.beamlink.common.constants.TransferConstants;
@@ -41,6 +41,9 @@ import com.atamanahmet.beamlink.common.service.DiskReserveRule;
 import com.atamanahmet.beamlink.common.service.OffsetResyncRule;
 import com.atamanahmet.beamlink.common.service.SendFailureKind;
 import com.atamanahmet.beamlink.common.service.SessionLostRule;
+import com.atamanahmet.beamlink.common.service.PausedByResolver;
+import com.atamanahmet.beamlink.common.service.SendCompleteRule;
+import com.atamanahmet.beamlink.common.service.SendFailureRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor

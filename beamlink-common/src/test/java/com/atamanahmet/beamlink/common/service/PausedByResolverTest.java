@@ -1,10 +1,11 @@
-package com.atamanahmet.beamlink.nexus.service;
+package com.atamanahmet.beamlink.common.service;
 
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import com.atamanahmet.beamlink.common.service.PausedByResolver;
 
 class PausedByResolverTest {
 

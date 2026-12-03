@@ -6,7 +6,7 @@ import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.nexus.dto.TransferListPage;
-import com.atamanahmet.beamlink.nexus.dto.TransferSummary;
+import com.atamanahmet.beamlink.common.dto.TransferSummary;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.mapper.TransferMapper;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import com.atamanahmet.beamlink.common.service.ResumePolicy;
 
 @Service
 @RequiredArgsConstructor

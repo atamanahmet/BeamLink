@@ -1,10 +1,10 @@
-package com.atamanahmet.beamlink.nexus.service;
+package com.atamanahmet.beamlink.common.service;
 
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.atamanahmet.beamlink.nexus.service.FileSizeRule;
+import com.atamanahmet.beamlink.common.service.FileSizeRule;
 class FileSizeRuleTest {
 
     @Test

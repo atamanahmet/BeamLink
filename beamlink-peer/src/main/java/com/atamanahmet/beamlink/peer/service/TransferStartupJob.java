@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.atamanahmet.beamlink.peer.service.GroupTransferContext;
+import com.atamanahmet.beamlink.common.service.GroupStatusRollup;
 @Slf4j
 @Component
 @RequiredArgsConstructor

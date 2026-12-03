@@ -7,7 +7,7 @@ import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferRequest;
 import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferResponse;
 import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
-import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
 import com.atamanahmet.beamlink.common.util.PathNormalizer;
 import lombok.RequiredArgsConstructor;

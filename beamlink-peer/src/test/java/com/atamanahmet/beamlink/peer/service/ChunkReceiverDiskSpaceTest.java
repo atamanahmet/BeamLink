@@ -2,7 +2,7 @@ package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
-import com.atamanahmet.beamlink.peer.exception.InsufficientDiskException;
+import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import org.junit.jupiter.api.Test;
 

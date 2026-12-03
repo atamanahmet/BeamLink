@@ -3,7 +3,7 @@ package com.atamanahmet.beamlink.peer.controller;
 import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.domain.enums.SettingKey;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
-import com.atamanahmet.beamlink.peer.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.common.net.LanIpv4Addresses;
 import com.atamanahmet.beamlink.peer.service.DiskReserveProvider;
 import com.atamanahmet.beamlink.peer.service.SettingsService;

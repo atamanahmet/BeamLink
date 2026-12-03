@@ -2,6 +2,7 @@ package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.common.domain.enums.ResumePolicyMode;
 import org.springframework.stereotype.Component;
+import com.atamanahmet.beamlink.common.service.ResumePolicy;
 
 /**
  * In-memory resume policy synced from Nexus ping.

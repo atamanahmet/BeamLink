@@ -22,9 +22,10 @@ import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferResponse;
 import com.atamanahmet.beamlink.common.dto.InitiateDirectoryTransferRequest;
 import com.atamanahmet.beamlink.common.dto.InitiateDirectoryTransferResponse;
 import com.atamanahmet.beamlink.common.dto.InitiateSendRequest;
-import com.atamanahmet.beamlink.nexus.dto.InitiateSendResponse;
+import com.atamanahmet.beamlink.common.dto.InitiateSendResponse;
 import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
 import com.atamanahmet.beamlink.common.service.SkipSourceEntryRule;
+import com.atamanahmet.beamlink.common.dto.DispatchResultItem;
 @Slf4j
 @Service
 @RequiredArgsConstructor

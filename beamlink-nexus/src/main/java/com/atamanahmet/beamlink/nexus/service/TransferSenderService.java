@@ -6,7 +6,7 @@ import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
 import com.atamanahmet.beamlink.common.dto.InitiateTransferResponse;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
-import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
 import com.atamanahmet.beamlink.nexus.security.DeviceTokenService;
 import com.atamanahmet.beamlink.common.util.PathNormalizer;

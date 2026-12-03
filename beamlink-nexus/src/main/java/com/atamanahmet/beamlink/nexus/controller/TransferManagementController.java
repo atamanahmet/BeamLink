@@ -1,12 +1,12 @@
 package com.atamanahmet.beamlink.nexus.controller;
 
 import com.atamanahmet.beamlink.common.dto.InitiateSendRequest;
-import com.atamanahmet.beamlink.nexus.dto.InitiateSendResponse;
+import com.atamanahmet.beamlink.common.dto.InitiateSendResponse;
 import com.atamanahmet.beamlink.common.dto.SpeedLimitRequest;
 import com.atamanahmet.beamlink.nexus.dto.TransferListPage;
-import com.atamanahmet.beamlink.nexus.dto.TransferSummary;
+import com.atamanahmet.beamlink.common.dto.TransferSummary;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
-import com.atamanahmet.beamlink.nexus.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.nexus.service.FileTransferErrorRule;
 import com.atamanahmet.beamlink.nexus.service.TransferDispatchService;
 import com.atamanahmet.beamlink.nexus.service.TransferListPaging;

@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import com.atamanahmet.beamlink.common.dto.TransferSummary;
 
 @Getter
 @NoArgsConstructor

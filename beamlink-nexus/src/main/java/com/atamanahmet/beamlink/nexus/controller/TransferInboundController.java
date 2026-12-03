@@ -6,7 +6,7 @@ import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.nexus.dto.*;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.service.ChunkReceiverService;
-import com.atamanahmet.beamlink.nexus.service.FileSizeRule;
+import com.atamanahmet.beamlink.common.service.FileSizeRule;
 import com.atamanahmet.beamlink.nexus.service.TransferManagementService;
 import com.atamanahmet.beamlink.nexus.service.TransferSenderService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,6 +25,7 @@ import java.util.UUID;
 import com.atamanahmet.beamlink.common.dto.ChunkAckResponse;
 import com.atamanahmet.beamlink.common.dto.PrepareReceiveRequest;
 import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
+import com.atamanahmet.beamlink.common.dto.PauseNotifyRequest;
 @RestController
 @RequestMapping("/api/transfers")
 @RequiredArgsConstructor

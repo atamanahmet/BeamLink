@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.nexus.dto;
+package com.atamanahmet.beamlink.common.dto;
 
 import java.util.List;
 

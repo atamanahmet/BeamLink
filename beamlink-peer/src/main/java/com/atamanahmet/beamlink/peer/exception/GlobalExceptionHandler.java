@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.exception;
 
-import com.atamanahmet.beamlink.peer.service.FileSizeRule;
+import com.atamanahmet.beamlink.common.service.FileSizeRule;
 import com.atamanahmet.beamlink.peer.service.FileTransferErrorRule;
 import tools.jackson.databind.DatabindException;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +31,8 @@ import com.atamanahmet.beamlink.common.exception.NexusOfflineException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.common.exception.ResetBusyException;
 import com.atamanahmet.beamlink.common.exception.SystemOperationException;
+import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 @RestControllerAdvice
 @RequiredArgsConstructor
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
