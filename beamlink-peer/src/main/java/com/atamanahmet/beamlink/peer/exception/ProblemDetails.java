@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.peer.exception;
 
-import com.atamanahmet.beamlink.peer.web.CorrelationIdFilter;
+import com.atamanahmet.beamlink.common.web.CorrelationIdFilter;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

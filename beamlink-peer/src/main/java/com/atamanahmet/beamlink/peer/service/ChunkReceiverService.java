@@ -15,7 +15,7 @@ import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
-import com.atamanahmet.beamlink.peer.config.TransferProperties;
+import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +41,8 @@ import com.atamanahmet.beamlink.common.service.ReceiveOffsetRule;
 import com.atamanahmet.beamlink.common.service.FileSizeRule;
 import com.atamanahmet.beamlink.common.service.ChunkChecksumRule;
 import com.atamanahmet.beamlink.common.service.GroupStatusRollup;
+import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
+import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 @Slf4j
 @Service
 @RequiredArgsConstructor

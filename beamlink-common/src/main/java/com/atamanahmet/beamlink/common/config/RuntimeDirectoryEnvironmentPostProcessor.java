@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.nexus.config;
+package com.atamanahmet.beamlink.common.config;
 
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;

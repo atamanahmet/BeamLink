@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.config.TransferProperties;
+import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
@@ -16,6 +16,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
+import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 
 class ChunkReceiverEmptyFileTest {
 

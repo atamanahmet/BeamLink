@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.peer.service;
+package com.atamanahmet.beamlink.common.service;
 
 import org.springframework.stereotype.Component;
 

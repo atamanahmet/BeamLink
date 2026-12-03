@@ -5,7 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.atamanahmet.beamlink.nexus.service.FileTransferErrorRule;
-import com.atamanahmet.beamlink.nexus.web.CorrelationIdFilter;
+import com.atamanahmet.beamlink.common.web.CorrelationIdFilter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

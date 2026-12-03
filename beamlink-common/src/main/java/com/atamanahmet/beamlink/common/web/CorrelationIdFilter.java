@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.peer.web;
+package com.atamanahmet.beamlink.common.web;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

@@ -1,6 +1,6 @@
 package com.atamanahmet.beamlink.nexus.exception;
 
-import com.atamanahmet.beamlink.nexus.web.CorrelationIdFilter;
+import com.atamanahmet.beamlink.common.web.CorrelationIdFilter;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

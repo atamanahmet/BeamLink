@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import com.atamanahmet.beamlink.common.service.ReceiveStallRule;
+import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 
 /**
  * Pauses stalled receive transfers through the normal pause path.

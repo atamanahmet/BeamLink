@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.peer.config;
+package com.atamanahmet.beamlink.common.config;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

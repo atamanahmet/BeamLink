@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.config.StorageConfig;
-import com.atamanahmet.beamlink.peer.config.TransferProperties;
+import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.peer.domain.enums.SettingKey;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
@@ -27,6 +27,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
+import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 
 class TransferRegisterPartyGuardTest {
 

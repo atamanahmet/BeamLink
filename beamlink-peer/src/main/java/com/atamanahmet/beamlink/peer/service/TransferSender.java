@@ -9,7 +9,7 @@ import com.atamanahmet.beamlink.common.exception.ChunkRetryExhaustedException;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
-import com.atamanahmet.beamlink.peer.config.TransferProperties;
+import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import com.atamanahmet.beamlink.common.constants.TransferConstants;
 import com.atamanahmet.beamlink.common.util.FileChecksum;

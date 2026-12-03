@@ -1,14 +1,14 @@
 package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.config.StorageConfig;
-import com.atamanahmet.beamlink.peer.config.TransferProperties;
+import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.controller.TransferInboundController;
 import com.atamanahmet.beamlink.peer.domain.enums.SettingKey;
 import com.atamanahmet.beamlink.peer.exception.GlobalExceptionHandler;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import com.atamanahmet.beamlink.peer.security.PeerPrincipal;
 import com.atamanahmet.beamlink.peer.security.PeerPrincipalMvcSupport;
-import com.atamanahmet.beamlink.peer.web.CorrelationIdFilter;
+import com.atamanahmet.beamlink.common.web.CorrelationIdFilter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +36,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
+import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 
 class ReceivePathWiringTest {
 

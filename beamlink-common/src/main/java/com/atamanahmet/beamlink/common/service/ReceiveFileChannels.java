@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.nexus.service;
+package com.atamanahmet.beamlink.common.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.DisposableBean;

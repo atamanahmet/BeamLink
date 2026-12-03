@@ -7,7 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = {"com.atamanahmet.beamlink.nexus", "com.atamanahmet.beamlink.common"})
 @EnableScheduling
 @EnableAsync
 public class BeamlinkNexusApplication {

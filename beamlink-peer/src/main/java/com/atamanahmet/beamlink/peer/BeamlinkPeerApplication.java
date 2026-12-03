@@ -16,6 +16,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * Runs on each PC in the network
  */
 @SpringBootApplication(
+        scanBasePackages = {"com.atamanahmet.beamlink.peer", "com.atamanahmet.beamlink.common"},
         exclude = {
                 org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration.class
         }
