@@ -4,7 +4,7 @@ import com.atamanahmet.beamlink.nexus.domain.enums.AuditEventType;
 import com.atamanahmet.beamlink.nexus.domain.enums.AuditOutcome;
 import com.atamanahmet.beamlink.nexus.dto.ResetResponse;
 import com.atamanahmet.beamlink.common.exception.ErrorReason;
-import com.atamanahmet.beamlink.nexus.exception.ProblemDetails;
+import com.atamanahmet.beamlink.common.exception.ProblemDetails;
 import com.atamanahmet.beamlink.nexus.security.EraseAllCallerRule;
 import com.atamanahmet.beamlink.nexus.service.AuditService;
 import com.atamanahmet.beamlink.nexus.service.ResetService;

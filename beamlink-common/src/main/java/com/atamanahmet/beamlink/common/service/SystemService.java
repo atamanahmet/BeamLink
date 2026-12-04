@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.peer.service;
+package com.atamanahmet.beamlink.common.service;
 
 import com.atamanahmet.beamlink.common.exception.SystemOperationException;
 import lombok.extern.slf4j.Slf4j;

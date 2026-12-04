@@ -32,6 +32,8 @@ import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
 import com.atamanahmet.beamlink.common.exception.ResetBusyException;
 import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.ErrorLog;
+import com.atamanahmet.beamlink.common.exception.ProblemDetails;
 @Slf4j
 @RestControllerAdvice
 @RequiredArgsConstructor

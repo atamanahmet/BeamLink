@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.peer.controller;
 
 import com.atamanahmet.beamlink.common.exception.ErrorReason;
-import com.atamanahmet.beamlink.peer.exception.ProblemDetails;
+import com.atamanahmet.beamlink.common.exception.ProblemDetails;
 import com.atamanahmet.beamlink.peer.event.DeviceIdentityEventListener;
 import com.atamanahmet.beamlink.peer.service.DeviceService;
 import com.atamanahmet.beamlink.peer.service.SseEmitters;

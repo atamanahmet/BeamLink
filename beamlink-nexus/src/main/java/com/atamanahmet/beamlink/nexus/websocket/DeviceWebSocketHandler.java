@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.websocket;
 
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
-import com.atamanahmet.beamlink.nexus.exception.ErrorLog;
+import com.atamanahmet.beamlink.common.exception.ErrorLog;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.nexus.dto.LogSyncRequest;

@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.peer.security.config;
 
 import com.atamanahmet.beamlink.common.exception.ErrorReason;
-import com.atamanahmet.beamlink.peer.exception.ProblemDetailWriter;
+import com.atamanahmet.beamlink.common.exception.ProblemDetailWriter;
 import com.atamanahmet.beamlink.peer.security.DeviceUiSecretFilter;
 import com.atamanahmet.beamlink.peer.security.filter.PeerTokenFilter;
 import lombok.RequiredArgsConstructor;

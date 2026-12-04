@@ -18,7 +18,7 @@ import com.atamanahmet.beamlink.nexus.service.RecoveryCodeService;
 import com.atamanahmet.beamlink.nexus.service.SettingsService;
 import com.atamanahmet.beamlink.nexus.service.SpeedLimitSettingsCache;
 import com.atamanahmet.beamlink.nexus.service.StorageService;
-import com.atamanahmet.beamlink.nexus.service.SystemService;
+import com.atamanahmet.beamlink.common.service.SystemService;
 import com.atamanahmet.beamlink.common.web.CorrelationIdFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,7 +55,7 @@ import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
-import com.atamanahmet.beamlink.nexus.exception.ProblemDetailWriter;
+import com.atamanahmet.beamlink.common.exception.ProblemDetailWriter;
 class ProblemDetailMvcTest {
 
     private MockMvc mvc;

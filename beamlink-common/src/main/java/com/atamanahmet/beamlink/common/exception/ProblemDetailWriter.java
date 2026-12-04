@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.nexus.exception;
+package com.atamanahmet.beamlink.common.exception;
 
 
 import com.atamanahmet.beamlink.common.exception.ErrorReason;

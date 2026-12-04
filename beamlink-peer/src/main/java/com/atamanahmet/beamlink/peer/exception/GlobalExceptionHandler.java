@@ -33,6 +33,8 @@ import com.atamanahmet.beamlink.common.exception.ResetBusyException;
 import com.atamanahmet.beamlink.common.exception.SystemOperationException;
 import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
+import com.atamanahmet.beamlink.common.exception.ErrorLog;
+import com.atamanahmet.beamlink.common.exception.ProblemDetails;
 @RestControllerAdvice
 @RequiredArgsConstructor
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {

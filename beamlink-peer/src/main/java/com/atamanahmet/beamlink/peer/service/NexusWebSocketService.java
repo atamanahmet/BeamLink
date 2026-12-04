@@ -2,7 +2,7 @@ package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.event.WsConnectionEvent;
 import com.atamanahmet.beamlink.peer.event.WsMessageEvent;
-import com.atamanahmet.beamlink.peer.exception.ErrorLog;
+import com.atamanahmet.beamlink.common.exception.ErrorLog;
 import com.atamanahmet.beamlink.peer.security.NexusTlsPin;
 import com.atamanahmet.beamlink.peer.websocket.WsEnvelope;
 import tools.jackson.databind.JsonNode;

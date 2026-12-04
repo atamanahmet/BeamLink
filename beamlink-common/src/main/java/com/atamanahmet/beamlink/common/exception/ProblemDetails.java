@@ -1,4 +1,4 @@
-package com.atamanahmet.beamlink.peer.exception;
+package com.atamanahmet.beamlink.common.exception;
 
 import com.atamanahmet.beamlink.common.web.CorrelationIdFilter;
 import org.slf4j.MDC;

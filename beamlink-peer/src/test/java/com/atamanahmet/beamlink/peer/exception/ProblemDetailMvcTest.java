@@ -25,7 +25,7 @@ import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 import com.atamanahmet.beamlink.peer.service.SettingsService;
 import com.atamanahmet.beamlink.peer.service.SpeedLimitSettingsCache;
 import com.atamanahmet.beamlink.peer.service.StorageService;
-import com.atamanahmet.beamlink.peer.service.SystemService;
+import com.atamanahmet.beamlink.common.service.SystemService;
 import com.atamanahmet.beamlink.peer.service.TransferDispatchService;
 import com.atamanahmet.beamlink.peer.service.TransferLogService;
 import com.atamanahmet.beamlink.peer.service.TransferManagementService;
@@ -77,7 +77,7 @@ import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
-import com.atamanahmet.beamlink.peer.exception.ProblemDetailWriter;
+import com.atamanahmet.beamlink.common.exception.ProblemDetailWriter;
 class ProblemDetailMvcTest {
 
     private MockMvc mvc;

@@ -2,7 +2,7 @@ package com.atamanahmet.beamlink.peer.controller;
 
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.peer.service.StorageService;
-import com.atamanahmet.beamlink.peer.service.SystemService;
+import com.atamanahmet.beamlink.common.service.SystemService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

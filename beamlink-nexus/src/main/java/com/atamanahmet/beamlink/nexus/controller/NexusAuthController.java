@@ -11,7 +11,7 @@ import com.atamanahmet.beamlink.nexus.dto.ResetPasswordRequest;
 import com.atamanahmet.beamlink.nexus.dto.SetupRequest;
 import com.atamanahmet.beamlink.nexus.dto.SetupResponse;
 import com.atamanahmet.beamlink.common.exception.ErrorReason;
-import com.atamanahmet.beamlink.nexus.exception.ProblemDetails;
+import com.atamanahmet.beamlink.common.exception.ProblemDetails;
 import com.atamanahmet.beamlink.nexus.security.AdminSessionDays;
 import com.atamanahmet.beamlink.nexus.security.LoopbackAddresses;
 import com.atamanahmet.beamlink.nexus.security.PasswordSetupRule;

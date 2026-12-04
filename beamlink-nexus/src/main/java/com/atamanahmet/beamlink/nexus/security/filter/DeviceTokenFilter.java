@@ -9,7 +9,7 @@ import com.atamanahmet.beamlink.nexus.security.enums.Role;
 import com.atamanahmet.beamlink.nexus.security.enums.TokenType;
 import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import com.atamanahmet.beamlink.nexus.exception.InvalidTokenException;
-import com.atamanahmet.beamlink.nexus.exception.ProblemDetailWriter;
+import com.atamanahmet.beamlink.common.exception.ProblemDetailWriter;
 import com.atamanahmet.beamlink.nexus.service.NexusService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

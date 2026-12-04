@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.security.filter;
 
 import com.atamanahmet.beamlink.common.exception.ErrorReason;
-import com.atamanahmet.beamlink.nexus.exception.ProblemDetailWriter;
+import com.atamanahmet.beamlink.common.exception.ProblemDetailWriter;
 import com.atamanahmet.beamlink.nexus.security.LoopbackAddresses;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
