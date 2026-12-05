@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
 import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
@@ -144,11 +145,13 @@ class PoisonedPartialCleanupTest {
                 any(TransferStatus.class), any(Instant.class)))
                 .thenReturn(List.of(poisoned, normal))
                 .thenReturn(List.of());
+        when(fileTransferService.expireIfRunning(poisoned.getTransferId())).thenReturn(1);
+        when(fileTransferService.expireIfRunning(normal.getTransferId())).thenReturn(1);
 
         expiryJob.expireStaleTransfers();
 
-        assertThat(poisoned.getStatus()).isEqualTo(TransferStatus.EXPIRED);
-        assertThat(normal.getStatus()).isEqualTo(TransferStatus.EXPIRED);
+        verify(fileTransferService).expireIfRunning(poisoned.getTransferId());
+        verify(fileTransferService).expireIfRunning(normal.getTransferId());
         assertThat(outsideFile).exists();
         assertThat(Files.readString(outsideFile)).isEqualTo("keep-me");
     }

@@ -36,14 +36,14 @@ public class TransferExpiryJob {
         stale.addAll(fileTransferService.findByStatusAndExpiresAtBefore(TransferStatus.ACTIVE, now));
         stale.addAll(fileTransferService.findByStatusAndExpiresAtBefore(TransferStatus.PAUSED, now));
         if (!stale.isEmpty()) {
-            for(FileTransfer transfer : stale) {
-                transfer.setStatus(TransferStatus.EXPIRED);
-                chunkReceiverService.onReceiveExpired(transfer.getTransferId());
-                storageService.deletePartialFile(transfer);
-                log.info("Transfer expired: {} ({})", transfer.getFileName(), transfer.getTransferId());
+            for (FileTransfer transfer : stale) {
+                int updated = fileTransferService.expireIfRunning(transfer.getTransferId());
+                if (updated == 1) {
+                    chunkReceiverService.onReceiveExpired(transfer.getTransferId());
+                    storageService.deletePartialFile(transfer);
+                    log.info("Transfer expired: {} ({})", transfer.getFileName(), transfer.getTransferId());
+                }
             }
-
-            fileTransferService.saveAll(stale);
         }
     }
 }

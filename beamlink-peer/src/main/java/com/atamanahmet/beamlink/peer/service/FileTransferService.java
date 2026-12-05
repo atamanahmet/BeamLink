@@ -5,6 +5,7 @@ import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.peer.repository.FileTransferRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -76,5 +77,33 @@ public class FileTransferService {
     public List<FileTransfer> findByBatchTransferIdAndStatus(
             UUID batchTransferId, TransferStatus status) {
         return fileTransferRepository.findByBatchTransferIdAndStatus(batchTransferId, status);
+    }
+
+    /**
+     * Writes progress without changing status.
+     */
+    @Transactional
+    public int updateProgress(
+            UUID transferId, long offset, Instant lastChunkAt, long activeTransferMs) {
+        return fileTransferRepository.updateProgress(
+                transferId, offset, lastChunkAt, activeTransferMs);
+    }
+
+    /**
+     * Completes an ACTIVE or PAUSED row with final progress.
+     */
+    @Transactional
+    public int completeIfRunning(
+            UUID transferId, long offset, Instant lastChunkAt, long activeTransferMs) {
+        return fileTransferRepository.completeIfRunning(
+                transferId, offset, lastChunkAt, activeTransferMs);
+    }
+
+    /**
+     * Expires an ACTIVE or PAUSED row.
+     */
+    @Transactional
+    public int expireIfRunning(UUID transferId) {
+        return fileTransferRepository.expireIfRunning(transferId);
     }
 }
