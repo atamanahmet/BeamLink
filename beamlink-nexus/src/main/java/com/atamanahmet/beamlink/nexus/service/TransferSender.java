@@ -44,6 +44,7 @@ import com.atamanahmet.beamlink.common.service.SessionLostRule;
 import com.atamanahmet.beamlink.common.service.PausedByResolver;
 import com.atamanahmet.beamlink.common.service.SendCompleteRule;
 import com.atamanahmet.beamlink.common.service.SendFailureRule;
+import com.atamanahmet.beamlink.common.service.SendStopRule;
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -175,8 +176,7 @@ public class TransferSender {
                 log.warn("Transfer disappeared during send: {}", transferId);
                 break;
             }
-            if (current.getStatus() == TransferStatus.CANCELLED
-                    || current.getStatus() == TransferStatus.FAILED) {
+            if (SendStopRule.shouldStop(current.getStatus())) {
                 log.info("Transfer stopped ({}): {}", current.getStatus(), transferId);
                 flushProgress(transferId, maxConfirmed, lastProgressSaveAt);
                 break;
@@ -284,10 +284,15 @@ public class TransferSender {
                     ack.isComplete());
 
             if (ack.isComplete()) {
-                transfer.setStatus(TransferStatus.COMPLETED);
-                fileTransferService.save(transfer);
-                transferLocks.remove(transfer.getTransferId());
-                log.info("Transfer completed: {}", transfer.getTransferId());
+                int completed = fileTransferService.completeIfRunning(
+                        transfer.getTransferId(),
+                        transfer.getConfirmedOffset(),
+                        transfer.getLastChunkAt(),
+                        transfer.getActiveTransferMs());
+                if (completed == 1) {
+                    transferLocks.remove(transfer.getTransferId());
+                    log.info("Transfer completed: {}", transfer.getTransferId());
+                }
             }
         } catch (TransferProtocolException e) {
             if ("TRANSFER_PAUSED".equals(e.getCode())
@@ -353,7 +358,11 @@ public class TransferSender {
             if (!forceSave && nowMs - lastProgressSaveAt.get() < PROGRESS_SAVE_INTERVAL_MS) {
                 return;
             }
-            fileTransferService.save(transfer);
+            fileTransferService.updateProgress(
+                    transfer.getTransferId(),
+                    transfer.getConfirmedOffset(),
+                    transfer.getLastChunkAt(),
+                    transfer.getActiveTransferMs());
             lastProgressSaveAt.set(nowMs);
         }
     }
@@ -379,7 +388,11 @@ public class TransferSender {
             }
             transfer.setConfirmedOffset(offset);
             transfer.setLastChunkAt(now);
-            fileTransferService.save(transfer);
+            fileTransferService.updateProgress(
+                    transferId,
+                    transfer.getConfirmedOffset(),
+                    transfer.getLastChunkAt(),
+                    transfer.getActiveTransferMs());
             lastProgressSaveAt.set(System.currentTimeMillis());
         }
     }
@@ -396,10 +409,15 @@ public class TransferSender {
                 sent.getStatus(), sent.getConfirmedOffset(), sent.getFileSize())) {
             return;
         }
-        sent.setStatus(TransferStatus.COMPLETED);
-        fileTransferService.save(sent);
-        transferLocks.remove(transferId);
-        log.info("Transfer completed: {}", transferId);
+        int completed = fileTransferService.completeIfRunning(
+                transferId,
+                sent.getConfirmedOffset(),
+                sent.getLastChunkAt(),
+                sent.getActiveTransferMs());
+        if (completed == 1) {
+            transferLocks.remove(transferId);
+            log.info("Transfer completed: {}", transferId);
+        }
     }
 
     private ChunkAckResponse sendChunkWithRetry(
@@ -436,7 +454,7 @@ public class TransferSender {
     }
 
     /**
-     * Stops chunk work when transfer is FAILED, PAUSED, or CANCELLED.
+     * Stops chunk work when transfer is PAUSED or SendStopRule says stop.
      */
     private void assertSendStillRunnable(UUID transferId) {
         FileTransfer current = fileTransferService.findByTransferId(transferId).orElse(null);
@@ -454,7 +472,7 @@ public class TransferSender {
                     HttpStatus.CONFLICT,
                     current.getPausedBy());
         }
-        if (status == TransferStatus.FAILED || status == TransferStatus.CANCELLED) {
+        if (SendStopRule.shouldStop(status)) {
             throw new TransferProtocolException(
                     "TRANSFER_ABORTED",
                     "Transfer " + status,
@@ -564,7 +582,7 @@ public class TransferSender {
     }
 
     /**
-     * Polls the row every PAUSE_HOLD_POLL_MS until ACTIVE or CANCELLED.
+     * Polls the row every PAUSE_HOLD_POLL_MS until ACTIVE or stop.
      * Returns true when the send loop should exit.
      */
     private boolean holdWhilePaused(UUID transferId) throws InterruptedException {
@@ -575,17 +593,13 @@ public class TransferSender {
             if (current == null) {
                 return true;
             }
-            if (current.getStatus() == TransferStatus.CANCELLED) {
-                log.info("Transfer cancelled while held: {}", transferId);
+            if (SendStopRule.shouldStop(current.getStatus())) {
+                log.info("Transfer stopped while held ({}): {}", current.getStatus(), transferId);
                 return true;
             }
             if (current.getStatus() == TransferStatus.ACTIVE) {
                 log.info("Transfer resumed, will sync offset from receiver: {}", transferId);
                 return false;
-            }
-            if (current.getStatus() == TransferStatus.FAILED) {
-                log.info("Transfer failed while held: {}", transferId);
-                return true;
             }
         }
     }

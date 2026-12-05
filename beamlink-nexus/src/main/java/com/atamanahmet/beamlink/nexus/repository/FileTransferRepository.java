@@ -3,6 +3,7 @@ package com.atamanahmet.beamlink.nexus.repository;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -39,4 +40,53 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
 
     @Query("SELECT ft.status FROM FileTransfer ft WHERE ft.transferId = :transferId")
     Optional<TransferStatus> findStatusByTransferId(@Param("transferId") UUID transferId);
+
+    /**
+     * Writes progress only. Never changes status. ACTIVE or PAUSED only.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.confirmedOffset = :offset,
+                ft.lastChunkAt = :lastChunkAt,
+                ft.activeTransferMs = :activeTransferMs
+            WHERE ft.transferId = :transferId
+              AND ft.status IN (ACTIVE, PAUSED)
+            """)
+    int updateProgress(
+            @Param("transferId") UUID transferId,
+            @Param("offset") long offset,
+            @Param("lastChunkAt") Instant lastChunkAt,
+            @Param("activeTransferMs") long activeTransferMs);
+
+    /**
+     * Marks COMPLETED with final progress when the row is still ACTIVE or PAUSED.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = COMPLETED,
+                ft.confirmedOffset = :offset,
+                ft.lastChunkAt = :lastChunkAt,
+                ft.activeTransferMs = :activeTransferMs
+            WHERE ft.transferId = :transferId
+              AND ft.status IN (ACTIVE, PAUSED)
+            """)
+    int completeIfRunning(
+            @Param("transferId") UUID transferId,
+            @Param("offset") long offset,
+            @Param("lastChunkAt") Instant lastChunkAt,
+            @Param("activeTransferMs") long activeTransferMs);
+
+    /**
+     * Marks EXPIRED when the row is still ACTIVE or PAUSED.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = EXPIRED
+            WHERE ft.transferId = :transferId
+              AND ft.status IN (ACTIVE, PAUSED)
+            """)
+    int expireIfRunning(@Param("transferId") UUID transferId);
 }
