@@ -105,7 +105,10 @@ public class StorageService {
     public Path storedPartialPath(FileTransfer transfer) {
         String stored = transfer.getFilePath();
         if (stored != null && !stored.isBlank()) {
-            return Path.of(stored);
+            Path candidate = Path.of(stored).toAbsolutePath().normalize();
+            Path partialRoot = getPartialDir().toAbsolutePath().normalize();
+            TransferPath.assertUnderRoot(partialRoot, candidate);
+            return candidate;
         }
         return resolvePartialPath(transfer.getFileName());
     }
@@ -162,8 +165,16 @@ public class StorageService {
      * Deletes the stored partial path for this row.
      */
     public void deletePartialFile(FileTransfer transfer) {
+        Path path;
         try {
-            Files.deleteIfExists(storedPartialPath(transfer));
+            path = storedPartialPath(transfer);
+        } catch (InvalidRequestException e) {
+            log.warn("Skipping partial delete for transfer {} rule={}",
+                    transfer.getTransferId(), e.getCode());
+            return;
+        }
+        try {
+            Files.deleteIfExists(path);
         } catch (IOException e) {
             log.warn("Could not delete partial file for: {}", transfer.getFileName());
         }
