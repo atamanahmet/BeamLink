@@ -177,7 +177,7 @@ class TransferPartyServiceGuardTest {
 
         assertThatThrownBy(() -> receiver.cancelReceive(id, stranger))
                 .isInstanceOf(ForbiddenException.class);
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.ACTIVE);
+        verify(fileTransferService, never()).cancelIfRunning(any(), anyLong());
     }
 
     @Test
@@ -188,7 +188,7 @@ class TransferPartyServiceGuardTest {
 
         receiver.cancelReceive(id, source);
 
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.CANCELLED);
+        verify(fileTransferService).cancelIfRunning(id, 0L);
     }
 
     @Test

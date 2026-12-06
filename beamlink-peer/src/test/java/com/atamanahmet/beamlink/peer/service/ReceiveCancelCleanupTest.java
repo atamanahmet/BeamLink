@@ -1,0 +1,191 @@
+package com.atamanahmet.beamlink.peer.service;
+
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
+import com.atamanahmet.beamlink.peer.config.NexusMdnsDiscovery;
+import com.atamanahmet.beamlink.peer.domain.FileTransfer;
+import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
+import com.atamanahmet.beamlink.peer.repository.FileTransferRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+@SpringBootTest
+class ReceiveCancelCleanupTest {
+
+    private static final Path runtimeDir;
+    private static final Path dbFile;
+    private static final String SOURCE_IP = "10.0.0.5";
+    private static final int SOURCE_PORT = 9443;
+
+    static {
+        try {
+            runtimeDir = Files.createTempDirectory("beamlink-peer-cancel-cleanup-");
+            Files.createDirectories(runtimeDir.resolve("data/database"));
+            Files.createDirectories(runtimeDir.resolve("data/uploads"));
+            Files.createDirectories(runtimeDir.resolve("logs"));
+            dbFile = runtimeDir.resolve("data/database/peer-cancel-cleanup.db");
+            System.setProperty("beamlink.runtime.dir", runtimeDir.toAbsolutePath().toString());
+        } catch (IOException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    @MockitoBean
+    private NetworkRegistrationService networkRegistrationService;
+
+    @MockitoBean
+    private NexusMdnsDiscovery mdnsDiscovery;
+
+    @MockitoBean
+    private TransferHttpClient transferHttpClient;
+
+    @MockitoSpyBean
+    private ReceiveFileChannels receiveFileChannels;
+
+    @DynamicPropertySource
+    static void sqliteProps(DynamicPropertyRegistry registry) {
+        registry.add("beamlink.runtime.dir", () -> runtimeDir.toAbsolutePath().toString());
+        registry.add(
+                "spring.datasource.url",
+                () -> "jdbc:sqlite:" + dbFile.toAbsolutePath()
+                        + "?journal_mode=WAL&busy_timeout=3000&foreign_keys=on");
+        registry.add("PEER_UI_SECRET", () -> "test-ui-secret-for-cancel-cleanup");
+        registry.add("peer.tls.port", () -> 19092);
+    }
+
+    @Autowired
+    private FileTransferService fileTransferService;
+
+    @Autowired
+    private FileTransferRepository fileTransferRepository;
+
+    @Autowired
+    private StorageService storageService;
+
+    @Autowired
+    private ChunkReceiverService chunkReceiverService;
+
+    @Autowired
+    private TransferManagementService managementService;
+
+    @BeforeEach
+    void cleanRows() {
+        fileTransferRepository.deleteAll();
+        clearInvocations(receiveFileChannels, transferHttpClient);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"ACTIVE", "PAUSED"})
+    void localCancelOfRunningReceiveDeletesPartialAndClosesChannel(TransferStatus status)
+            throws Exception {
+        FileTransfer row = receiveRow(status, "local-" + status);
+
+        managementService.cancelSingle(row.getTransferId());
+
+        assertCancelledAndCleaned(row);
+        verify(transferHttpClient).notifyCancelToPeer(SOURCE_IP, SOURCE_PORT, row.getTransferId());
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"ACTIVE", "PAUSED"})
+    void remoteCancelOfRunningReceiveDeletesPartialAndClosesChannel(TransferStatus status)
+            throws Exception {
+        FileTransfer row = receiveRow(status, "remote-" + status);
+
+        chunkReceiverService.cancelReceive(row.getTransferId(), row.getSourceDeviceId());
+
+        assertCancelledAndCleaned(row);
+    }
+
+    @Test
+    void localCancelOfCompletedReceiveLeavesEverything() throws Exception {
+        FileTransfer row = receiveRow(TransferStatus.COMPLETED, "local-completed");
+
+        managementService.cancelSingle(row.getTransferId());
+
+        assertUntouched(row, TransferStatus.COMPLETED);
+    }
+
+    @Test
+    void remoteCancelOfCompletedReceiveLeavesEverything() throws Exception {
+        FileTransfer row = receiveRow(TransferStatus.COMPLETED, "remote-completed");
+
+        chunkReceiverService.cancelReceive(row.getTransferId(), row.getSourceDeviceId());
+
+        assertUntouched(row, TransferStatus.COMPLETED);
+    }
+
+    /**
+     * Source file sits in the partial dir, so only the side check keeps it.
+     */
+    @Test
+    void localCancelOfSendRowKeepsSourceFile() throws Exception {
+        Path source = storageService.getPartialDir().resolve("send-source.bin");
+        Files.writeString(source, "source-keep", StandardCharsets.UTF_8);
+        FileTransfer row = FileTransfer.initiate(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                "send-source.bin", source.toString(), 11L);
+        row.setStatus(TransferStatus.ACTIVE);
+        row.setTargetIp("10.0.0.9");
+        row.setTargetPort(9443);
+        fileTransferService.save(row);
+
+        managementService.cancelSingle(row.getTransferId());
+
+        assertThat(statusOf(row)).isEqualTo(TransferStatus.CANCELLED);
+        assertThat(source).exists();
+        assertThat(Files.readString(source)).isEqualTo("source-keep");
+        verify(receiveFileChannels, never()).close(any());
+    }
+
+    /**
+     * Saves a receive row with a partial file inside the partial dir.
+     */
+    private FileTransfer receiveRow(TransferStatus status, String name) throws IOException {
+        Path partial = storageService.getPartialDir().resolve(name + ".part");
+        Files.writeString(partial, "partial-bytes", StandardCharsets.UTF_8);
+        FileTransfer row = FileTransfer.initiate(
+                UUID.randomUUID(), UUID.randomUUID(), null, name + ".bin", partial.toString(), 100L);
+        row.setStatus(status);
+        row.setSourceIp(SOURCE_IP);
+        row.setSourcePort(SOURCE_PORT);
+        return fileTransferService.save(row);
+    }
+
+    private void assertCancelledAndCleaned(FileTransfer row) {
+        assertThat(statusOf(row)).isEqualTo(TransferStatus.CANCELLED);
+        assertThat(Path.of(row.getFilePath())).doesNotExist();
+        verify(receiveFileChannels).close(row.getTransferId());
+    }
+
+    private void assertUntouched(FileTransfer row, TransferStatus expected) throws IOException {
+        assertThat(statusOf(row)).isEqualTo(expected);
+        assertThat(Path.of(row.getFilePath())).exists();
+        assertThat(Files.readString(Path.of(row.getFilePath()))).isEqualTo("partial-bytes");
+        verify(receiveFileChannels, never()).close(row.getTransferId());
+    }
+
+    private TransferStatus statusOf(FileTransfer row) {
+        return fileTransferService.findByTransferId(row.getTransferId()).orElseThrow().getStatus();
+    }
+}

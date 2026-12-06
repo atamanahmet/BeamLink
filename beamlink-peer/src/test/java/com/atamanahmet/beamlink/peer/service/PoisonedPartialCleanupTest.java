@@ -105,10 +105,11 @@ class PoisonedPartialCleanupTest {
     void cancelSkipsPoisonedDeleteAndMarksCancelled() throws Exception {
         FileTransfer ft = transferWithPath("a.bin", outsideFile.toString(), 1L);
         when(fileTransferService.findByTransferId(ft.getTransferId())).thenReturn(Optional.of(ft));
+        when(fileTransferService.cancelIfRunning(ft.getTransferId(), 0L)).thenReturn(1);
 
         receiver.cancelReceive(ft.getTransferId(), ft.getSourceDeviceId());
 
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.CANCELLED);
+        verify(fileTransferService).cancelIfRunning(ft.getTransferId(), 0L);
         assertThat(outsideFile).exists();
         assertThat(Files.readString(outsideFile)).isEqualTo("keep-me");
     }

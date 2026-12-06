@@ -76,9 +76,20 @@ public class TransferManagementService {
         transferSpeedLimiter.clearTransfer(id);
     }
 
+    /**
+     * Cancels one transfer. A receive row also loses its partial file.
+     */
     public void cancelSingle(UUID id) {
-        transferSenderService.cancel(id);
-        fileTransferService.findByTransferId(id).ifPresent(this::notifyPeerCancel);
+        fileTransferService.findByTransferId(id).ifPresent(ft -> {
+            PauseOwner side = sideResolver.resolve(
+                    ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+            if (side == PauseOwner.TARGET) {
+                chunkReceiverService.cancelRunningReceive(ft);
+            } else {
+                transferSenderService.cancel(id);
+            }
+            notifyPeerCancel(ft);
+        });
     }
 
     /**
