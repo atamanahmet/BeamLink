@@ -110,4 +110,12 @@ public class FileTransferService {
     public int expireIfRunning(UUID transferId) {
         return fileTransferRepository.expireIfRunning(transferId);
     }
+
+    /**
+     * Cancels an ACTIVE or PAUSED row with final offset.
+     */
+    @Transactional
+    public int cancelIfRunning(UUID transferId, long offset) {
+        return fileTransferRepository.cancelIfRunning(transferId, offset);
+    }
 }

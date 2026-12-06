@@ -530,19 +530,25 @@ public class ChunkReceiverService {
     public void cancelReceive(UUID transferId, Object principal) {
         fileTransferService.findByTransferId(transferId).ifPresent(ft -> {
             TransferPartyGuard.requireParty(principal, ft.getSourceDeviceId(), ft.getTargetDeviceId());
-            if (ft.getStatus() == TransferStatus.ACTIVE
-                    || ft.getStatus() == TransferStatus.PAUSED) {
-                long live = liveConfirmedOffset.getOrDefault(transferId, ft.getConfirmedOffset());
-                ft.setConfirmedOffset(live);
-                ft.setStatus(TransferStatus.CANCELLED);
-                fileTransferService.save(ft);
-                receiveFileChannels.close(transferId);
-                storageService.deletePartialFile(ft);
-                liveConfirmedOffset.remove(transferId);
-                lastReceiverSaveAt.remove(transferId);
-                receiveStallTracker.remove(transferId);
-            }
+            cancelRunningReceive(ft);
         });
+    }
+
+    /**
+     * Cancels an ACTIVE or PAUSED receive row. Only when the row changed,
+     * closes the receive channel and deletes the partial file.
+     */
+    public void cancelRunningReceive(FileTransfer ft) {
+        UUID transferId = ft.getTransferId();
+        long live = liveConfirmedOffset.getOrDefault(transferId, ft.getConfirmedOffset());
+        if (fileTransferService.cancelIfRunning(transferId, live) != 1) {
+            return;
+        }
+        receiveFileChannels.close(transferId);
+        storageService.deletePartialFile(ft);
+        liveConfirmedOffset.remove(transferId);
+        lastReceiverSaveAt.remove(transferId);
+        receiveStallTracker.remove(transferId);
     }
 
     /**
