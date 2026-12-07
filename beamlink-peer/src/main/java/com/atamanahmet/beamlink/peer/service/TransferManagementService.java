@@ -198,8 +198,7 @@ public class TransferManagementService {
         batchTransferService.save(bt);
         fileTransferService.findByBatchTransferIdAndStatus(id, TransferStatus.PAUSED)
                 .forEach(ft -> {
-                    ft.setPausedBy(null);
-                    fileTransferService.save(ft);
+                    resumeGroupChild(ft, side);
                     notifyPeerResume(ft);
                 });
         batchSenderService.resume(id);
@@ -271,8 +270,7 @@ public class TransferManagementService {
         directoryTransferService.save(dt);
         fileTransferService.findByDirectoryTransferIdAndStatus(id, TransferStatus.PAUSED)
                 .forEach(ft -> {
-                    ft.setPausedBy(null);
-                    fileTransferService.save(ft);
+                    resumeGroupChild(ft, side);
                     notifyPeerResume(ft);
                 });
         directorySenderService.resume(id);
@@ -340,6 +338,18 @@ public class TransferManagementService {
                 asyncSender.sendAsync(ft.getTransferId(), ft.getTargetIp(), ft.getTargetPort());
             }
         });
+    }
+
+    /**
+     * The sender row must be ACTIVE again or its send stays on hold.
+     */
+    private void resumeGroupChild(FileTransfer ft, PauseOwner side) {
+        if (side == PauseOwner.SOURCE) {
+            fileTransferService.resumeIfPaused(ft.getTransferId());
+            return;
+        }
+        ft.setPausedBy(null);
+        fileTransferService.save(ft);
     }
 
     private void pauseFileTransfer(FileTransfer ft) {

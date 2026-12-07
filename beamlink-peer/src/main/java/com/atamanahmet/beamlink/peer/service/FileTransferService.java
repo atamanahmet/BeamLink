@@ -109,6 +109,22 @@ public class FileTransferService {
     }
 
     /**
+     * Activates a PENDING row.
+     */
+    @Transactional
+    public int activateIfPending(UUID transferId) {
+        return fileTransferRepository.activateIfPending(transferId);
+    }
+
+    /**
+     * Resumes a PAUSED row.
+     */
+    @Transactional
+    public int resumeIfPaused(UUID transferId) {
+        return fileTransferRepository.resumeIfPaused(transferId);
+    }
+
+    /**
      * Cancels an ACTIVE or PAUSED row with final offset.
      */
     @Transactional

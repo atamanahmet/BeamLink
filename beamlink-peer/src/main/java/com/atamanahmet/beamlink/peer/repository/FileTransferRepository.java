@@ -90,6 +90,31 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
     int expireIfRunning(@Param("transferId") UUID transferId);
 
     /**
+     * Marks a queued PENDING row ACTIVE.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = ACTIVE
+            WHERE ft.transferId = :transferId
+              AND ft.status = PENDING
+            """)
+    int activateIfPending(@Param("transferId") UUID transferId);
+
+    /**
+     * Marks a PAUSED row ACTIVE and clears the pause owner.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = ACTIVE,
+                ft.pausedBy = null
+            WHERE ft.transferId = :transferId
+              AND ft.status = PAUSED
+            """)
+    int resumeIfPaused(@Param("transferId") UUID transferId);
+
+    /**
      * Marks CANCELLED with final offset when the row is still ACTIVE or PAUSED.
      */
     @Modifying(clearAutomatically = true)

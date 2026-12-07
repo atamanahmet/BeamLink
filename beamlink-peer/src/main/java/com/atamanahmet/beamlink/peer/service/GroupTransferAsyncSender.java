@@ -8,7 +8,9 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.atamanahmet.beamlink.peer.service.GroupTransferContext;
 @Slf4j
@@ -17,14 +19,28 @@ import com.atamanahmet.beamlink.peer.service.GroupTransferContext;
 public class GroupTransferAsyncSender {
 
     private final TransferSender transferSender;
+    private final Set<UUID> runningGroups = ConcurrentHashMap.newKeySet();
 
     /**
      * Sequential send loop for any group transfer type.
      * Paused files go first, then active/pending in order.
      * Blocks per file so bandwidth is not split.
+     * A group has one loop at a time, a held loop continues by itself.
      */
     @Async
     public void sendAsync(GroupTransferContext ctx) {
+        if (!runningGroups.add(ctx.groupId())) {
+            log.debug("Send loop already running for group {}", ctx.groupId());
+            return;
+        }
+        try {
+            sendQueue(ctx);
+        } finally {
+            runningGroups.remove(ctx.groupId());
+        }
+    }
+
+    private void sendQueue(GroupTransferContext ctx) {
         UUID groupId = ctx.groupId();
         GroupTransferService groupService = ctx.groupTransferService();
 
