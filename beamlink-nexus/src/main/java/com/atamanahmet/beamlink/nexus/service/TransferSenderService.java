@@ -158,15 +158,10 @@ public class TransferSenderService {
     }
 
     @Transactional
-    public void cancel(UUID transferId) {
-        fileTransferService.findByTransferId(transferId).ifPresent(transfer -> {
-            if (transfer.getStatus() == TransferStatus.ACTIVE
-                    || transfer.getStatus() == TransferStatus.PAUSED) {
-                transfer.setStatus(TransferStatus.CANCELLED);
-                fileTransferService.save(transfer);
-                log.info("Transfer cancelled: {}", transferId);
-            }
-        });
+    public boolean cancel(UUID transferId) {
+        return fileTransferService.findByTransferId(transferId)
+                .map(this::cancelUnfinished)
+                .orElse(false);
     }
 
     @Transactional
@@ -174,13 +169,20 @@ public class TransferSenderService {
         fileTransferService.findByTransferId(transferId).ifPresent(transfer -> {
             TransferPartyGuard.requireParty(
                     principal, transfer.getSourceDeviceId(), transfer.getTargetDeviceId());
-            if (transfer.getStatus() == TransferStatus.ACTIVE
-                    || transfer.getStatus() == TransferStatus.PAUSED) {
-                transfer.setStatus(TransferStatus.CANCELLED);
-                fileTransferService.save(transfer);
-                log.info("Transfer cancelled: {}", transferId);
-            }
+            cancelUnfinished(transfer);
         });
+    }
+
+    /**
+     * Cancels the row only if it is still unfinished.
+     */
+    private boolean cancelUnfinished(FileTransfer transfer) {
+        if (fileTransferService.cancelIfRunning(
+                transfer.getTransferId(), transfer.getConfirmedOffset()) != 1) {
+            return false;
+        }
+        log.info("Transfer cancelled: {}", transfer.getTransferId());
+        return true;
     }
 
     @Transactional

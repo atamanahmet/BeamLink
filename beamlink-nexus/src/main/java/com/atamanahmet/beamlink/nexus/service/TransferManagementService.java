@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -81,65 +82,42 @@ public class TransferManagementService {
      */
     public void cancelSingle(UUID id) {
         fileTransferService.findByTransferId(id).ifPresent(ft -> {
-            PauseOwner side = sideResolver.resolve(
-                    ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
-            if (side == PauseOwner.TARGET) {
-                chunkReceiverService.cancelRunningReceive(ft);
-            } else {
-                transferSenderService.cancel(id);
+            if (cancelLocally(ft)) {
+                notifyPeerCancel(ft);
             }
-            notifyPeerCancel(ft);
         });
     }
 
     /**
-     * Stops queue loop, stops active child at next chunk boundary.
+     * Cancels every unfinished child, then tells the peer about those.
      */
-    @Transactional
     public void cancelBatch(UUID id) {
         BatchTransfer bt = batchTransferService.findById(id)
                 .orElseThrow(() -> new FileTransferException("Batch not found: " + id, null));
 
-        fileTransferService.findByBatchTransferId(id)
-                .forEach(ft -> {
-                    if (ft.getStatus() == TransferStatus.ACTIVE
-                            || ft.getStatus() == TransferStatus.PAUSED) {
-                        ft.setStatus(TransferStatus.CANCELLED);
-                        ft.setPausedBy(null);
-                        fileTransferService.save(ft);
-                    }
-                    notifyPeerCancel(ft);
-                });
+        List<FileTransfer> cancelled = cancelAllLocally(fileTransferService.findByBatchTransferId(id));
 
         List<FileTransfer> children = fileTransferService.findByBatchTransferId(id);
         bt.setStatus(GroupStatusRollup.fromChildren(
                 children.stream().map(FileTransfer::getStatus).toList()));
         batchTransferService.save(bt);
+        cancelled.forEach(this::notifyPeerCancel);
     }
 
     /**
-     * Stops queue loop, stops active child at next chunk boundary.
+     * Cancels every unfinished child, then tells the peer about those.
      */
-    @Transactional
     public void cancelDirectory(UUID id) {
         DirectoryTransfer dt = directoryTransferService.findById(id)
                 .orElseThrow(() -> new FileTransferException("Directory transfer not found: " + id, null));
 
-        fileTransferService.findByDirectoryTransferId(id)
-                .forEach(ft -> {
-                    if (ft.getStatus() == TransferStatus.ACTIVE
-                            || ft.getStatus() == TransferStatus.PAUSED) {
-                        ft.setStatus(TransferStatus.CANCELLED);
-                        ft.setPausedBy(null);
-                        fileTransferService.save(ft);
-                    }
-                    notifyPeerCancel(ft);
-                });
+        List<FileTransfer> cancelled = cancelAllLocally(fileTransferService.findByDirectoryTransferId(id));
 
         List<FileTransfer> children = fileTransferService.findByDirectoryTransferId(id);
         dt.setStatus(GroupStatusRollup.fromChildren(
                 children.stream().map(FileTransfer::getStatus).toList()));
         directoryTransferService.save(dt);
+        cancelled.forEach(this::notifyPeerCancel);
     }
 
     public void deleteSingle(UUID id) {
@@ -368,6 +346,28 @@ public class TransferManagementService {
         }
         ft.setPausedBy(null);
         fileTransferService.save(ft);
+    }
+
+    private List<FileTransfer> cancelAllLocally(List<FileTransfer> transfers) {
+        List<FileTransfer> cancelled = new ArrayList<>();
+        for (FileTransfer ft : transfers) {
+            if (cancelLocally(ft)) {
+                cancelled.add(ft);
+            }
+        }
+        return cancelled;
+    }
+
+    /**
+     * Cancels this app's row. True when the row changed.
+     */
+    private boolean cancelLocally(FileTransfer ft) {
+        PauseOwner side = sideResolver.resolve(
+                ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+        if (side == PauseOwner.TARGET) {
+            return chunkReceiverService.cancelRunningReceive(ft);
+        }
+        return transferSenderService.cancel(ft.getTransferId());
     }
 
     private void pauseFileTransfer(FileTransfer ft) {

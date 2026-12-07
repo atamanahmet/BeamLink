@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -20,11 +22,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -78,6 +84,12 @@ class ReceiveCancelCleanupTest {
 
     @Autowired
     private TransferManagementService managementService;
+
+    @Autowired
+    private BatchTransferService batchTransferService;
+
+    @Autowired
+    private DirectoryTransferService directoryTransferService;
 
     @BeforeEach
     void cleanRows() {
@@ -147,6 +159,85 @@ class ReceiveCancelCleanupTest {
         assertThat(source).exists();
         assertThat(Files.readString(source)).isEqualTo("source-keep");
         verify(receiveFileChannels, never()).close(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void groupCancelCleansRunningReceivesAndNotifiesOnlyThoseAfterwards(boolean directory)
+            throws Exception {
+        UUID groupId = newGroup(directory);
+        FileTransfer active = child(receiveRow(TransferStatus.ACTIVE, "g-a-" + directory), groupId, directory);
+        FileTransfer paused = child(receiveRow(TransferStatus.PAUSED, "g-p-" + directory), groupId, directory);
+        FileTransfer done = child(receiveRow(TransferStatus.COMPLETED, "g-c-" + directory), groupId, directory);
+        List<TransferStatus> seenAtNotify = new ArrayList<>();
+        doAnswer(invocation -> {
+            seenAtNotify.add(statusOf(active));
+            seenAtNotify.add(statusOf(paused));
+            return null;
+        }).when(transferHttpClient).notifyCancelToPeer(any(), any(), any());
+
+        cancelGroup(groupId, directory);
+
+        assertCancelledAndCleaned(active);
+        assertCancelledAndCleaned(paused);
+        assertUntouched(done, TransferStatus.COMPLETED);
+        verify(transferHttpClient).notifyCancelToPeer(any(), any(), eq(active.getTransferId()));
+        verify(transferHttpClient).notifyCancelToPeer(any(), any(), eq(paused.getTransferId()));
+        verify(transferHttpClient, never()).notifyCancelToPeer(any(), any(), eq(done.getTransferId()));
+        assertThat(seenAtNotify).containsOnly(TransferStatus.CANCELLED);
+        assertThat(groupStatus(groupId, directory)).isEqualTo(GroupTransferStatus.PARTIAL);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void groupCancelStopsQueuedSendRows(boolean directory) {
+        UUID groupId = newGroup(directory);
+        FileTransfer queued = FileTransfer.initiate(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "q.bin", "q.bin", 1L);
+        queued.setTargetIp("10.0.0.9");
+        queued.setTargetPort(9443);
+        child(queued, groupId, directory);
+
+        cancelGroup(groupId, directory);
+
+        assertThat(statusOf(queued)).isEqualTo(TransferStatus.CANCELLED);
+        assertThat(groupStatus(groupId, directory)).isEqualTo(GroupTransferStatus.CANCELLED);
+    }
+
+    private UUID newGroup(boolean directory) {
+        UUID groupId = UUID.randomUUID();
+        if (directory) {
+            directoryTransferService.create(
+                    groupId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.9", 9443,
+                    "dir", "dir", 3, 3L, List.of(), null);
+        } else {
+            batchTransferService.create(
+                    groupId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.9", 9443, 3, 3L, null);
+        }
+        return groupId;
+    }
+
+    private FileTransfer child(FileTransfer row, UUID groupId, boolean directory) {
+        if (directory) {
+            row.setDirectoryTransferId(groupId);
+        } else {
+            row.setBatchTransferId(groupId);
+        }
+        return fileTransferService.save(row);
+    }
+
+    private void cancelGroup(UUID groupId, boolean directory) {
+        if (directory) {
+            managementService.cancelDirectory(groupId);
+        } else {
+            managementService.cancelBatch(groupId);
+        }
+    }
+
+    private GroupTransferStatus groupStatus(UUID groupId, boolean directory) {
+        return directory
+                ? directoryTransferService.getStatus(groupId)
+                : batchTransferService.getStatus(groupId);
     }
 
     /**

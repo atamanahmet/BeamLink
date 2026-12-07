@@ -117,15 +117,16 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
     int resumeIfPaused(@Param("transferId") UUID transferId);
 
     /**
-     * Marks CANCELLED with final offset when the row is still ACTIVE or PAUSED.
+     * Marks CANCELLED with final offset when the row is still ACTIVE, PAUSED or PENDING.
      */
     @Modifying(clearAutomatically = true)
     @Query("""
             UPDATE FileTransfer ft
             SET ft.status = CANCELLED,
+                ft.pausedBy = null,
                 ft.confirmedOffset = :offset
             WHERE ft.transferId = :transferId
-              AND ft.status IN (ACTIVE, PAUSED)
+              AND ft.status IN (ACTIVE, PAUSED, PENDING)
             """)
     int cancelIfRunning(@Param("transferId") UUID transferId, @Param("offset") long offset);
 
