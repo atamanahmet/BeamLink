@@ -91,6 +91,8 @@ class ReceivePathWiringTest {
         FileTransfer transfer = FileTransfer.initiate(
                 UUID.randomUUID(), src, null, fileName, null, 1L);
         transfer.setStatus(TransferStatus.ACTIVE);
+        transfer.setSourceIp("10.0.0.5");
+        transfer.setSourcePort(9443);
         assertThatThrownBy(() -> receiver.prepareReceive(transfer, src))
                 .isInstanceOf(InvalidRequestException.class);
         assertRootsClean();

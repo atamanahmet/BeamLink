@@ -47,6 +47,8 @@ class ChunkReceiverEmptyFileTest {
                 UUID.randomUUID(), UUID.randomUUID(), null, "empty.bin", null, 0L);
         transfer.setStatus(TransferStatus.ACTIVE);
 
+        transfer.setSourceIp("10.0.0.5");
+        transfer.setSourcePort(9443);
         receiver.prepareReceive(transfer, transfer.getSourceDeviceId());
 
         verify(fileTransferService).completeIfRunning(transfer.getTransferId(), 0L, null, 0L);
