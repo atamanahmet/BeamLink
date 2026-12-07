@@ -146,7 +146,8 @@ public class TransferManagementService {
         }
         bt.setPausedBy(side);
 
-        fileTransferService.findByBatchTransferIdAndStatus(id, TransferStatus.ACTIVE)
+        fileTransferService.findByBatchTransferId(id).stream()
+                .filter(ft -> isPausable(ft, side))
                 .forEach(ft -> {
                     ft.setStatus(TransferStatus.PAUSED);
                     ft.setPausedBy(side);
@@ -217,7 +218,8 @@ public class TransferManagementService {
         }
         dt.setPausedBy(side);
 
-        fileTransferService.findByDirectoryTransferIdAndStatus(id, TransferStatus.ACTIVE)
+        fileTransferService.findByDirectoryTransferId(id).stream()
+                .filter(ft -> isPausable(ft, side))
                 .forEach(ft -> {
                     ft.setStatus(TransferStatus.PAUSED);
                     ft.setPausedBy(side);
@@ -302,14 +304,15 @@ public class TransferManagementService {
         fileTransferService.findByTransferId(transferId).ifPresent(ft -> {
             TransferPartyGuard.requireParty(
                     callerDeviceId, ft.getSourceDeviceId(), ft.getTargetDeviceId());
-            ft.setPausedBy(null);
-            ft.setStatus(TransferStatus.ACTIVE);
-            fileTransferService.save(ft);
             PauseOwner side = sideResolver.resolve(
                     ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
             if (side == PauseOwner.TARGET) {
-                receiveStallTracker.touch(ft.getTransferId());
+                resumeReceiveRow(ft);
+                return;
             }
+            ft.setPausedBy(null);
+            ft.setStatus(TransferStatus.ACTIVE);
+            fileTransferService.save(ft);
             if (side == PauseOwner.SOURCE
                     && ft.getTargetIp() != null
                     && ft.getTargetPort() != null) {
@@ -350,6 +353,28 @@ public class TransferManagementService {
             return chunkReceiverService.cancelRunningReceive(ft);
         }
         return transferSenderService.cancel(ft.getTransferId());
+    }
+
+    /**
+     * Receiver group pause also holds queued files, or the sender would start them.
+     */
+    private static boolean isPausable(FileTransfer ft, PauseOwner side) {
+        return ft.getStatus() == TransferStatus.ACTIVE
+                || (side == PauseOwner.TARGET && ft.getStatus() == TransferStatus.PENDING);
+    }
+
+    /**
+     * A group file with no bytes goes back to PENDING so the stall check ignores it.
+     */
+    private void resumeReceiveRow(FileTransfer ft) {
+        boolean inGroup = ft.getBatchTransferId() != null || ft.getDirectoryTransferId() != null;
+        boolean queued = inGroup && ft.getConfirmedOffset() == 0L;
+        ft.setPausedBy(null);
+        ft.setStatus(queued ? TransferStatus.PENDING : TransferStatus.ACTIVE);
+        fileTransferService.save(ft);
+        if (!queued) {
+            receiveStallTracker.touch(ft.getTransferId());
+        }
     }
 
     private void pauseFileTransfer(FileTransfer ft) {
@@ -396,11 +421,8 @@ public class TransferManagementService {
                 }
             }
             requestPeerResume(ft);
-            ft.setPausedBy(null);
             ft.setFailureReason(null);
-            ft.setStatus(TransferStatus.ACTIVE);
-            fileTransferService.save(ft);
-            receiveStallTracker.touch(ft.getTransferId());
+            resumeReceiveRow(ft);
             return;
         }
         ft.setPausedBy(null);
