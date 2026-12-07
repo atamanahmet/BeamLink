@@ -141,7 +141,6 @@ public class ChunkReceiverService {
             ft.setDirectoryTransferId(request.getDirectoryTransferId());
             ft.setRelativePath(entry.getRelativePath());
             ft.setDirectoryName(request.getDirectoryName());
-            ft.setStatus(TransferStatus.ACTIVE);
 
             Path partialFile = partialFiles.get(i);
             storageService.allocatePartialFile(partialFile, fileSize);
@@ -151,7 +150,6 @@ public class ChunkReceiverService {
 
         fileTransferService.saveAll(fileTransfers);
         for (FileTransfer ft : fileTransfers) {
-            receiveStallTracker.touch(ft.getTransferId());
             completeReceiveIfEmpty(ft);
         }
         log.info("Prepared to receive directory: {} ({} files)", request.getDirectoryName(), fileTransfers.size());
@@ -195,7 +193,6 @@ public class ChunkReceiverService {
                     fileSize
             );
             ft.setBatchTransferId(request.getBatchTransferId());
-            ft.setStatus(TransferStatus.ACTIVE);
 
             Path partialFile = partialFiles.get(i);
             storageService.allocatePartialFile(partialFile, fileSize);
@@ -205,7 +202,6 @@ public class ChunkReceiverService {
 
         fileTransferService.saveAll(fileTransfers);
         for (FileTransfer ft : fileTransfers) {
-            receiveStallTracker.touch(ft.getTransferId());
             completeReceiveIfEmpty(ft);
         }
         log.info("Prepared to receive batch: {} ({} files)", request.getBatchTransferId(), fileTransfers.size());
@@ -250,6 +246,7 @@ public class ChunkReceiverService {
             Object principal) {
         FileTransfer transfer = loadTransfer(transferId);
         TransferPartyGuard.requireSource(principal, transfer.getSourceDeviceId());
+        transfer = activateIfQueued(transfer);
         requireActive(transfer);
 
         int maxChunk = transferProperties.getChunkSizeBytes();
@@ -359,6 +356,18 @@ public class ChunkReceiverService {
         return new ChunkAckResponse(newOffset, complete);
     }
 
+    /**
+     * The first chunk of a queued group file makes it ACTIVE and starts the stall timer.
+     */
+    private FileTransfer activateIfQueued(FileTransfer transfer) {
+        if (transfer.getStatus() != TransferStatus.PENDING) {
+            return transfer;
+        }
+        fileTransferService.activateIfPending(transfer.getTransferId());
+        receiveStallTracker.touch(transfer.getTransferId());
+        return loadTransfer(transfer.getTransferId());
+    }
+
     private FileTransfer loadTransfer(UUID transferId) {
         return fileTransferService.findByTransferId(transferId)
                 .orElseThrow(() -> new FileTransferException("Transfer not found: " + transferId, null));
@@ -420,6 +429,7 @@ public class ChunkReceiverService {
         if (transfer.getFileSize() != 0L) {
             return;
         }
+        fileTransferService.activateIfPending(transfer.getTransferId());
         if (fileTransferService.completeIfRunning(
                 transfer.getTransferId(),
                 transfer.getConfirmedOffset(),
