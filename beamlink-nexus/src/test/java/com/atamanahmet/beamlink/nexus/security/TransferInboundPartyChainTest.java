@@ -471,7 +471,7 @@ class TransferInboundPartyChainTest {
 
     private static String receiveBody(UUID transferId, UUID source, String fileName, long size) {
         return "{\"transferId\":\"" + transferId
-                + "\",\"sourceDeviceId\":\"" + source
+                + "\",\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + source
                 + "\",\"fileName\":\"" + fileName
                 + "\",\"fileSize\":" + size + "}";
     }
@@ -480,7 +480,7 @@ class TransferInboundPartyChainTest {
             UUID dirId, UUID source, UUID transferId,
             String directoryName, String fileName, String relativePath, long size) {
         return "{\"directoryTransferId\":\"" + dirId
-                + "\",\"sourceDeviceId\":\"" + source
+                + "\",\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + source
                 + "\",\"directoryName\":\"" + directoryName
                 + "\",\"totalFiles\":1,\"totalSize\":" + size
                 + ",\"emptyDirectories\":[],\"files\":[{"
@@ -493,7 +493,7 @@ class TransferInboundPartyChainTest {
     private static String batchBody(
             UUID batchId, UUID source, UUID transferId, String fileName, long size) {
         return "{\"batchTransferId\":\"" + batchId
-                + "\",\"sourceDeviceId\":\"" + source
+                + "\",\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + source
                 + "\",\"totalFiles\":1,\"totalSize\":" + size
                 + ",\"files\":[{"
                 + "\"transferId\":\"" + transferId

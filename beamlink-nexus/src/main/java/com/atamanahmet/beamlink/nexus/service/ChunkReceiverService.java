@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.atamanahmet.beamlink.common.service.DiskReserveRule;
+import com.atamanahmet.beamlink.common.service.SourceAddressRule;
 import com.atamanahmet.beamlink.common.service.FinalSizeRule;
 import com.atamanahmet.beamlink.common.service.ReceiveOffsetRule;
 import com.atamanahmet.beamlink.common.service.FileSizeRule;
@@ -87,6 +88,7 @@ public class ChunkReceiverService {
     @Transactional
     public void prepareReceiveDirectory(ReceiveDirectoryRequest request, Object principal) {
         TransferPartyGuard.requireSource(principal, request.getSourceDeviceId());
+        SourceAddressRule.requireValid(request.getSourceIp(), request.getSourcePort());
         UUID deviceId = request.getSourceDeviceId();
         Path dirRoot = resolveSegmentLogged(
                 storageService.getUploadsDir(), request.getDirectoryName(), deviceId);
@@ -141,6 +143,8 @@ public class ChunkReceiverService {
             ft.setDirectoryTransferId(request.getDirectoryTransferId());
             ft.setRelativePath(entry.getRelativePath());
             ft.setDirectoryName(request.getDirectoryName());
+            ft.setSourceIp(request.getSourceIp());
+            ft.setSourcePort(request.getSourcePort());
 
             Path partialFile = partialFiles.get(i);
             storageService.allocatePartialFile(partialFile, fileSize);
@@ -158,6 +162,7 @@ public class ChunkReceiverService {
     @Transactional
     public void prepareReceiveBatch(ReceiveBatchRequest request, Object principal) {
         TransferPartyGuard.requireSource(principal, request.getSourceDeviceId());
+        SourceAddressRule.requireValid(request.getSourceIp(), request.getSourcePort());
         UUID deviceId = request.getSourceDeviceId();
         long required = 0L;
         List<Path> partialFiles = new ArrayList<>();
@@ -193,6 +198,8 @@ public class ChunkReceiverService {
                     fileSize
             );
             ft.setBatchTransferId(request.getBatchTransferId());
+            ft.setSourceIp(request.getSourceIp());
+            ft.setSourcePort(request.getSourcePort());
 
             Path partialFile = partialFiles.get(i);
             storageService.allocatePartialFile(partialFile, fileSize);

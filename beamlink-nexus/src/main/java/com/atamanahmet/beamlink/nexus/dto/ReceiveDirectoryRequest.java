@@ -15,6 +15,8 @@ public class ReceiveDirectoryRequest {
     private UUID directoryTransferId;
     private UUID dispatchId;
     private UUID sourceDeviceId;
+    private String sourceIp;
+    private Integer sourcePort;
     private String directoryName;
     private int totalFiles;
     private long totalSize;

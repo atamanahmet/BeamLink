@@ -137,6 +137,8 @@ public class TransferHttpClient {
             ReceiveBatchRequest payload = new ReceiveBatchRequest();
             payload.setBatchTransferId(batchTransferId);
             payload.setSourceDeviceId(sourceDeviceId);
+            payload.setSourceIp(nexusService.getNexusIp());
+            payload.setSourcePort(nexusService.getNexusPort());
             payload.setDispatchId(dispatchId);
             payload.setTotalFiles(totalFiles);
             payload.setTotalSize(totalSize);
@@ -186,6 +188,8 @@ public class TransferHttpClient {
             payload.setDirectoryTransferId(directoryTransferId);
             payload.setDispatchId(dispatchId);
             payload.setSourceDeviceId(sourceDeviceId);
+            payload.setSourceIp(nexusService.getNexusIp());
+            payload.setSourcePort(nexusService.getNexusPort());
             payload.setDirectoryName(directoryName);
             payload.setTotalFiles(totalFiles);
             payload.setTotalSize(totalSize);
