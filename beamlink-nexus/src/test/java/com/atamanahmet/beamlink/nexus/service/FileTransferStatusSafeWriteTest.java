@@ -1,12 +1,17 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
+import com.atamanahmet.beamlink.nexus.domain.BatchTransfer;
+import com.atamanahmet.beamlink.nexus.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
+import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
 import com.atamanahmet.beamlink.nexus.repository.FileTransferRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +21,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,6 +35,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest
@@ -68,6 +75,27 @@ class FileTransferStatusSafeWriteTest {
 
     @Autowired
     private StorageService storageService;
+
+    @Autowired
+    private TransferSender transferSender;
+
+    @MockitoBean
+    private TransferHttpClient transferHttpClient;
+
+    @Autowired
+    private TransferManagementService transferManagementService;
+
+    @Autowired
+    private BatchTransferService batchTransferService;
+
+    @Autowired
+    private DirectoryTransferService directoryTransferService;
+
+    @MockitoBean
+    private GroupTransferAsyncSender groupTransferAsyncSender;
+
+    @MockitoBean
+    private TransferSideResolver sideResolver;
 
     @MockitoBean
     private ChunkReceiverService chunkReceiverService;
@@ -219,6 +247,104 @@ class FileTransferStatusSafeWriteTest {
 
         FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
         assertThat(after.getStatus()).isEqualTo(terminal);
+        assertThat(after.getPausedBy()).isNull();
+    }
+
+    /**
+     * Group send children start PENDING. Sending one must end it COMPLETED.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void sendingPendingRowEndsCompleted(@TempDir Path tempDir) throws Exception {
+        Path source = Files.write(tempDir.resolve("a.bin"), new byte[] {1});
+        FileTransfer row = runningRow(TransferStatus.PENDING, source.toString());
+        fileTransferService.save(row);
+        when(transferHttpClient.baseUrl(any(), any())).thenReturn("https://10.0.0.2:9000");
+        HttpResponse<String> ack = mock(HttpResponse.class);
+        when(ack.statusCode()).thenReturn(200);
+        when(ack.body()).thenReturn("{\"confirmedOffset\":1,\"complete\":true}");
+        when(transferHttpClient.exchange(any(), any())).thenReturn(ack);
+
+        transferSender.sendBlocking(row.getTransferId(), "10.0.0.2", 9000);
+
+        FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(TransferStatus.COMPLETED);
+        assertThat(after.getConfirmedOffset()).isEqualTo(1L);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"CANCELLED", "FAILED", "EXPIRED"})
+    void sendingStoppedRowDoesNotContactPeer(TransferStatus stopped, @TempDir Path tempDir)
+            throws Exception {
+        Path source = Files.write(tempDir.resolve("a.bin"), new byte[] {1});
+        FileTransfer row = runningRow(stopped, source.toString());
+        fileTransferService.save(row);
+
+        transferSender.sendBlocking(row.getTransferId(), "10.0.0.2", 9000);
+
+        FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(stopped);
+        verifyNoInteractions(transferHttpClient);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"CANCELLED", "COMPLETED", "EXPIRED", "FAILED"})
+    void resumeIfPausedLeavesTerminalRow(TransferStatus terminal) {
+        FileTransfer row = runningRow(terminal, null);
+        fileTransferService.save(row);
+
+        assertThat(fileTransferService.resumeIfPaused(row.getTransferId())).isEqualTo(0);
+
+        assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
+                .contains(terminal);
+    }
+
+    @Test
+    void resumeBatchReactivatesPausedSenderRow() {
+        UUID batchId = UUID.randomUUID();
+        batchTransferService.create(
+                batchId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000, 1, 1L, null);
+        BatchTransfer batch = batchTransferService.findById(batchId).orElseThrow();
+        batch.setStatus(GroupTransferStatus.PAUSED);
+        batchTransferService.save(batch);
+        FileTransfer row = pausedBySource();
+        row.setBatchTransferId(batchId);
+        fileTransferService.save(row);
+        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+
+        transferManagementService.resumeBatch(batchId);
+
+        assertResumed(row.getTransferId());
+    }
+
+    @Test
+    void resumeDirectoryReactivatesPausedSenderRow() {
+        UUID directoryId = UUID.randomUUID();
+        directoryTransferService.create(
+                directoryId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000,
+                "dir", "dir", 1, 1L, List.of(), null);
+        DirectoryTransfer directory = directoryTransferService.findById(directoryId).orElseThrow();
+        directory.setStatus(GroupTransferStatus.PAUSED);
+        directoryTransferService.save(directory);
+        FileTransfer row = pausedBySource();
+        row.setDirectoryTransferId(directoryId);
+        fileTransferService.save(row);
+        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+
+        transferManagementService.resumeDirectory(directoryId);
+
+        assertResumed(row.getTransferId());
+    }
+
+    private static FileTransfer pausedBySource() {
+        FileTransfer row = runningRow(TransferStatus.PAUSED, null);
+        row.setPausedBy(PauseOwner.SOURCE);
+        return row;
+    }
+
+    private void assertResumed(UUID transferId) {
+        FileTransfer after = fileTransferService.findByTransferId(transferId).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(TransferStatus.ACTIVE);
         assertThat(after.getPausedBy()).isNull();
     }
 

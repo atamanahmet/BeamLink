@@ -74,6 +74,7 @@ public class TransferSender {
     /**
      * Entry point. Opens file, sends chunks in order, cleans up.
      * Tracks highest confirmed offset seen across all chunks.
+     * Activates a queued row first and skips a stopped one.
      */
     private void doSend(UUID transferId, String targetIp, int targetPort) {
         if (activeSends.putIfAbsent(transferId, Boolean.TRUE) != null) {
@@ -83,9 +84,10 @@ public class TransferSender {
 
         log.info("doSend started transferId: {}", transferId);
 
+        fileTransferService.activateIfPending(transferId);
         FileTransfer transfer = fileTransferService.findByTransferId(transferId).orElse(null);
-        if (transfer == null) {
-            log.warn("Transfer not found, aborting: {}", transferId);
+        if (transfer == null || SendStopRule.shouldStop(transfer.getStatus())) {
+            log.warn("Transfer missing or stopped, not sending: {}", transferId);
             activeSends.remove(transferId);
             return;
         }
