@@ -1,7 +1,9 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
+import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 import com.atamanahmet.beamlink.common.util.FileChecksum;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
@@ -27,6 +29,8 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 class QueuedReceiveFileTest {
@@ -126,6 +130,8 @@ class QueuedReceiveFileTest {
 
         assertThat(statusOf(started)).isEqualTo(TransferStatus.PAUSED);
         assertThat(statusOf(queued)).isEqualTo(TransferStatus.PAUSED);
+        verify(transferHttpClient).notifyPauseToPeer(
+                "10.0.0.5", 9443, started, PauseOwner.TARGET, null);
 
         managementService.applyResumeNotify(started, SOURCE);
         managementService.applyResumeNotify(queued, SOURCE);
@@ -133,6 +139,22 @@ class QueuedReceiveFileTest {
         assertThat(statusOf(started)).isEqualTo(TransferStatus.ACTIVE);
         assertThat(statusOf(queued)).isEqualTo(TransferStatus.PENDING);
         assertThat(receiveStallTracker.getLastTouch(queued)).isNull();
+    }
+
+    @Test
+    void shouldRejectGroupWithoutSourceAddressAndStoreNothing() {
+        ReceiveBatchRequest request = new ReceiveBatchRequest();
+        request.setBatchTransferId(UUID.randomUUID());
+        request.setSourceDeviceId(SOURCE);
+        ReceiveBatchRequest.FileEntry entry = new ReceiveBatchRequest.FileEntry();
+        entry.setTransferId(UUID.randomUUID());
+        entry.setFileName("no-address.bin");
+        entry.setFileSize(1L);
+        request.setFiles(List.of(entry));
+
+        assertThatThrownBy(() -> chunkReceiverService.prepareReceiveBatch(request, SOURCE))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThat(fileTransferService.findByTransferId(entry.getTransferId())).isEmpty();
     }
 
     private void sendByte(UUID transferId) {
@@ -151,6 +173,8 @@ class QueuedReceiveFileTest {
         if (directory) {
             ReceiveDirectoryRequest request = new ReceiveDirectoryRequest();
             request.setDirectoryTransferId(groupId);
+            request.setSourceIp("10.0.0.5");
+            request.setSourcePort(9443);
             request.setSourceDeviceId(SOURCE);
             request.setDirectoryName("dir-" + groupId);
             request.setTotalFiles(sizes.length);
@@ -166,6 +190,8 @@ class QueuedReceiveFileTest {
         } else {
             ReceiveBatchRequest request = new ReceiveBatchRequest();
             request.setBatchTransferId(groupId);
+            request.setSourceIp("10.0.0.5");
+            request.setSourcePort(9443);
             request.setSourceDeviceId(SOURCE);
             request.setTotalFiles(sizes.length);
             request.setFiles(IntStream.range(0, sizes.length).mapToObj(i -> {

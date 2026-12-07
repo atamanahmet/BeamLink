@@ -212,7 +212,7 @@ class ReceivePathWiringTest {
     void receiveDirectoryRejectsBadEmptyDirectory() throws Exception {
         String body = "{"
                 + "\"directoryTransferId\":\"" + UUID.randomUUID() + "\","
-                + "\"sourceDeviceId\":\"" + SOURCE + "\","
+                + "\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + SOURCE + "\","
                 + "\"directoryName\":\"okdir\","
                 + "\"totalFiles\":1,"
                 + "\"totalSize\":1,"
@@ -235,7 +235,7 @@ class ReceivePathWiringTest {
     private static String receiveJson(String fileName) {
         return "{"
                 + "\"transferId\":\"" + UUID.randomUUID() + "\","
-                + "\"sourceDeviceId\":\"" + SOURCE + "\","
+                + "\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + SOURCE + "\","
                 + "\"fileName\":" + jsonString(fileName) + ","
                 + "\"fileSize\":1"
                 + "}";
@@ -244,7 +244,7 @@ class ReceivePathWiringTest {
     private static String batchJson(String fileName) {
         return "{"
                 + "\"batchTransferId\":\"" + UUID.randomUUID() + "\","
-                + "\"sourceDeviceId\":\"" + SOURCE + "\","
+                + "\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + SOURCE + "\","
                 + "\"totalFiles\":1,"
                 + "\"totalSize\":1,"
                 + "\"files\":[{"
@@ -257,7 +257,7 @@ class ReceivePathWiringTest {
     private static String directoryJson(String directoryName, String fileName, String relativePath) {
         return "{"
                 + "\"directoryTransferId\":\"" + UUID.randomUUID() + "\","
-                + "\"sourceDeviceId\":\"" + SOURCE + "\","
+                + "\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + SOURCE + "\","
                 + "\"directoryName\":" + jsonString(directoryName) + ","
                 + "\"totalFiles\":1,"
                 + "\"totalSize\":1,"
