@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.config.NexusMdnsDiscovery;
@@ -169,6 +170,64 @@ class FileTransferStatusSafeWriteTest {
 
         FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
         assertThat(after.getStatus()).isEqualTo(TransferStatus.EXPIRED);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"ACTIVE", "PAUSED", "PENDING"})
+    void failIfRunningMarksFailedWithReasonAndOffset(TransferStatus status) {
+        FileTransfer row = runningRow(status, null);
+        fileTransferService.save(row);
+
+        assertThat(fileTransferService.failIfRunning(row.getTransferId(), "boom", 9L)).isEqualTo(1);
+
+        FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(TransferStatus.FAILED);
+        assertThat(after.getFailureReason()).isEqualTo("boom");
+        assertThat(after.getConfirmedOffset()).isEqualTo(9L);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"CANCELLED", "COMPLETED", "EXPIRED", "FAILED"})
+    void failIfRunningLeavesTerminalRow(TransferStatus terminal) {
+        FileTransfer row = runningRow(terminal, null);
+        fileTransferService.save(row);
+
+        assertThat(fileTransferService.failIfRunning(row.getTransferId(), "boom", 9L)).isEqualTo(0);
+
+        FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(terminal);
+        assertThat(after.getFailureReason()).isNull();
+        assertThat(after.getConfirmedOffset()).isEqualTo(0L);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"ACTIVE", "PAUSED"})
+    void pauseIfRunningSetsOwnerReasonAndOffset(TransferStatus status) {
+        FileTransfer row = runningRow(status, null);
+        fileTransferService.save(row);
+
+        assertThat(fileTransferService.pauseIfRunning(
+                row.getTransferId(), PauseOwner.TARGET, "DISK", 5L)).isEqualTo(1);
+
+        FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(TransferStatus.PAUSED);
+        assertThat(after.getPausedBy()).isEqualTo(PauseOwner.TARGET);
+        assertThat(after.getFailureReason()).isEqualTo("DISK");
+        assertThat(after.getConfirmedOffset()).isEqualTo(5L);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"CANCELLED", "COMPLETED", "EXPIRED", "FAILED"})
+    void pauseIfRunningLeavesTerminalRow(TransferStatus terminal) {
+        FileTransfer row = runningRow(terminal, null);
+        fileTransferService.save(row);
+
+        assertThat(fileTransferService.pauseIfRunning(
+                row.getTransferId(), PauseOwner.TARGET, "DISK", 5L)).isEqualTo(0);
+
+        FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(terminal);
+        assertThat(after.getPausedBy()).isNull();
     }
 
     /**

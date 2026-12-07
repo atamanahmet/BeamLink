@@ -1,6 +1,7 @@
 package com.atamanahmet.beamlink.peer.service;
 
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.peer.repository.FileTransferRepository;
 import lombok.RequiredArgsConstructor;
@@ -113,5 +114,21 @@ public class FileTransferService {
     @Transactional
     public int cancelIfRunning(UUID transferId, long offset) {
         return fileTransferRepository.cancelIfRunning(transferId, offset);
+    }
+
+    /**
+     * Fails an ACTIVE, PAUSED or PENDING row with reason and offset.
+     */
+    @Transactional
+    public int failIfRunning(UUID transferId, String reason, long offset) {
+        return fileTransferRepository.failIfRunning(transferId, reason, offset);
+    }
+
+    /**
+     * Pauses an ACTIVE or PAUSED row with owner, reason and offset.
+     */
+    @Transactional
+    public int pauseIfRunning(UUID transferId, PauseOwner pausedBy, String reason, long offset) {
+        return fileTransferRepository.pauseIfRunning(transferId, pausedBy, reason, offset);
     }
 }
