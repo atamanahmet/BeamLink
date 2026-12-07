@@ -173,13 +173,21 @@ public class TransferManagementService {
         if (!ResumePolicy.canResume(resumePolicyHolder.getMode(), side, bt.getPausedBy())) {
             throw resumeForbidden();
         }
+        List<FileTransfer> paused =
+                fileTransferService.findByBatchTransferIdAndStatus(id, TransferStatus.PAUSED);
+        if (side == PauseOwner.TARGET) {
+            paused.forEach(this::resumeReceive);
+            bt.setPausedBy(null);
+            bt.setStatus(GroupTransferStatus.ACTIVE);
+            batchTransferService.save(bt);
+            return;
+        }
         bt.setPausedBy(null);
         batchTransferService.save(bt);
-        fileTransferService.findByBatchTransferIdAndStatus(id, TransferStatus.PAUSED)
-                .forEach(ft -> {
-                    resumeGroupChild(ft, side);
-                    notifyPeerResume(ft);
-                });
+        paused.forEach(ft -> {
+            fileTransferService.resumeIfPaused(ft.getTransferId());
+            notifyPeerResume(ft);
+        });
         batchSenderService.resume(id);
     }
 
@@ -246,13 +254,21 @@ public class TransferManagementService {
         if (!ResumePolicy.canResume(resumePolicyHolder.getMode(), side, dt.getPausedBy())) {
             throw resumeForbidden();
         }
+        List<FileTransfer> paused =
+                fileTransferService.findByDirectoryTransferIdAndStatus(id, TransferStatus.PAUSED);
+        if (side == PauseOwner.TARGET) {
+            paused.forEach(this::resumeReceive);
+            dt.setPausedBy(null);
+            dt.setStatus(GroupTransferStatus.ACTIVE);
+            directoryTransferService.save(dt);
+            return;
+        }
         dt.setPausedBy(null);
         directoryTransferService.save(dt);
-        fileTransferService.findByDirectoryTransferIdAndStatus(id, TransferStatus.PAUSED)
-                .forEach(ft -> {
-                    resumeGroupChild(ft, side);
-                    notifyPeerResume(ft);
-                });
+        paused.forEach(ft -> {
+            fileTransferService.resumeIfPaused(ft.getTransferId());
+            notifyPeerResume(ft);
+        });
         directorySenderService.resume(id);
     }
 
@@ -316,21 +332,40 @@ public class TransferManagementService {
             if (side == PauseOwner.SOURCE
                     && ft.getTargetIp() != null
                     && ft.getTargetPort() != null) {
-                asyncSender.sendAsync(ft.getTransferId(), ft.getTargetIp(), ft.getTargetPort());
+                restartSend(ft);
             }
         });
     }
 
     /**
-     * The sender row must be ACTIVE again or its send stays on hold.
+     * A group file goes through its group queue, so files never send in parallel.
      */
-    private void resumeGroupChild(FileTransfer ft, PauseOwner side) {
-        if (side == PauseOwner.SOURCE) {
-            fileTransferService.resumeIfPaused(ft.getTransferId());
-            return;
+    private void restartSend(FileTransfer ft) {
+        if (ft.getBatchTransferId() != null) {
+            batchSenderService.continueQueue(ft.getBatchTransferId());
+        } else if (ft.getDirectoryTransferId() != null) {
+            directorySenderService.continueQueue(ft.getDirectoryTransferId());
+        } else {
+            asyncSender.sendAsync(ft.getTransferId(), ft.getTargetIp(), ft.getTargetPort());
         }
-        ft.setPausedBy(null);
-        fileTransferService.save(ft);
+    }
+
+    /**
+     * Asks the sender first, so the local row stays paused when the peer fails.
+     */
+    private void resumeReceive(FileTransfer ft) {
+        if (DiskReserveRule.CODE.equals(ft.getFailureReason())) {
+            long remaining = Math.max(0L, ft.getFileSize() - ft.getConfirmedOffset());
+            if (!DiskReserveRule.allowed(
+                    storageService.usableBytes(),
+                    remaining,
+                    diskReserveProvider.getBytes())) {
+                throw new InsufficientDiskException();
+            }
+        }
+        requestPeerResume(ft);
+        ft.setFailureReason(null);
+        resumeReceiveRow(ft);
     }
 
     private List<FileTransfer> cancelAllLocally(List<FileTransfer> transfers) {
@@ -408,21 +443,7 @@ public class TransferManagementService {
             throw resumeForbidden();
         }
         if (side == PauseOwner.TARGET) {
-            if (DiskReserveRule.CODE.equals(ft.getFailureReason())) {
-                long remaining = ft.getFileSize() - ft.getConfirmedOffset();
-                if (remaining < 0L) {
-                    remaining = 0L;
-                }
-                if (!DiskReserveRule.allowed(
-                        storageService.usableBytes(),
-                        remaining,
-                        diskReserveProvider.getBytes())) {
-                    throw new InsufficientDiskException();
-                }
-            }
-            requestPeerResume(ft);
-            ft.setFailureReason(null);
-            resumeReceiveRow(ft);
+            resumeReceive(ft);
             return;
         }
         ft.setPausedBy(null);

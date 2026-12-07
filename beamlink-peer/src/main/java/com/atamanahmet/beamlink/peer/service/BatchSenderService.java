@@ -130,6 +130,14 @@ public class BatchSenderService {
             throw new FileTransferException("Batch transfer is not paused, current status: " + bt.getStatus(), null);
         }
 
+        continueQueue(batchTransferId);
+    }
+
+    /**
+     * Starts the group's queue loop. A loop that is already running continues by itself.
+     */
+    public void continueQueue(UUID batchTransferId) {
+        var bt = batchTransferService.get(batchTransferId);
         batchTransferService.markActive(batchTransferId);
 
         GroupTransferContext ctx = new GroupTransferContext(

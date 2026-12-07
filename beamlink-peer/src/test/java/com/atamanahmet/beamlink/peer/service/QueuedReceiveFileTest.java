@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
@@ -30,7 +31,12 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @SpringBootTest
 class QueuedReceiveFileTest {
@@ -84,6 +90,15 @@ class QueuedReceiveFileTest {
     @Autowired
     private ReceiveStallTracker receiveStallTracker;
 
+    @Autowired
+    private BatchTransferService batchTransferService;
+
+    @Autowired
+    private DirectoryTransferService directoryTransferService;
+
+    @MockitoBean
+    private GroupTransferAsyncSender groupTransferAsyncSender;
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void shouldKeepGroupFilesQueuedAndUntrackedUntilData(boolean directory) {
@@ -122,11 +137,7 @@ class QueuedReceiveFileTest {
         UUID queued = group.files().get(1);
         sendByte(started);
 
-        if (directory) {
-            managementService.pauseDirectory(group.id());
-        } else {
-            managementService.pauseBatch(group.id());
-        }
+        pause(group.id(), directory);
 
         assertThat(statusOf(started)).isEqualTo(TransferStatus.PAUSED);
         assertThat(statusOf(queued)).isEqualTo(TransferStatus.PAUSED);
@@ -165,6 +176,62 @@ class QueuedReceiveFileTest {
         assertThatThrownBy(() -> chunkReceiverService.prepareReceive(transfer, SOURCE))
                 .isInstanceOf(InvalidRequestException.class);
         assertThat(fileTransferService.findByTransferId(transfer.getTransferId())).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void shouldAskSenderAndStartNoLocalLoopWhenReceiverResumesGroup(boolean directory) {
+        Group group = prepare(directory, 2L, 2L);
+        sendByte(group.files().get(0));
+        pause(group.id(), directory);
+
+        resume(group.id(), directory);
+
+        verify(transferHttpClient).requestResumeFromPeer(any(), anyInt(), eq(group.files().get(0)));
+        verify(transferHttpClient).requestResumeFromPeer(any(), anyInt(), eq(group.files().get(1)));
+        assertThat(statusOf(group.files().get(0))).isEqualTo(TransferStatus.ACTIVE);
+        assertThat(statusOf(group.files().get(1))).isEqualTo(TransferStatus.PENDING);
+        assertThat(groupStatus(group.id(), directory)).isEqualTo(GroupTransferStatus.ACTIVE);
+        verifyNoInteractions(groupTransferAsyncSender);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void shouldStayPausedWhenSenderIsUnreachable(boolean directory) {
+        Group group = prepare(directory, 2L, 2L);
+        sendByte(group.files().get(0));
+        pause(group.id(), directory);
+        doThrow(new IllegalStateException("unreachable"))
+                .when(transferHttpClient).requestResumeFromPeer(any(), anyInt(), any());
+
+        assertThatThrownBy(() -> resume(group.id(), directory))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(group.files()).allSatisfy(
+                id -> assertThat(statusOf(id)).isEqualTo(TransferStatus.PAUSED));
+        assertThat(groupStatus(group.id(), directory)).isEqualTo(GroupTransferStatus.PAUSED);
+    }
+
+    private void pause(UUID groupId, boolean directory) {
+        if (directory) {
+            managementService.pauseDirectory(groupId);
+        } else {
+            managementService.pauseBatch(groupId);
+        }
+    }
+
+    private void resume(UUID groupId, boolean directory) {
+        if (directory) {
+            managementService.resumeDirectory(groupId);
+        } else {
+            managementService.resumeBatch(groupId);
+        }
+    }
+
+    private GroupTransferStatus groupStatus(UUID groupId, boolean directory) {
+        return directory
+                ? directoryTransferService.getStatus(groupId)
+                : batchTransferService.getStatus(groupId);
     }
 
     private void sendByte(UUID transferId) {

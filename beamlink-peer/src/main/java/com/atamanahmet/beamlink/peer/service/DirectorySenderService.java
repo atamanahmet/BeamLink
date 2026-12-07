@@ -129,7 +129,14 @@ public class DirectorySenderService {
             throw new FileTransferException("Directory transfer is not paused: " + directoryTransferId, null);
         }
 
-        DirectoryTransfer dt = directoryTransferService.get(directoryTransferId);
+        continueQueue(directoryTransferId);
+    }
+
+    /**
+     * Starts the group's queue loop. A loop that is already running continues by itself.
+     */
+    public void continueQueue(UUID directoryTransferId) {
+        var dt = directoryTransferService.get(directoryTransferId);
         directoryTransferService.markActive(directoryTransferId);
 
         GroupTransferContext ctx = new GroupTransferContext(
