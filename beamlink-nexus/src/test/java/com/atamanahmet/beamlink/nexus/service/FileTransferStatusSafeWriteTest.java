@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -31,7 +32,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -333,6 +336,34 @@ class FileTransferStatusSafeWriteTest {
 
         transferManagementService.resumeDirectory(directoryId);
 
+        assertResumed(row.getTransferId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void resumeNotifyForGroupFileContinuesTheGroupQueue(boolean directory) {
+        UUID groupId = UUID.randomUUID();
+        FileTransfer row = pausedBySource();
+        row.setTargetIp("10.0.0.2");
+        row.setTargetPort(9000);
+        if (directory) {
+            directoryTransferService.create(
+                    groupId, row.getSourceDeviceId(), row.getTargetDeviceId(), "10.0.0.2", 9000,
+                    "dir", "dir", 1, 1L, List.of(), null);
+            row.setDirectoryTransferId(groupId);
+        } else {
+            batchTransferService.create(
+                    groupId, row.getSourceDeviceId(), row.getTargetDeviceId(), "10.0.0.2", 9000,
+                    1, 1L, null);
+            row.setBatchTransferId(groupId);
+        }
+        fileTransferService.save(row);
+        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+        clearInvocations(groupTransferAsyncSender);
+
+        transferManagementService.applyResumeNotify(row.getTransferId(), row.getTargetDeviceId());
+
+        verify(groupTransferAsyncSender).sendAsync(argThat(ctx -> ctx.groupId().equals(groupId)));
         assertResumed(row.getTransferId());
     }
 
