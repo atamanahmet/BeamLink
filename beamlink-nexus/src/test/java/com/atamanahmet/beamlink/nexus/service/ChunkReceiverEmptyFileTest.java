@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -29,8 +28,11 @@ class ChunkReceiverEmptyFileTest {
         DiskReserveProvider provider = mock(DiskReserveProvider.class);
         when(provider.getBytes()).thenReturn(1073741824L);
 
+        FileTransferService fileTransferService = mock(FileTransferService.class);
+        when(fileTransferService.completeIfRunning(any(), eq(0L), any(), eq(0L))).thenReturn(1);
+
         ChunkReceiverService receiver = new ChunkReceiverService(
-                mock(FileTransferService.class),
+                fileTransferService,
                 storageService,
                 mock(TransferLogService.class),
                 mock(DirectoryTransferService.class),
@@ -47,7 +49,7 @@ class ChunkReceiverEmptyFileTest {
 
         receiver.prepareReceive(transfer, transfer.getSourceDeviceId());
 
-        assertThat(transfer.getStatus()).isEqualTo(TransferStatus.COMPLETED);
+        verify(fileTransferService).completeIfRunning(transfer.getTransferId(), 0L, null, 0L);
         verify(storageService).allocatePartialFile(any(), eq(0L));
         verify(storageService).moveToFinalLocation(transfer);
     }

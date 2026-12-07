@@ -103,10 +103,11 @@ class PoisonedPartialCleanupTest {
     void failSkipsPoisonedDeleteAndMarksFailed() throws Exception {
         FileTransfer ft = transferWithPath("a.bin", outsideFile.toString(), 1L);
         when(fileTransferService.findByTransferId(ft.getTransferId())).thenReturn(Optional.of(ft));
+        when(fileTransferService.failIfRunning(ft.getTransferId(), "peer-fail", 0L)).thenReturn(1);
 
         receiver.failReceive(ft.getTransferId(), "peer-fail", ft.getSourceDeviceId());
 
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.FAILED);
+        verify(fileTransferService).failIfRunning(ft.getTransferId(), "peer-fail", 0L);
         assertThat(outsideFile).exists();
         assertThat(Files.readString(outsideFile)).isEqualTo("keep-me");
     }
@@ -114,11 +115,12 @@ class PoisonedPartialCleanupTest {
     @Test
     void sizeMismatchSkipsPoisonedDeleteAndMarksFailed() throws Exception {
         FileTransfer ft = transferWithPath("a.bin", outsideFile.toString(), 1L);
+        when(fileTransferService.failIfRunning(ft.getTransferId(), "SIZE_MISMATCH", 0L)).thenReturn(1);
 
         ReflectionTestUtils.invokeMethod(
                 receiver, "markSizeMismatch", ft, ft.getTransferId());
 
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.FAILED);
+        verify(fileTransferService).failIfRunning(ft.getTransferId(), "SIZE_MISMATCH", 0L);
         assertThat(outsideFile).exists();
         assertThat(Files.readString(outsideFile)).isEqualTo("keep-me");
     }

@@ -13,6 +13,7 @@ import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.exception.OffsetMismatchException;
+import com.atamanahmet.beamlink.common.exception.TransferErrorCodes;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
@@ -247,21 +248,9 @@ public class ChunkReceiverService {
             InputStream chunkStream,
             String chunkSha256Header,
             Object principal) {
-        FileTransfer transfer = fileTransferService.findByTransferId(transferId)
-                .orElseThrow(() -> new FileTransferException("Transfer not found: " + transferId, null));
+        FileTransfer transfer = loadTransfer(transferId);
         TransferPartyGuard.requireSource(principal, transfer.getSourceDeviceId());
-
-        if (transfer.getStatus() == TransferStatus.PAUSED) {
-            throw new TransferProtocolException(
-                    "TRANSFER_PAUSED",
-                    "Transfer is paused",
-                    org.springframework.http.HttpStatus.CONFLICT,
-                    transfer.getPausedBy());
-        }
-
-        if (transfer.getStatus() != TransferStatus.ACTIVE) {
-            throw new FileTransferException("Transfer is not active: " + transfer.getStatus(), null);
-        }
+        requireActive(transfer);
 
         int maxChunk = transferProperties.getChunkSizeBytes();
         if (length < 0L || length > maxChunk) {
@@ -306,6 +295,8 @@ public class ChunkReceiverService {
             throw new InsufficientDiskException();
         }
 
+        requireActive(loadTransfer(transferId));
+
         Path partialFile = storageService.storedPartialPath(transfer);
         long bytesWritten;
         try {
@@ -342,25 +333,68 @@ public class ChunkReceiverService {
                         "Confirmed size does not match expected size",
                         HttpStatus.CONFLICT);
             }
-            transfer.setStatus(TransferStatus.COMPLETED);
-            fileTransferService.save(transfer);
+            if (fileTransferService.completeIfRunning(
+                    transferId, newOffset, now, transfer.getActiveTransferMs()) != 1) {
+                dropLiveState(transferId);
+                throw notActive();
+            }
             storageService.moveToFinalLocation(transfer);
             logCompletedTransfer(transfer);
             log.info("Transfer completed: {}", transfer.getFileName());
-            liveConfirmedOffset.remove(transferId);
-            lastReceiverSaveAt.remove(transferId);
-            receiveStallTracker.remove(transferId);
+            dropLiveState(transferId);
             checkAndCompleteParent(transfer);
         } else {
             long nowMs = System.currentTimeMillis();
             Long last = lastReceiverSaveAt.get(transferId);
             if (last == null || nowMs - last >= RECEIVER_SAVE_INTERVAL_MS) {
-                fileTransferService.save(transfer);
+                if (fileTransferService.updateProgress(
+                        transferId, newOffset, now, transfer.getActiveTransferMs()) != 1) {
+                    dropLiveState(transferId);
+                    throw notActive();
+                }
                 lastReceiverSaveAt.put(transferId, nowMs);
             }
         }
 
         return new ChunkAckResponse(newOffset, complete);
+    }
+
+    private FileTransfer loadTransfer(UUID transferId) {
+        return fileTransferService.findByTransferId(transferId)
+                .orElseThrow(() -> new FileTransferException("Transfer not found: " + transferId, null));
+    }
+
+    /**
+     * PAUSED answers 409 TRANSFER_PAUSED so the sender holds. Any other non ACTIVE status
+     * answers 409 TRANSFER_NOT_ACTIVE so the sender stops.
+     */
+    private static void requireActive(FileTransfer transfer) {
+        if (transfer.getStatus() == TransferStatus.PAUSED) {
+            throw new TransferProtocolException(
+                    "TRANSFER_PAUSED",
+                    "Transfer is paused",
+                    HttpStatus.CONFLICT,
+                    transfer.getPausedBy());
+        }
+        if (transfer.getStatus() != TransferStatus.ACTIVE) {
+            throw notActive();
+        }
+    }
+
+    private static TransferProtocolException notActive() {
+        return new TransferProtocolException(
+                TransferErrorCodes.TRANSFER_NOT_ACTIVE,
+                "Transfer is not active",
+                HttpStatus.CONFLICT);
+    }
+
+    /**
+     * Forgets the live offset, save timer and stall entry of a transfer.
+     */
+    private void dropLiveState(UUID transferId) {
+        liveConfirmedOffset.remove(transferId);
+        lastReceiverSaveAt.remove(transferId);
+        receiveStallTracker.remove(transferId);
     }
 
     /**
@@ -386,8 +420,13 @@ public class ChunkReceiverService {
         if (transfer.getFileSize() != 0L) {
             return;
         }
-        transfer.setStatus(TransferStatus.COMPLETED);
-        fileTransferService.save(transfer);
+        if (fileTransferService.completeIfRunning(
+                transfer.getTransferId(),
+                transfer.getConfirmedOffset(),
+                transfer.getLastChunkAt(),
+                transfer.getActiveTransferMs()) != 1) {
+            return;
+        }
         storageService.moveToFinalLocation(transfer);
         logCompletedTransfer(transfer);
         log.info("Transfer completed: {}", transfer.getFileName());
@@ -409,13 +448,13 @@ public class ChunkReceiverService {
     }
 
     private void markSizeMismatch(FileTransfer transfer, UUID transferId) {
+        if (fileTransferService.failIfRunning(
+                transferId, "SIZE_MISMATCH", transfer.getConfirmedOffset()) != 1) {
+            dropLiveState(transferId);
+            throw notActive();
+        }
         storageService.deletePartialFile(transfer);
-        transfer.setStatus(TransferStatus.FAILED);
-        transfer.setFailureReason("SIZE_MISMATCH");
-        fileTransferService.save(transfer);
-        liveConfirmedOffset.remove(transferId);
-        lastReceiverSaveAt.remove(transferId);
-        receiveStallTracker.remove(transferId);
+        dropLiveState(transferId);
         if (transfer.getSourceDeviceId() != null && transfer.getSourceIp() != null) {
             transferHttpClient.notifyFailToPeer(
                     transfer.getSourceDeviceId(),
@@ -433,8 +472,8 @@ public class ChunkReceiverService {
     public void onReceivePaused(UUID transferId) {
         fileTransferService.findByTransferId(transferId).ifPresent(ft -> {
             long live = liveConfirmedOffset.getOrDefault(transferId, ft.getConfirmedOffset());
-            ft.setConfirmedOffset(live);
-            fileTransferService.save(ft);
+            fileTransferService.updateProgress(
+                    transferId, live, ft.getLastChunkAt(), ft.getActiveTransferMs());
             liveConfirmedOffset.put(transferId, live);
             lastReceiverSaveAt.remove(transferId);
         });
@@ -558,21 +597,14 @@ public class ChunkReceiverService {
     public void failReceive(UUID transferId, String reason, Object principal) {
         fileTransferService.findByTransferId(transferId).ifPresent(ft -> {
             TransferPartyGuard.requireParty(principal, ft.getSourceDeviceId(), ft.getTargetDeviceId());
-            if (ft.getStatus() == TransferStatus.ACTIVE
-                    || ft.getStatus() == TransferStatus.PAUSED
-                    || ft.getStatus() == TransferStatus.PENDING) {
-                long live = liveConfirmedOffset.getOrDefault(transferId, ft.getConfirmedOffset());
-                ft.setConfirmedOffset(live);
-                ft.setStatus(TransferStatus.FAILED);
-                ft.setFailureReason(reason);
-                fileTransferService.save(ft);
-                receiveFileChannels.close(transferId);
-                storageService.deletePartialFile(ft);
-                liveConfirmedOffset.remove(transferId);
-                lastReceiverSaveAt.remove(transferId);
-                receiveStallTracker.remove(transferId);
-                checkAndCompleteParent(ft);
+            long live = liveConfirmedOffset.getOrDefault(transferId, ft.getConfirmedOffset());
+            if (fileTransferService.failIfRunning(transferId, reason, live) != 1) {
+                return;
             }
+            receiveFileChannels.close(transferId);
+            storageService.deletePartialFile(ft);
+            dropLiveState(transferId);
+            checkAndCompleteParent(ft);
         });
     }
 
@@ -623,11 +655,11 @@ public class ChunkReceiverService {
     private void pauseForInsufficientDisk(FileTransfer transfer) {
         UUID transferId = transfer.getTransferId();
         long live = liveConfirmedOffset.getOrDefault(transferId, transfer.getConfirmedOffset());
-        transfer.setConfirmedOffset(live);
-        transfer.setStatus(TransferStatus.PAUSED);
-        transfer.setPausedBy(PauseOwner.TARGET);
-        transfer.setFailureReason(DiskReserveRule.CODE);
-        fileTransferService.save(transfer);
+        if (fileTransferService.pauseIfRunning(
+                transferId, PauseOwner.TARGET, DiskReserveRule.CODE, live) != 1) {
+            dropLiveState(transferId);
+            throw notActive();
+        }
         liveConfirmedOffset.put(transferId, live);
         receiveFileChannels.close(transferId);
         receiveStallTracker.remove(transferId);

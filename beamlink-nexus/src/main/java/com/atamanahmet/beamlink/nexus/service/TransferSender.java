@@ -605,11 +605,10 @@ public class TransferSender {
     }
 
     private void markFailed(FileTransfer transfer, String reason) {
-        transfer.setStatus(TransferStatus.FAILED);
-        transfer.setFailureReason(reason);
-        fileTransferService.save(transfer);
+        int failed = fileTransferService.failIfRunning(
+                transfer.getTransferId(), reason, transfer.getConfirmedOffset());
         transferLocks.remove(transfer.getTransferId());
-        if (transfer.getTargetDeviceId() != null && transfer.getTargetIp() != null) {
+        if (failed == 1 && transfer.getTargetDeviceId() != null && transfer.getTargetIp() != null) {
             transferHttpClient.notifyFailToPeer(
                     transfer.getTargetDeviceId(),
                     transfer.getTargetIp(),

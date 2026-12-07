@@ -1,6 +1,7 @@
 package com.atamanahmet.beamlink.nexus.repository;
 
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -102,4 +103,40 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
               AND ft.status IN (ACTIVE, PAUSED)
             """)
     int cancelIfRunning(@Param("transferId") UUID transferId, @Param("offset") long offset);
+
+    /**
+     * Marks FAILED with reason and offset when the row is still ACTIVE, PAUSED or PENDING.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = FAILED,
+                ft.failureReason = :reason,
+                ft.confirmedOffset = :offset
+            WHERE ft.transferId = :transferId
+              AND ft.status IN (ACTIVE, PAUSED, PENDING)
+            """)
+    int failIfRunning(
+            @Param("transferId") UUID transferId,
+            @Param("reason") String reason,
+            @Param("offset") long offset);
+
+    /**
+     * Marks PAUSED with owner, reason and offset when the row is still ACTIVE or PAUSED.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = PAUSED,
+                ft.pausedBy = :pausedBy,
+                ft.failureReason = :reason,
+                ft.confirmedOffset = :offset
+            WHERE ft.transferId = :transferId
+              AND ft.status IN (ACTIVE, PAUSED)
+            """)
+    int pauseIfRunning(
+            @Param("transferId") UUID transferId,
+            @Param("pausedBy") PauseOwner pausedBy,
+            @Param("reason") String reason,
+            @Param("offset") long offset);
 }
