@@ -15,6 +15,8 @@ public class ReceiveBatchRequest {
     private UUID batchTransferId;
     private UUID dispatchId;
     private UUID sourceDeviceId;
+    private String sourceIp;
+    private Integer sourcePort;
     private int totalFiles;
     private long totalSize;
     private List<FileEntry> files;
