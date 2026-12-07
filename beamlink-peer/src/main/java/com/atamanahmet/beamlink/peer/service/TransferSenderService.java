@@ -148,8 +148,10 @@ public class TransferSenderService {
     }
 
     @Transactional
-    public void cancel(UUID transferId) {
-        fileTransferService.findByTransferId(transferId).ifPresent(this::cancelIfActiveOrPaused);
+    public boolean cancel(UUID transferId) {
+        return fileTransferService.findByTransferId(transferId)
+                .map(this::cancelUnfinished)
+                .orElse(false);
     }
 
     /**
@@ -160,20 +162,20 @@ public class TransferSenderService {
         fileTransferService.findByTransferId(transferId).ifPresent(transfer -> {
             TransferPartyGuard.requireParty(
                     callerDeviceId, transfer.getSourceDeviceId(), transfer.getTargetDeviceId());
-            cancelIfActiveOrPaused(transfer);
+            cancelUnfinished(transfer);
         });
     }
 
     /**
-     * Marks ACTIVE or PAUSED as CANCELLED.
+     * Cancels the row only if it is still unfinished.
      */
-    private void cancelIfActiveOrPaused(FileTransfer transfer) {
-        if (transfer.getStatus() == TransferStatus.ACTIVE
-                || transfer.getStatus() == TransferStatus.PAUSED) {
-            transfer.setStatus(TransferStatus.CANCELLED);
-            fileTransferService.save(transfer);
-            log.info("Transfer cancelled: {}", transfer.getTransferId());
+    private boolean cancelUnfinished(FileTransfer transfer) {
+        if (fileTransferService.cancelIfRunning(
+                transfer.getTransferId(), transfer.getConfirmedOffset()) != 1) {
+            return false;
         }
+        log.info("Transfer cancelled: {}", transfer.getTransferId());
+        return true;
     }
 
     /** Only terminal state transfers can be deleted. */

@@ -597,20 +597,21 @@ public class ChunkReceiverService {
     }
 
     /**
-     * Cancels an ACTIVE or PAUSED receive row. Only when the row changed,
-     * closes the receive channel and deletes the partial file.
+     * Cancels an unfinished receive row. Only when the row changed,
+     * closes the receive channel, deletes the partial file and returns true.
      */
-    public void cancelRunningReceive(FileTransfer ft) {
+    public boolean cancelRunningReceive(FileTransfer ft) {
         UUID transferId = ft.getTransferId();
         long live = liveConfirmedOffset.getOrDefault(transferId, ft.getConfirmedOffset());
         if (fileTransferService.cancelIfRunning(transferId, live) != 1) {
-            return;
+            return false;
         }
         receiveFileChannels.close(transferId);
         storageService.deletePartialFile(ft);
         liveConfirmedOffset.remove(transferId);
         lastReceiverSaveAt.remove(transferId);
         receiveStallTracker.remove(transferId);
+        return true;
     }
 
     /**

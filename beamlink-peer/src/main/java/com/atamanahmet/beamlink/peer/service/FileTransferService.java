@@ -125,7 +125,7 @@ public class FileTransferService {
     }
 
     /**
-     * Cancels an ACTIVE or PAUSED row with final offset.
+     * Cancels an ACTIVE, PAUSED or PENDING row with final offset.
      */
     @Transactional
     public int cancelIfRunning(UUID transferId, long offset) {
