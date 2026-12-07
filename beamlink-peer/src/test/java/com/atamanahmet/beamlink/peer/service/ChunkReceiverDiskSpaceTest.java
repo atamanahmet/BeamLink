@@ -44,6 +44,8 @@ class ChunkReceiverDiskSpaceTest {
         FileTransfer transfer = FileTransfer.initiate(
                 UUID.randomUUID(), source, null, "a.bin", null, 1024L);
 
+        transfer.setSourceIp("10.0.0.5");
+        transfer.setSourcePort(9443);
         assertThatThrownBy(() -> receiver.prepareReceive(transfer, source))
                 .isInstanceOf(InsufficientDiskException.class);
         verify(storageService, never()).allocatePartialFile(any(), anyLong());

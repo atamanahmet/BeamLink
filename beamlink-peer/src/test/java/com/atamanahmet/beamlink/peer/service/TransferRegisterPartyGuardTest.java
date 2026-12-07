@@ -89,6 +89,8 @@ class TransferRegisterPartyGuardTest {
                 UUID.randomUUID(), source, null, "a.bin", null, 1L);
         transfer.setStatus(TransferStatus.ACTIVE);
 
+        transfer.setSourceIp("10.0.0.5");
+        transfer.setSourcePort(9443);
         assertThatThrownBy(() -> receiver.prepareReceive(transfer, stranger))
                 .isInstanceOf(ForbiddenException.class);
         verify(fileTransferService, never()).save(any());
@@ -101,6 +103,8 @@ class TransferRegisterPartyGuardTest {
                 UUID.randomUUID(), source, null, "a.bin", null, 1L);
         transfer.setStatus(TransferStatus.ACTIVE);
 
+        transfer.setSourceIp("10.0.0.5");
+        transfer.setSourcePort(9443);
         receiver.prepareReceive(transfer, source);
 
         verify(fileTransferService).save(transfer);

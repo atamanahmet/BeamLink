@@ -157,6 +157,16 @@ class QueuedReceiveFileTest {
         assertThat(fileTransferService.findByTransferId(entry.getTransferId())).isEmpty();
     }
 
+    @Test
+    void shouldRejectSingleFileWithoutSourceAddressAndStoreNothing() {
+        FileTransfer transfer = FileTransfer.initiate(
+                UUID.randomUUID(), SOURCE, null, "single.bin", null, 1L);
+
+        assertThatThrownBy(() -> chunkReceiverService.prepareReceive(transfer, SOURCE))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThat(fileTransferService.findByTransferId(transfer.getTransferId())).isEmpty();
+    }
+
     private void sendByte(UUID transferId) {
         byte[] data = {1};
         chunkReceiverService.receiveChunk(

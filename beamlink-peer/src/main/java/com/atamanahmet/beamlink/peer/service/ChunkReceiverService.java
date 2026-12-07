@@ -75,6 +75,7 @@ public class ChunkReceiverService {
     public void prepareReceive(FileTransfer transfer, UUID callerDeviceId) {
         TransferPartyGuard.requireSource(callerDeviceId, transfer.getSourceDeviceId());
         FileSizeRule.requireValid(transfer.getFileSize());
+        SourceAddressRule.requireValid(transfer.getSourceIp(), transfer.getSourcePort());
         Path partialFile = resolvePartialLogged(transfer.getFileName(), transfer.getSourceDeviceId());
 
         long required = transfer.getFileSize() - transfer.getConfirmedOffset();
