@@ -1,6 +1,5 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
@@ -18,7 +17,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,7 +28,6 @@ import com.atamanahmet.beamlink.common.service.RegisterRejectRule;
 public class TransferSenderService {
 
     private final FileTransferService fileTransferService;
-    private final DeviceConfig deviceConfig;
     private final TransferHttpClient transferHttpClient;
     private final DeviceService deviceService;
 
@@ -66,7 +63,6 @@ public class TransferSenderService {
         transfer.setTargetIp(request.getTargetIp());
         transfer.setTargetPort(request.getTargetPort());
         transfer.setStatus(TransferStatus.PENDING);
-        transfer.setExpiresAt(Instant.now().plusSeconds(deviceConfig.getTransferExpiryHours() * 3600L));
         fileTransferService.save(transfer);
 
         try {
@@ -131,6 +127,7 @@ public class TransferSenderService {
         transfer.setPausedBy(null);
         transfer.setStatus(TransferStatus.ACTIVE);
         fileTransferService.save(transfer);
+        fileTransferService.resetIdle(transferId);
     }
 
     public FileTransfer getTransfer(UUID transferId) {

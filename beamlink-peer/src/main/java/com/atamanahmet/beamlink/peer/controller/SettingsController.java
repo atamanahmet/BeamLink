@@ -7,6 +7,7 @@ import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.common.net.LanIpv4Addresses;
 import com.atamanahmet.beamlink.peer.service.DiskReserveProvider;
 import com.atamanahmet.beamlink.peer.service.SettingsService;
+import com.atamanahmet.beamlink.peer.service.TransferExpiryStore;
 import com.atamanahmet.beamlink.peer.service.SpeedLimitSettingsCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,7 @@ import java.util.Map;
 public class SettingsController {
 
     private final SettingsService settingsService;
+    private final TransferExpiryStore transferExpiryStore;
     private final SpeedLimitSettingsCache speedLimitSettingsCache;
     private final DiskReserveProvider diskReserveProvider;
     private final DeviceConfig deviceConfig;
@@ -90,6 +92,20 @@ public class SettingsController {
         settingsService.set(SettingKey.MIN_FREE_SPACE_BYTES, Long.toString(value));
         diskReserveProvider.refresh();
         return ResponseEntity.ok(Map.of("value", diskReserveProvider.getBytes()));
+    }
+
+    @GetMapping("/transfer-expiry")
+    public ResponseEntity<Map<String, Integer>> getTransferExpiry() {
+        return ResponseEntity.ok(Map.of(
+                "runningHours", transferExpiryStore.runningHours(),
+                "pausedHours", transferExpiryStore.pausedHours()));
+    }
+
+    @PutMapping("/transfer-expiry")
+    public ResponseEntity<Map<String, Integer>> setTransferExpiry(
+            @RequestBody Map<String, Integer> body) {
+        transferExpiryStore.save(body.get("runningHours"), body.get("pausedHours"));
+        return getTransferExpiry();
     }
 
     @GetMapping("/first-run-completed")

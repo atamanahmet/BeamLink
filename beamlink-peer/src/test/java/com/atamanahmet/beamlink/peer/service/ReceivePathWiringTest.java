@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.peer.service.TransferExpiryService;
 import com.atamanahmet.beamlink.peer.config.StorageConfig;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.controller.TransferInboundController;
@@ -92,7 +93,8 @@ class ReceivePathWiringTest {
         TransferInboundController controller = new TransferInboundController(
                 receiver,
                 mock(TransferSenderService.class),
-                mock(TransferManagementService.class));
+                mock(TransferManagementService.class),
+                mock(TransferExpiryService.class));
 
         mvc = PeerPrincipalMvcSupport.withPrincipal(
                         MockMvcBuilders.standaloneSetup(controller)

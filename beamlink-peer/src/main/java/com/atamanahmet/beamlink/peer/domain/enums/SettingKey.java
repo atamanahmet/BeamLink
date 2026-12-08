@@ -12,6 +12,8 @@ public enum SettingKey {
     TOTAL_SPEED_LIMIT_MBPS(SettingType.DOUBLE, null, null, null),
     NEXUS_TLS_PIN(SettingType.STRING, null, null, null),
     MIN_FREE_SPACE_BYTES(SettingType.LONG, "1073741824", 268435456L, 1099511627776L),
+    TRANSFER_EXPIRY_RUNNING_HOURS(SettingType.LONG, "24", 12L, 720L),
+    TRANSFER_EXPIRY_PAUSED_HOURS(SettingType.LONG, "24", 12L, 720L),
     FIRST_RUN_COMPLETED(SettingType.BOOLEAN, "false", null, null);
 
     public enum SettingType {
@@ -95,7 +97,7 @@ public enum SettingKey {
     private InvalidRequestException invalid() {
         if (min != null && max != null) {
             return new InvalidRequestException(
-                    "minFreeSpaceBytes must be between " + min + " and " + max,
+                    name() + " must be between " + min + " and " + max,
                     "INVALID_SETTING");
         }
         return new InvalidRequestException("Invalid setting value", "INVALID_SETTING");

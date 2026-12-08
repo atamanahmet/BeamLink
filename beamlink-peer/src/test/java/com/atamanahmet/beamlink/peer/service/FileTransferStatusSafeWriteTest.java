@@ -1,9 +1,9 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.exception.ForbiddenException;
 import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.config.NexusMdnsDiscovery;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
@@ -102,6 +102,12 @@ class FileTransferStatusSafeWriteTest {
     private TransferManagementService transferManagementService;
 
     @Autowired
+    private TransferExpiryJob expiryJob;
+
+    @Autowired
+    private TransferExpiryService expiryService;
+
+    @Autowired
     private BatchTransferService batchTransferService;
 
     @Autowired
@@ -165,7 +171,6 @@ class FileTransferStatusSafeWriteTest {
         Files.writeString(partial, "partial-keep", StandardCharsets.UTF_8);
 
         FileTransfer dbRow = runningRow(terminal, partial.toString());
-        dbRow.setExpiresAt(Instant.now().minusSeconds(60));
         fileTransferService.save(dbRow);
 
         FileTransfer staleActive = FileTransfer.initiate(
@@ -176,18 +181,20 @@ class FileTransferStatusSafeWriteTest {
                 partial.toString(),
                 dbRow.getFileSize());
         staleActive.setStatus(TransferStatus.ACTIVE);
-        staleActive.setExpiresAt(dbRow.getExpiresAt());
+        staleActive.setIdleMinutes(24 * 60);
 
         FileTransferService fts = mock(FileTransferService.class);
-        when(fts.findByStatusAndExpiresAtBefore(eq(TransferStatus.ACTIVE), any()))
-                .thenReturn(List.of(staleActive));
-        when(fts.findByStatusAndExpiresAtBefore(eq(TransferStatus.PAUSED), any()))
-                .thenReturn(List.of());
+        when(fts.findByStatusIn(any())).thenReturn(List.of(staleActive));
         when(fts.expireIfRunning(dbRow.getTransferId()))
                 .thenAnswer(inv -> fileTransferService.expireIfRunning(inv.getArgument(0)));
 
+        TransferExpiryStore store = mock(TransferExpiryStore.class);
+        when(store.runningHours()).thenReturn(24);
+        when(store.pausedHours()).thenReturn(24);
         TransferExpiryJob raceJob = new TransferExpiryJob(
-                mock(DeviceConfig.class), fts, storageService, chunkReceiverService);
+                fts, store, new TransferExpiryService(
+                        fts, storageService, chunkReceiverService, batchTransferService,
+                        directoryTransferService, transferHttpClient));
         raceJob.expireStaleTransfers();
 
         FileTransfer after = fileTransferService.findByTransferId(dbRow.getTransferId()).orElseThrow();
@@ -455,6 +462,98 @@ class FileTransferStatusSafeWriteTest {
                 .contains(status);
     }
 
+    @Test
+    void idleTimeCountsForUnfinishedRowsAndFinishedFilesOfRunningGroups() {
+        UUID batchId = UUID.randomUUID();
+        FileTransfer queued = runningRow(TransferStatus.PENDING, null);
+        queued.setBatchTransferId(batchId);
+        FileTransfer doneInGroup = runningRow(TransferStatus.COMPLETED, null);
+        doneInGroup.setBatchTransferId(batchId);
+        FileTransfer doneAlone = runningRow(TransferStatus.COMPLETED, null);
+        fileTransferService.saveAll(List.of(queued, doneInGroup, doneAlone));
+
+        fileTransferService.addIdleMinutes(15);
+
+        assertThat(idleOf(queued)).isEqualTo(15);
+        assertThat(idleOf(doneInGroup)).isEqualTo(15);
+        assertThat(idleOf(doneAlone)).isZero();
+    }
+
+    @Test
+    void progressAndResumeResetIdleTime() {
+        FileTransfer moving = runningRow(TransferStatus.ACTIVE, null);
+        FileTransfer paused = runningRow(TransferStatus.PAUSED, null);
+        fileTransferService.saveAll(List.of(moving, paused));
+        fileTransferService.addIdleMinutes(15);
+
+        fileTransferService.updateProgress(moving.getTransferId(), 1L, Instant.now(), 1L);
+        fileTransferService.resumeIfPaused(paused.getTransferId());
+
+        assertThat(idleOf(moving)).isZero();
+        assertThat(idleOf(paused)).isZero();
+    }
+
+    @Test
+    void savingAStaleEntityKeepsTheIdleTime() {
+        FileTransfer row = runningRow(TransferStatus.ACTIVE, null);
+        fileTransferService.save(row);
+        FileTransfer stale = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
+        fileTransferService.addIdleMinutes(15);
+
+        stale.setStatus(TransferStatus.PAUSED);
+        fileTransferService.save(stale);
+
+        assertThat(idleOf(row)).isEqualTo(15);
+    }
+
+    @Test
+    void sweepExpiresDueRowAndTellsTheOtherDevice() {
+        FileTransfer row = runningRow(TransferStatus.PAUSED, null);
+        row.setTargetIp("10.0.0.2");
+        row.setTargetPort(9000);
+        row.setIdleMinutes(24 * 60 - 15);
+        fileTransferService.save(row);
+        clearInvocations(transferHttpClient);
+
+        expiryJob.expireStaleTransfers();
+
+        assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
+                .contains(TransferStatus.EXPIRED);
+        verify(transferHttpClient).notifyExpireToPeer(eq("10.0.0.2"), eq(9000), eq(row.getTransferId()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "ACTIVE, EXPIRED", "PAUSED, EXPIRED", "PENDING, EXPIRED",
+            "COMPLETED, COMPLETED", "CANCELLED, CANCELLED"})
+    void expireNotifyEndsOnlyUnfinishedRows(TransferStatus before, TransferStatus after) {
+        FileTransfer row = runningRow(before, null);
+        fileTransferService.save(row);
+
+        expiryService.applyExpireNotify(row.getTransferId(), row.getTargetDeviceId());
+
+        assertThat(fileTransferService.findStatusByTransferId(row.getTransferId())).contains(after);
+    }
+
+    @Test
+    void expireNotifyRejectsStranger() {
+        FileTransfer row = runningRow(TransferStatus.ACTIVE, null);
+        fileTransferService.save(row);
+
+        assertThatThrownBy(() -> expiryService.applyExpireNotify(
+                row.getTransferId(), UUID.randomUUID()))
+                .isInstanceOf(ForbiddenException.class);
+
+        assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
+                .contains(TransferStatus.ACTIVE);
+    }
+
+    private int idleOf(FileTransfer row) {
+        return fileTransferService.findByTransferId(row.getTransferId())
+                .orElseThrow()
+                .getIdleMinutes();
+    }
+
     private static FileTransfer pausedBySource() {
         FileTransfer row = runningRow(TransferStatus.PAUSED, null);
         row.setPausedBy(PauseOwner.SOURCE);
@@ -479,7 +578,6 @@ class FileTransferStatusSafeWriteTest {
                 filePath,
                 1L);
         ft.setStatus(status);
-        ft.setExpiresAt(Instant.now().minusSeconds(30));
         return ft;
     }
 }

@@ -18,7 +18,6 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,8 +85,14 @@ class PoisonedPartialCleanupTest {
                 reserve);
 
         DeviceConfig deviceConfig = mock(DeviceConfig.class);
+        TransferExpiryStore expiryStore = mock(TransferExpiryStore.class);
+        when(expiryStore.runningHours()).thenReturn(24);
+        when(expiryStore.pausedHours()).thenReturn(24);
         expiryJob = new TransferExpiryJob(
-                deviceConfig, fileTransferService, storageService, receiver);
+                fileTransferService, expiryStore, new TransferExpiryService(
+                        fileTransferService, storageService, mock(ChunkReceiverService.class),
+                        mock(BatchTransferService.class), mock(DirectoryTransferService.class),
+                        mock(TransferHttpClient.class)));
     }
 
     /**
@@ -97,7 +102,7 @@ class PoisonedPartialCleanupTest {
         FileTransfer ft = FileTransfer.initiate(
                 UUID.randomUUID(), UUID.randomUUID(), null, fileName, filePath, fileSize);
         ft.setStatus(TransferStatus.ACTIVE);
-        ft.setExpiresAt(Instant.now().minusSeconds(60));
+        ft.setIdleMinutes(24 * 60);
         return ft;
     }
 
@@ -144,10 +149,7 @@ class PoisonedPartialCleanupTest {
     void expiryContinuesAfterPoisonedRow() throws Exception {
         FileTransfer poisoned = transferWithPath("poison.bin", outsideFile.toString(), 1L);
         FileTransfer normal = transferWithPath("ok.bin", null, 1L);
-        when(fileTransferService.findByStatusAndExpiresAtBefore(
-                any(TransferStatus.class), any(Instant.class)))
-                .thenReturn(List.of(poisoned, normal))
-                .thenReturn(List.of());
+        when(fileTransferService.findByStatusIn(any())).thenReturn(List.of(poisoned, normal));
         when(fileTransferService.expireIfRunning(poisoned.getTransferId())).thenReturn(1);
         when(fileTransferService.expireIfRunning(normal.getTransferId())).thenReturn(1);
 

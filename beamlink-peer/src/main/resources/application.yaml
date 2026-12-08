@@ -50,8 +50,6 @@ peer:
     storage-path: ${beamlink.runtime.dir}/data/update-package
   upload:
     directory: ${beamlink.runtime.dir}/data/uploads
-  transfer:
-    expiry-hours: ${TRANSFER_EXPIRY_HOURS:24}
   heartbeat:
     interval: 30000
   auto-resume-transfer: false

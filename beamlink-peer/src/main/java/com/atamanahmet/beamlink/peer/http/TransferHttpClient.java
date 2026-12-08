@@ -368,6 +368,30 @@ public class TransferHttpClient {
     }
 
     /**
+     * Tells peer the transfer expired. Best effort, logs and continues on failure.
+     */
+    public void notifyExpireToPeer(String peerIp, int peerPort, UUID transferId) {
+        String url = baseUrl(peerIp, peerPort) + "/api/transfers/" + transferId + "/expire-notify";
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .header("X-Public-Token",   deviceService.getPublicToken())
+                    .header("X-Public-Id",      deviceService.getPublicId().toString())
+                    .timeout(Duration.ofSeconds(TransferConstants.NOTIFY_TIMEOUT_SECONDS))
+                    .POST(HttpRequest.BodyPublishers.noBody())
+                    .build();
+
+            HttpResponse<String> response = exchange(request, peerIp, peerPort);
+            if (response.statusCode() != 200) {
+                log.warn("Peer returned {} on expire notify for {}",
+                        response.statusCode(), transferId);
+            }
+        } catch (Exception e) {
+            log.warn("Expire notify failed for {}", transferId, e);
+        }
+    }
+
+    /**
      * Tells peer to mark their side FAILED with the same reason. Best effort.
      */
     public void notifyFailToPeer(String peerIp, int peerPort, UUID transferId, String reason) {

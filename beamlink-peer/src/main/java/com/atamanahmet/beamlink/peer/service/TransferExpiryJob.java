@@ -1,44 +1,70 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.config.DeviceConfig;
-import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.service.IdleExpiryRule;
+import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
-@Slf4j
-@Service
+/**
+ * Counts idle time and picks the transfers that are due.
+ */
+@Component
 @RequiredArgsConstructor
 public class TransferExpiryJob {
 
-    private final DeviceConfig deviceConfig;
-    private final FileTransferService fileTransferService;
-    private final StorageService storageService;
-    private final ChunkReceiverService chunkReceiverService;
+    private static final long TICK_MS = IdleExpiryRule.TICK_MINUTES * 60_000L;
 
-    @Scheduled(fixedDelay = 3_600_000)
-    @Transactional
+    private final FileTransferService fileTransferService;
+    private final TransferExpiryStore expiryStore;
+    private final TransferExpiryService expiryService;
+
+    /**
+     * The first run waits one tick, so a restart adds no idle time.
+     */
+    @Scheduled(initialDelay = TICK_MS, fixedDelay = TICK_MS)
     public void expireStaleTransfers() {
-        Instant now = Instant.now();
-        List<FileTransfer> stale = new ArrayList<>();
-        stale.addAll(fileTransferService.findByStatusAndExpiresAtBefore(TransferStatus.ACTIVE, now));
-        stale.addAll(fileTransferService.findByStatusAndExpiresAtBefore(TransferStatus.PAUSED, now));
-        if (!stale.isEmpty()) {
-            for (FileTransfer transfer : stale) {
-                int updated = fileTransferService.expireIfRunning(transfer.getTransferId());
-                if (updated == 1) {
-                    chunkReceiverService.onReceiveExpired(transfer.getTransferId());
-                    storageService.deletePartialFile(transfer);
-                    log.info("Transfer expired: {} ({})", transfer.getFileName(), transfer.getTransferId());
-                }
-            }
-        }
+        fileTransferService.addIdleMinutes(IdleExpiryRule.TICK_MINUTES);
+        List<FileTransfer> unfinished = fileTransferService.findByStatusIn(
+                List.of(TransferStatus.ACTIVE, TransferStatus.PAUSED, TransferStatus.PENDING));
+        Set<UUID> due = IdleExpiryRule.expired(
+                withGroupFiles(unfinished).stream().map(TransferExpiryJob::entry).toList(),
+                expiryStore.runningHours(),
+                expiryStore.pausedHours());
+        expiryService.expire(unfinished.stream()
+                .filter(ft -> due.contains(ft.getTransferId()))
+                .toList());
+    }
+
+    /**
+     * Adds the finished files of each unfinished group, their activity keeps the group alive.
+     */
+    private List<FileTransfer> withGroupFiles(List<FileTransfer> unfinished) {
+        List<FileTransfer> all = new ArrayList<>(unfinished.stream()
+                .filter(ft -> groupId(ft) == null)
+                .toList());
+        unfinished.stream().map(FileTransfer::getBatchTransferId).filter(Objects::nonNull).distinct()
+                .forEach(id -> all.addAll(fileTransferService.findByBatchTransferId(id)));
+        unfinished.stream().map(FileTransfer::getDirectoryTransferId).filter(Objects::nonNull).distinct()
+                .forEach(id -> all.addAll(fileTransferService.findByDirectoryTransferId(id)));
+        return all;
+    }
+
+    private static UUID groupId(FileTransfer ft) {
+        return ft.getBatchTransferId() != null
+                ? ft.getBatchTransferId()
+                : ft.getDirectoryTransferId();
+    }
+
+    private static IdleExpiryRule.Entry entry(FileTransfer ft) {
+        return new IdleExpiryRule.Entry(
+                ft.getTransferId(), groupId(ft), ft.getStatus(), ft.getIdleMinutes());
     }
 }

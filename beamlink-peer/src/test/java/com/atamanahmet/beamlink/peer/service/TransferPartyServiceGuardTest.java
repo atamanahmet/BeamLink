@@ -1,6 +1,5 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
@@ -80,7 +79,6 @@ class TransferPartyServiceGuardTest {
 
         sender = new TransferSenderService(
                 fileTransferService,
-                mock(DeviceConfig.class),
                 mock(TransferHttpClient.class),
                 deviceService);
 

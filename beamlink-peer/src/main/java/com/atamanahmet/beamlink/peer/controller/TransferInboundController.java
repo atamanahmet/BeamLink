@@ -8,6 +8,7 @@ import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.peer.security.PeerPrincipal;
 import com.atamanahmet.beamlink.peer.service.ChunkReceiverService;
 import com.atamanahmet.beamlink.common.service.FileSizeRule;
+import com.atamanahmet.beamlink.peer.service.TransferExpiryService;
 import com.atamanahmet.beamlink.peer.service.TransferManagementService;
 import com.atamanahmet.beamlink.peer.service.TransferSenderService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,6 +36,7 @@ public class TransferInboundController {
     private final ChunkReceiverService receiverService;
     private final TransferSenderService senderService;
     private final TransferManagementService managementService;
+    private final TransferExpiryService expiryService;
 
     /**
      * Source registers the transfer before sending any chunks, target prepares partial file on disk
@@ -167,6 +169,17 @@ public class TransferInboundController {
         UUID caller = callerDeviceId(principal);
         receiverService.cancelReceive(transferId, caller);
         senderService.applyCancelNotify(transferId, caller);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Peer notifies us that the transfer expired on its side
+     */
+    @PostMapping("/{transferId}/expire-notify")
+    public ResponseEntity<Void> expireNotify(
+            @PathVariable UUID transferId,
+            @AuthenticationPrincipal PeerPrincipal principal) {
+        expiryService.applyExpireNotify(transferId, callerDeviceId(principal));
         return ResponseEntity.ok().build();
     }
 

@@ -29,9 +29,6 @@ public class DeviceConfig {
     @Value("${peer.ip-address}")
     private String configuredIp;
 
-    @Value("${peer.transfer.expiry-hours:24}")
-    private long transferExpiryHours;
-
     @Value("${peer.auto-resume-group-transfers:false}")
     private boolean autoResumeGroupTransfers;
 

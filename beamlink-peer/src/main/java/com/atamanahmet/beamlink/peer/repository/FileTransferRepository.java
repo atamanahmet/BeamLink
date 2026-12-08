@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,7 +26,7 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
 
     long countByStatus(TransferStatus status);
 
-    List<FileTransfer> findByStatusAndExpiresAtBefore(TransferStatus status, Instant now);
+    List<FileTransfer> findByStatusIn(Collection<TransferStatus> statuses);
 
     List<FileTransfer> findAllByOrderByCreatedAtDesc();
 
@@ -48,7 +49,8 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             UPDATE FileTransfer ft
             SET ft.confirmedOffset = :offset,
                 ft.lastChunkAt = :lastChunkAt,
-                ft.activeTransferMs = :activeTransferMs
+                ft.activeTransferMs = :activeTransferMs,
+                ft.idleMinutes = 0
             WHERE ft.transferId = :transferId
               AND ft.status IN (ACTIVE, PAUSED)
             """)
@@ -67,7 +69,8 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             SET ft.status = COMPLETED,
                 ft.confirmedOffset = :offset,
                 ft.lastChunkAt = :lastChunkAt,
-                ft.activeTransferMs = :activeTransferMs
+                ft.activeTransferMs = :activeTransferMs,
+                ft.idleMinutes = 0
             WHERE ft.transferId = :transferId
               AND ft.status IN (ACTIVE, PAUSED)
             """)
@@ -78,14 +81,14 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             @Param("activeTransferMs") long activeTransferMs);
 
     /**
-     * Marks EXPIRED when the row is still ACTIVE or PAUSED.
+     * Marks EXPIRED when the row is still ACTIVE, PAUSED or PENDING.
      */
     @Modifying(clearAutomatically = true)
     @Query("""
             UPDATE FileTransfer ft
             SET ft.status = EXPIRED
             WHERE ft.transferId = :transferId
-              AND ft.status IN (ACTIVE, PAUSED)
+              AND ft.status IN (ACTIVE, PAUSED, PENDING)
             """)
     int expireIfRunning(@Param("transferId") UUID transferId);
 
@@ -95,7 +98,8 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
     @Modifying(clearAutomatically = true)
     @Query("""
             UPDATE FileTransfer ft
-            SET ft.status = ACTIVE
+            SET ft.status = ACTIVE,
+                ft.idleMinutes = 0
             WHERE ft.transferId = :transferId
               AND ft.status = PENDING
             """)
@@ -108,7 +112,8 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
     @Query("""
             UPDATE FileTransfer ft
             SET ft.status = ACTIVE,
-                ft.pausedBy = null
+                ft.pausedBy = null,
+                ft.idleMinutes = 0
             WHERE ft.transferId = :transferId
               AND ft.status = PAUSED
             """)
@@ -171,7 +176,8 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
     @Query("""
             UPDATE FileTransfer ft
             SET ft.status = PENDING,
-                ft.pausedBy = null
+                ft.pausedBy = null,
+                ft.idleMinutes = 0
             WHERE ft.transferId = :transferId
               AND ft.status = PAUSED
             """)
@@ -193,4 +199,26 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             @Param("transferId") UUID transferId,
             @Param("pausedBy") PauseOwner pausedBy,
             @Param("reason") String reason);
+
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE FileTransfer ft SET ft.idleMinutes = 0 WHERE ft.transferId = :transferId")
+    int resetIdle(@Param("transferId") UUID transferId);
+
+    /**
+     * Adds idle time to unfinished rows and to completed files of groups that are still running.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.idleMinutes = ft.idleMinutes + :minutes
+            WHERE ft.status IN (ACTIVE, PAUSED, PENDING)
+               OR (ft.status = COMPLETED AND (
+                    ft.batchTransferId IN (
+                        SELECT b.batchTransferId FROM FileTransfer b
+                        WHERE b.status IN (ACTIVE, PAUSED, PENDING))
+                    OR ft.directoryTransferId IN (
+                        SELECT d.directoryTransferId FROM FileTransfer d
+                        WHERE d.status IN (ACTIVE, PAUSED, PENDING))))
+            """)
+    int addIdleMinutes(@Param("minutes") int minutes);
 }

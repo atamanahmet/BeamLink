@@ -1,6 +1,5 @@
 package com.atamanahmet.beamlink.peer.service;
 
-import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
@@ -19,7 +18,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +31,6 @@ import com.atamanahmet.beamlink.common.service.RegisterRejectRule;
 public class BatchSenderService {
 
     private final BatchTransferService batchTransferService;
-    private final DeviceConfig deviceConfig;
     private final GroupTransferAsyncSender groupTransferAsyncSender;
     private final DeviceService deviceService;
     private final TransferHttpClient transferHttpClient;
@@ -81,7 +78,6 @@ public class BatchSenderService {
             ft.setBatchTransferId(batchTransferId);
             ft.setTargetIp(request.getTargetIp());
             ft.setTargetPort(request.getTargetPort());
-            ft.setExpiresAt(Instant.now().plusSeconds(deviceConfig.getTransferExpiryHours() * 3600L));
             fileTransfers.add(ft);
 
             ReceiveBatchRequest.FileEntry fe = new ReceiveBatchRequest.FileEntry();
