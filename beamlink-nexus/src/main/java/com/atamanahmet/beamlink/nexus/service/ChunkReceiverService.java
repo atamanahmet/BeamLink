@@ -33,7 +33,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 import com.atamanahmet.beamlink.common.service.DiskReserveRule;
 import com.atamanahmet.beamlink.common.service.SourceAddressRule;
@@ -603,9 +602,7 @@ public class ChunkReceiverService {
         }
         receiveFileChannels.close(transferId);
         storageService.deletePartialFile(ft);
-        liveConfirmedOffset.remove(transferId);
-        lastReceiverSaveAt.remove(transferId);
-        receiveStallTracker.remove(transferId);
+        dropLiveState(transferId);
         return true;
     }
 
@@ -632,9 +629,7 @@ public class ChunkReceiverService {
      */
     public void onReceiveExpired(UUID transferId) {
         receiveFileChannels.close(transferId);
-        liveConfirmedOffset.remove(transferId);
-        lastReceiverSaveAt.remove(transferId);
-        receiveStallTracker.remove(transferId);
+        dropLiveState(transferId);
     }
 
     /**
