@@ -163,4 +163,34 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             @Param("pausedBy") PauseOwner pausedBy,
             @Param("reason") String reason,
             @Param("offset") long offset);
+
+    /**
+     * Puts a PAUSED row back to PENDING and clears the pause owner.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = PENDING,
+                ft.pausedBy = null
+            WHERE ft.transferId = :transferId
+              AND ft.status = PAUSED
+            """)
+    int requeueIfPaused(@Param("transferId") UUID transferId);
+
+    /**
+     * Marks PAUSED when the row is still ACTIVE, PAUSED or PENDING. A null reason keeps the old one.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = PAUSED,
+                ft.pausedBy = :pausedBy,
+                ft.failureReason = COALESCE(:reason, ft.failureReason)
+            WHERE ft.transferId = :transferId
+              AND ft.status IN (ACTIVE, PAUSED, PENDING)
+            """)
+    int pauseIfUnfinished(
+            @Param("transferId") UUID transferId,
+            @Param("pausedBy") PauseOwner pausedBy,
+            @Param("reason") String reason);
 }

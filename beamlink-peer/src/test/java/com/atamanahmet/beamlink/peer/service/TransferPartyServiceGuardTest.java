@@ -280,7 +280,7 @@ class TransferPartyServiceGuardTest {
 
         assertThatThrownBy(() -> management.applyPauseNotify(id, PauseOwner.SOURCE, stranger))
                 .isInstanceOf(ForbiddenException.class);
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.ACTIVE);
+        verify(fileTransferService, never()).pauseIfUnfinished(any(), any(), any());
     }
 
     @Test
@@ -291,7 +291,7 @@ class TransferPartyServiceGuardTest {
 
         management.applyPauseNotify(id, PauseOwner.SOURCE, source);
 
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.PAUSED);
+        verify(fileTransferService).pauseIfUnfinished(id, PauseOwner.SOURCE, null);
     }
 
     @Test
@@ -303,7 +303,7 @@ class TransferPartyServiceGuardTest {
 
         assertThatThrownBy(() -> management.applyResumeNotify(id, stranger))
                 .isInstanceOf(ForbiddenException.class);
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.PAUSED);
+        verify(fileTransferService, never()).resumeIfPaused(any());
     }
 
     @Test
@@ -315,6 +315,6 @@ class TransferPartyServiceGuardTest {
 
         management.applyResumeNotify(id, source);
 
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.ACTIVE);
+        verify(fileTransferService).resumeIfPaused(id);
     }
 }

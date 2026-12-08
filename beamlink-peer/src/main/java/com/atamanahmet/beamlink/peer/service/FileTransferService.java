@@ -147,4 +147,20 @@ public class FileTransferService {
     public int pauseIfRunning(UUID transferId, PauseOwner pausedBy, String reason, long offset) {
         return fileTransferRepository.pauseIfRunning(transferId, pausedBy, reason, offset);
     }
+
+    /**
+     * Puts a PAUSED row back to PENDING.
+     */
+    @Transactional
+    public int requeueIfPaused(UUID transferId) {
+        return fileTransferRepository.requeueIfPaused(transferId);
+    }
+
+    /**
+     * Pauses an ACTIVE, PAUSED or PENDING row.
+     */
+    @Transactional
+    public int pauseIfUnfinished(UUID transferId, PauseOwner pausedBy, String reason) {
+        return fileTransferRepository.pauseIfUnfinished(transferId, pausedBy, reason);
+    }
 }

@@ -10,6 +10,9 @@ import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import com.atamanahmet.beamlink.peer.repository.FileTransferRepository;
+import com.atamanahmet.beamlink.common.exception.TransferErrorCodes;
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,6 +35,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -373,6 +378,81 @@ class FileTransferStatusSafeWriteTest {
 
         verify(groupTransferAsyncSender).sendAsync(argThat(ctx -> ctx.groupId().equals(groupId)));
         assertResumed(row.getTransferId());
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"ACTIVE", "PAUSED", "PENDING"})
+    void pauseNotifyPausesUnfinishedRowAndKeepsReason(TransferStatus status) {
+        FileTransfer row = runningRow(status, null);
+        row.setFailureReason("DISK");
+        fileTransferService.save(row);
+
+        transferManagementService.applyPauseNotify(
+                row.getTransferId(), PauseOwner.TARGET, null, row.getTargetDeviceId());
+
+        FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(TransferStatus.PAUSED);
+        assertThat(after.getPausedBy()).isEqualTo(PauseOwner.TARGET);
+        assertThat(after.getFailureReason()).isEqualTo("DISK");
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"CANCELLED", "COMPLETED", "EXPIRED", "FAILED"})
+    void pauseNotifyLeavesFinishedRow(TransferStatus terminal) {
+        FileTransfer row = runningRow(terminal, null);
+        fileTransferService.save(row);
+        clearInvocations(chunkReceiverService);
+
+        transferManagementService.applyPauseNotify(
+                row.getTransferId(), PauseOwner.TARGET, "DISK", row.getTargetDeviceId());
+
+        assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
+                .contains(terminal);
+        verify(chunkReceiverService, never()).onReceivePaused(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "CANCELLED, SOURCE", "COMPLETED, SOURCE", "EXPIRED, SOURCE", "FAILED, SOURCE",
+            "CANCELLED, TARGET", "COMPLETED, TARGET", "EXPIRED, TARGET", "FAILED, TARGET"})
+    void resumeNotifyRejectsFinishedRow(TransferStatus terminal, PauseOwner side) {
+        FileTransfer row = runningRow(terminal, null);
+        row.setBatchTransferId(UUID.randomUUID());
+        fileTransferService.save(row);
+        when(sideResolver.resolve(any(), any(), any())).thenReturn(side);
+        clearInvocations(groupTransferAsyncSender);
+
+        assertThatThrownBy(() -> transferManagementService.applyResumeNotify(
+                row.getTransferId(), row.getTargetDeviceId()))
+                .isInstanceOfSatisfying(TransferProtocolException.class, e ->
+                        assertThat(e.getCode()).isEqualTo(TransferErrorCodes.TRANSFER_NOT_ACTIVE));
+
+        assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
+                .contains(terminal);
+        verifyNoInteractions(groupTransferAsyncSender);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PENDING, 1", "ACTIVE, 0"})
+    void resumeNotifyOnUnpausedGroupFileStartsQueueOnlyWhenQueued(
+            TransferStatus status, int queueStarts) {
+        UUID batchId = UUID.randomUUID();
+        FileTransfer row = runningRow(status, null);
+        row.setTargetIp("10.0.0.2");
+        row.setTargetPort(9000);
+        row.setBatchTransferId(batchId);
+        batchTransferService.create(
+                batchId, row.getSourceDeviceId(), row.getTargetDeviceId(), "10.0.0.2", 9000,
+                1, 1L, null);
+        fileTransferService.save(row);
+        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+        clearInvocations(groupTransferAsyncSender);
+
+        transferManagementService.applyResumeNotify(row.getTransferId(), row.getTargetDeviceId());
+
+        verify(groupTransferAsyncSender, times(queueStarts)).sendAsync(any());
+        assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
+                .contains(status);
     }
 
     private static FileTransfer pausedBySource() {

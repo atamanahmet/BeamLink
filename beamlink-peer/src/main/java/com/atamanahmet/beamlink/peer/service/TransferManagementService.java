@@ -9,6 +9,7 @@ import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
+import com.atamanahmet.beamlink.common.exception.TransferErrorCodes;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.peer.http.TransferHttpClient;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ import com.atamanahmet.beamlink.common.service.DiskReserveRule;
 import com.atamanahmet.beamlink.common.service.GroupStatusRollup;
 import com.atamanahmet.beamlink.common.service.PausedByResolver;
 import com.atamanahmet.beamlink.common.service.ResumePolicy;
+import com.atamanahmet.beamlink.common.service.SendStopRule;
 import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 @Slf4j
 @Service
@@ -303,13 +305,13 @@ public class TransferManagementService {
         fileTransferService.findByTransferId(transferId).ifPresent(ft -> {
             TransferPartyGuard.requireParty(
                     callerDeviceId, ft.getSourceDeviceId(), ft.getTargetDeviceId());
-            ft.setStatus(TransferStatus.PAUSED);
-            ft.setPausedBy(PausedByResolver.resolvePausedBy(ft.getPausedBy(), pausedBy));
-            if (reason != null && !reason.isBlank()) {
-                ft.setFailureReason(reason);
+            int paused = fileTransferService.pauseIfUnfinished(
+                    transferId,
+                    PausedByResolver.resolvePausedBy(ft.getPausedBy(), pausedBy),
+                    reason == null || reason.isBlank() ? null : reason);
+            if (paused == 1) {
+                chunkReceiverService.onReceivePaused(transferId);
             }
-            fileTransferService.save(ft);
-            chunkReceiverService.onReceivePaused(transferId);
         });
     }
 
@@ -323,16 +325,9 @@ public class TransferManagementService {
             PauseOwner side = sideResolver.resolve(
                     ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
             if (side == PauseOwner.TARGET) {
-                resumeReceiveRow(ft);
-                return;
-            }
-            ft.setPausedBy(null);
-            ft.setStatus(TransferStatus.ACTIVE);
-            fileTransferService.save(ft);
-            if (side == PauseOwner.SOURCE
-                    && ft.getTargetIp() != null
-                    && ft.getTargetPort() != null) {
-                restartSend(ft);
+                resumeReceiveFromPeer(ft);
+            } else {
+                resumeSendFromPeer(ft, side);
             }
         });
     }
@@ -348,6 +343,52 @@ public class TransferManagementService {
         } else {
             asyncSender.sendAsync(ft.getTransferId(), ft.getTargetIp(), ft.getTargetPort());
         }
+    }
+
+    /**
+     * Resumes a paused receive row after the sender asks.
+     */
+    private void resumeReceiveFromPeer(FileTransfer ft) {
+        UUID transferId = ft.getTransferId();
+        boolean queued = isQueuedReceive(ft);
+        int resumed = queued
+                ? fileTransferService.requeueIfPaused(transferId)
+                : fileTransferService.resumeIfPaused(transferId);
+        if (resumed == 0) {
+            unfinishedStatus(transferId);
+        } else if (!queued) {
+            receiveStallTracker.touch(transferId);
+        }
+    }
+
+    /**
+     * Restarts a paused send. A queued group file only needs its queue started.
+     */
+    private void resumeSendFromPeer(FileTransfer ft, PauseOwner side) {
+        boolean resumed = fileTransferService.resumeIfPaused(ft.getTransferId()) == 1;
+        boolean queued = !resumed
+                && unfinishedStatus(ft.getTransferId()) == TransferStatus.PENDING
+                && isInGroup(ft);
+        if ((resumed || queued)
+                && side == PauseOwner.SOURCE
+                && ft.getTargetIp() != null
+                && ft.getTargetPort() != null) {
+            restartSend(ft);
+        }
+    }
+
+    /**
+     * Current status of a row. A finished row answers 409 TRANSFER_NOT_ACTIVE.
+     */
+    private TransferStatus unfinishedStatus(UUID transferId) {
+        TransferStatus status = fileTransferService.findStatusByTransferId(transferId).orElse(null);
+        if (status == TransferStatus.COMPLETED || SendStopRule.shouldStop(status)) {
+            throw new TransferProtocolException(
+                    TransferErrorCodes.TRANSFER_NOT_ACTIVE,
+                    "Transfer is not active",
+                    HttpStatus.CONFLICT);
+        }
+        return status;
     }
 
     /**
@@ -398,12 +439,19 @@ public class TransferManagementService {
                 || (side == PauseOwner.TARGET && ft.getStatus() == TransferStatus.PENDING);
     }
 
+    private static boolean isInGroup(FileTransfer ft) {
+        return ft.getBatchTransferId() != null || ft.getDirectoryTransferId() != null;
+    }
+
+    private static boolean isQueuedReceive(FileTransfer ft) {
+        return isInGroup(ft) && ft.getConfirmedOffset() == 0L;
+    }
+
     /**
      * A group file with no bytes goes back to PENDING so the stall check ignores it.
      */
     private void resumeReceiveRow(FileTransfer ft) {
-        boolean inGroup = ft.getBatchTransferId() != null || ft.getDirectoryTransferId() != null;
-        boolean queued = inGroup && ft.getConfirmedOffset() == 0L;
+        boolean queued = isQueuedReceive(ft);
         ft.setPausedBy(null);
         ft.setStatus(queued ? TransferStatus.PENDING : TransferStatus.ACTIVE);
         fileTransferService.save(ft);
