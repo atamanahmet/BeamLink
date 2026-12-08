@@ -1,6 +1,5 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferRequest;
@@ -18,7 +17,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +31,6 @@ import com.atamanahmet.beamlink.common.service.RegisterRejectRule;
 public class BatchSenderService {
 
     private final BatchTransferService batchTransferService;
-    private final NexusConfig nexusConfig;
     private final GroupTransferAsyncSender groupTransferAsyncSender;
     private final NexusService nexusService;
     private final TransferHttpClient transferHttpClient;
@@ -83,7 +80,6 @@ public class BatchSenderService {
             ft.setBatchTransferId(batchTransferId);
             ft.setTargetIp(request.getTargetIp());
             ft.setTargetPort(request.getTargetPort());
-            ft.setExpiresAt(Instant.now().plusSeconds(nexusConfig.getTransferExpiryHours() * 3600L));
             fileTransfers.add(ft);
 
             ReceiveBatchRequest.FileEntry fe = new ReceiveBatchRequest.FileEntry();

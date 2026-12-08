@@ -1,5 +1,7 @@
 package com.atamanahmet.beamlink.nexus.exception;
 
+import com.atamanahmet.beamlink.nexus.service.TransferExpiryStore;
+import com.atamanahmet.beamlink.nexus.service.TransferExpiryService;
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.nexus.controller.NexusAuthController;
 import com.atamanahmet.beamlink.nexus.controller.SettingsController;
@@ -71,6 +73,22 @@ class ProblemDetailMvcTest {
     }
 
     @Test
+    void transferExpiryOutsideTheChoicesIsRejected() throws Exception {
+        MockMvc settingsMvc = mvcFor(new SettingsController(
+                mock(SettingsService.class),
+                new TransferExpiryStore(mock(SettingsService.class)),
+                mock(SpeedLimitSettingsCache.class),
+                mock(NexusResumePolicyStore.class),
+                mock(DiskReserveProvider.class),
+                mock(NexusConfig.class)));
+        settingsMvc.perform(put("/api/nexus/settings/transfer-expiry")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"runningHours\":24,\"pausedHours\":25}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SETTING"));
+    }
+
+    @Test
     void fourXxBodyHasStatusCodeReasonAndCorrelationId() throws Exception {
         mvc.perform(get("/test/4xx"))
                 .andExpect(status().isConflict())
@@ -128,7 +146,8 @@ class ProblemDetailMvcTest {
         MockMvc inbound = mvcFor(new TransferInboundController(
                 mock(ChunkReceiverService.class),
                 mock(TransferSenderService.class),
-                mock(TransferManagementService.class)));
+                mock(TransferManagementService.class),
+                mock(TransferExpiryService.class)));
         String id = UUID.randomUUID().toString();
         inbound.perform(post("/api/transfers/receive")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -157,7 +176,8 @@ class ProblemDetailMvcTest {
         MockMvc inbound = mvcFor(new TransferInboundController(
                 mock(ChunkReceiverService.class),
                 mock(TransferSenderService.class),
-                mgmt));
+                mgmt,
+                mock(TransferExpiryService.class)));
         String id = UUID.randomUUID().toString();
         inbound.perform(post("/api/transfers/" + id + "/pause-notify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -188,6 +208,7 @@ class ProblemDetailMvcTest {
     void resumePolicyInvalidIsBadRequestProblemJson() throws Exception {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 mock(SettingsService.class),
+                mock(TransferExpiryStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(NexusResumePolicyStore.class),
                 mock(DiskReserveProvider.class),
@@ -204,6 +225,7 @@ class ProblemDetailMvcTest {
     void firstRunCompletedStringBodyIsBadRequestProblemJson() throws Exception {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 mock(SettingsService.class),
+                mock(TransferExpiryStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(NexusResumePolicyStore.class),
                 mock(DiskReserveProvider.class),
@@ -224,6 +246,7 @@ class ProblemDetailMvcTest {
                 .getBoolean(any());
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 settings,
+                mock(TransferExpiryStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(NexusResumePolicyStore.class),
                 mock(DiskReserveProvider.class),

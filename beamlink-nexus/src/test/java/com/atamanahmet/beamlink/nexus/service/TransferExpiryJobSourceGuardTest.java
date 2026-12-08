@@ -1,7 +1,7 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
-import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.nexus.config.StorageConfig;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.nexus.domain.enums.SettingKey;
@@ -13,14 +13,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,8 +51,14 @@ class TransferExpiryJobSourceGuardTest {
 
         fileTransferService = mock(FileTransferService.class);
         channelCloser = mock(ChunkReceiverService.class);
+        TransferExpiryStore expiryStore = mock(TransferExpiryStore.class);
+        when(expiryStore.runningHours()).thenReturn(24);
+        when(expiryStore.pausedHours()).thenReturn(24);
         expiryJob = new TransferExpiryJob(
-                fileTransferService, mock(NexusConfig.class), storageService, channelCloser);
+                fileTransferService, expiryStore, new TransferExpiryService(
+                        fileTransferService, storageService, channelCloser,
+                        mock(BatchTransferService.class), mock(DirectoryTransferService.class),
+                        mock(TransferHttpClient.class)));
     }
 
     @ParameterizedTest
@@ -68,10 +72,9 @@ class TransferExpiryJobSourceGuardTest {
                 sourceFile.toString(),
                 1L);
         sendRow.setStatus(status);
-        sendRow.setExpiresAt(Instant.now().minusSeconds(60));
+        sendRow.setIdleMinutes(24 * 60);
 
-        when(fileTransferService.findByStatusAndExpiresAtBefore(eq(status), any()))
-                .thenReturn(List.of(sendRow));
+        when(fileTransferService.findByStatusIn(any())).thenReturn(List.of(sendRow));
         when(fileTransferService.expireIfRunning(sendRow.getTransferId())).thenReturn(1);
 
         expiryJob.expireStaleTransfers();

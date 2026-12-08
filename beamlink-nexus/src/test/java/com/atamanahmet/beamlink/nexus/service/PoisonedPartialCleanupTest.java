@@ -19,7 +19,6 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -82,7 +81,7 @@ class PoisonedPartialCleanupTest {
         FileTransfer ft = FileTransfer.initiate(
                 UUID.randomUUID(), UUID.randomUUID(), null, fileName, filePath, fileSize);
         ft.setStatus(TransferStatus.ACTIVE);
-        ft.setExpiresAt(Instant.now().minusSeconds(60));
+        ft.setIdleMinutes(24 * 60);
         return ft;
     }
 

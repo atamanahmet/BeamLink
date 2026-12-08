@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,8 +55,8 @@ public class FileTransferService {
         return fileTransferRepository.countByStatus(status);
     }
 
-    public List<FileTransfer> findByStatusAndExpiresAtBefore(TransferStatus status, Instant now) {
-        return fileTransferRepository.findByStatusAndExpiresAtBefore(status, now);
+    public List<FileTransfer> findByStatusIn(Collection<TransferStatus> statuses) {
+        return fileTransferRepository.findByStatusIn(statuses);
     }
 
     public List<FileTransfer> findAllByOrderByCreatedAtDesc() {
@@ -105,7 +106,7 @@ public class FileTransferService {
     }
 
     /**
-     * Expires an ACTIVE or PAUSED row.
+     * Expires an ACTIVE, PAUSED or PENDING row.
      */
     @Transactional
     public int expireIfRunning(UUID transferId) {
@@ -166,5 +167,15 @@ public class FileTransferService {
     @Transactional
     public int pauseIfUnfinished(UUID transferId, PauseOwner pausedBy, String reason) {
         return fileTransferRepository.pauseIfUnfinished(transferId, pausedBy, reason);
+    }
+
+    @Transactional
+    public int resetIdle(UUID transferId) {
+        return fileTransferRepository.resetIdle(transferId);
+    }
+
+    @Transactional
+    public int addIdleMinutes(int minutes) {
+        return fileTransferRepository.addIdleMinutes(minutes);
     }
 }

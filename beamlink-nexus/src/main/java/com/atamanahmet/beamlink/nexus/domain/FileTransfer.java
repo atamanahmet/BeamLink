@@ -91,8 +91,11 @@ public class FileTransfer {
     @Column(nullable = false)
     private long activeTransferMs;
 
-    @Column
-    private Instant expiresAt;
+    /**
+     * Written only by repository queries, so a stale entity save cannot undo a reset.
+     */
+    @Column(nullable = false, updatable = false)
+    private int idleMinutes;
 
     @Column
     private String failureReason;

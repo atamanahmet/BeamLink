@@ -21,9 +21,6 @@ public class NexusConfig {
 
     private final NexusNetworkConfig networkConfig;
     private final DynamicCorsRegistry corsRegistry;
-
-    @Value("${nexus.transfer.expiry-hours}")
-    private long transferExpiryHours;
     @Value("${nexus.ip:auto}")
     private String configuredIp;
     @Value("${server.port}")

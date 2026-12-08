@@ -7,6 +7,7 @@ import com.atamanahmet.beamlink.nexus.dto.*;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
 import com.atamanahmet.beamlink.nexus.service.ChunkReceiverService;
 import com.atamanahmet.beamlink.common.service.FileSizeRule;
+import com.atamanahmet.beamlink.nexus.service.TransferExpiryService;
 import com.atamanahmet.beamlink.nexus.service.TransferManagementService;
 import com.atamanahmet.beamlink.nexus.service.TransferSenderService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,6 +37,7 @@ public class TransferInboundController {
     private final ChunkReceiverService receiverService;
     private final TransferSenderService senderService;
     private final TransferManagementService managementService;
+    private final TransferExpiryService expiryService;
 
     /**
      * Source registers the transfer before sending any chunks, target prepares partial file on disk
@@ -154,6 +156,17 @@ public class TransferInboundController {
         Object principal = principal(authentication);
         receiverService.cancelReceive(transferId, principal);
         senderService.cancel(transferId, principal);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Peer notifies us that the transfer expired on its side
+     */
+    @PostMapping("/{transferId}/expire-notify")
+    public ResponseEntity<Void> expireNotify(
+            @PathVariable UUID transferId,
+            Authentication authentication) {
+        expiryService.applyExpireNotify(transferId, principal(authentication));
         return ResponseEntity.ok().build();
     }
 

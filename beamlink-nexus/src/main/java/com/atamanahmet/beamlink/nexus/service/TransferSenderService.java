@@ -1,6 +1,5 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
@@ -20,7 +19,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,7 +30,6 @@ import com.atamanahmet.beamlink.common.service.RegisterRejectRule;
 public class TransferSenderService {
 
     private final FileTransferService fileTransferService;
-    private final NexusConfig nexusConfig;
     private final ObjectMapper objectMapper;
     private final TransferSender asyncSender;
     private final TransferHttpClient transferHttpClient;
@@ -71,7 +68,6 @@ public class TransferSenderService {
         transfer.setTargetIp(request.getTargetIp());
         transfer.setTargetPort(request.getTargetPort());
         transfer.setStatus(TransferStatus.PENDING);
-        transfer.setExpiresAt(Instant.now().plusSeconds(nexusConfig.getTransferExpiryHours() * 3600L));
         fileTransferService.save(transfer);
 
         try {
@@ -141,6 +137,7 @@ public class TransferSenderService {
         transfer.setPausedBy(null);
         transfer.setStatus(TransferStatus.ACTIVE);
         fileTransferService.save(transfer);
+        fileTransferService.resetIdle(transferId);
     }
 
     public FileTransfer getTransfer(UUID transferId) {

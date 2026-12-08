@@ -1,6 +1,5 @@
 package com.atamanahmet.beamlink.nexus.service;
 
-import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.nexus.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
@@ -22,7 +21,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -38,7 +36,6 @@ import com.atamanahmet.beamlink.common.service.SkipSourceEntryRule;
 public class DirectorySenderService {
 
     private final DirectoryTransferService directoryTransferService;
-    private final NexusConfig nexusConfig;
     private final GroupTransferAsyncSender groupTransferAsyncSender;
     private final NexusService nexusService;
     private final TransferHttpClient transferHttpClient;
@@ -99,7 +96,6 @@ public class DirectorySenderService {
             ft.setRelativePath(relativePath);
             ft.setTargetIp(request.getTargetIp());
             ft.setTargetPort(request.getTargetPort());
-            ft.setExpiresAt(Instant.now().plusSeconds(nexusConfig.getTransferExpiryHours() * 3600L));
             fileTransfers.add(ft);
 
             ReceiveDirectoryRequest.FileEntry fe = new ReceiveDirectoryRequest.FileEntry();

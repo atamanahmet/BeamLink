@@ -448,6 +448,7 @@ public class TransferManagementService {
         ft.setPausedBy(null);
         ft.setStatus(queued ? TransferStatus.PENDING : TransferStatus.ACTIVE);
         fileTransferService.save(ft);
+        fileTransferService.resetIdle(ft.getTransferId());
         if (!queued) {
             receiveStallTracker.touch(ft.getTransferId());
         }
@@ -500,7 +501,7 @@ public class TransferManagementService {
      * Asks the sender to continue. Leaves local row unchanged when the peer fails.
      */
     private void requestPeerResume(FileTransfer ft) {
-        PeerAddress peer = peerAddress(ft);
+        PeerAddress peer = PeerAddress.from(ft);
         if (peer == null) {
             throw new TransferProtocolException(
                     "PEER_UNREACHABLE",
@@ -528,7 +529,7 @@ public class TransferManagementService {
      * Notifies peer node to pause their side. Http client already swallows failures.
      */
     private void notifyPeerPause(FileTransfer ft, PauseOwner pausedBy) {
-        PeerAddress peer = peerAddress(ft);
+        PeerAddress peer = PeerAddress.from(ft);
         if (peer == null) {
             log.warn("No peer address stored for transfer {}, skipping pause notify",
                     ft.getTransferId());
@@ -542,7 +543,7 @@ public class TransferManagementService {
      * Notifies peer node to resume their side. Http client already swallows failures.
      */
     private void notifyPeerResume(FileTransfer ft) {
-        PeerAddress peer = peerAddress(ft);
+        PeerAddress peer = PeerAddress.from(ft);
         if (peer == null) {
             log.warn("No peer address stored for transfer {}, skipping resume notify",
                     ft.getTransferId());
@@ -555,7 +556,7 @@ public class TransferManagementService {
      * Notifies peer node to cancel their side. Fire-and-forget, local cancel already done.
      */
     private void notifyPeerCancel(FileTransfer ft) {
-        PeerAddress peer = peerAddress(ft);
+        PeerAddress peer = PeerAddress.from(ft);
         if (peer == null) {
             log.warn("No peer address stored for transfer {}, skipping cancel notify",
                     ft.getTransferId());
@@ -563,18 +564,4 @@ public class TransferManagementService {
         }
         transferHttpClient.notifyCancelToPeer(peer.deviceId(), peer.ip(), ft.getTransferId());
     }
-
-    private PeerAddress peerAddress(FileTransfer ft) {
-        if (ft.getTargetDeviceId() != null
-                && ft.getTargetIp() != null && !ft.getTargetIp().isBlank()) {
-            return new PeerAddress(ft.getTargetDeviceId(), ft.getTargetIp());
-        }
-        if (ft.getSourceDeviceId() != null
-                && ft.getSourceIp() != null && !ft.getSourceIp().isBlank()) {
-            return new PeerAddress(ft.getSourceDeviceId(), ft.getSourceIp());
-        }
-        return null;
-    }
-
-    private record PeerAddress(UUID deviceId, String ip) {}
 }
