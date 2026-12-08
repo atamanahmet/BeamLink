@@ -1,16 +1,16 @@
 import {
   Button,
   Loader,
-  Paper,
   PasswordInput,
   Stack,
   Text,
   TextInput,
-  Group,
 } from "@mantine/core";
 import { KeyRound } from "lucide-react";
 import type { CredentialsState } from "./types.ts";
 import { StatusMessage } from "./StatusMessage.tsx";
+import { SettingsCard } from "./SettingsCard.tsx";
+import { SettingsCardTitle } from "./SettingsCardTitle.tsx";
 
 type CredentialsSectionProps = {
   credentials: CredentialsState;
@@ -27,28 +27,11 @@ export function CredentialsSection({
   onSubmit,
 }: CredentialsSectionProps) {
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="md">
-        <Group gap="xs">
-          <KeyRound size={16} color="var(--bl-primary-text)" />
-          <Text
-            size="sm"
-            fw={600}
-            tt="uppercase"
-            c="var(--bl-primary-text)"
-            style={{ letterSpacing: "0.08em" }}
-          >
-            Change Credentials
-          </Text>
-        </Group>
+        <SettingsCardTitle icon={KeyRound}>
+          Change Credentials
+        </SettingsCardTitle>
 
         <Text size="xs" c="var(--bl-text-muted)">
           After saving, you will be signed out and prompted to log in with your
@@ -131,6 +114,6 @@ export function CredentialsSection({
           </Button>
         </Stack>
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }

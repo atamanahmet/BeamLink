@@ -1,5 +1,6 @@
-import { Group, Paper, Stack, Switch, Text } from "@mantine/core";
+import { Group, Stack, Switch, Text } from "@mantine/core";
 import { StatusMessage } from "./StatusMessage.tsx";
+import { SettingsCard } from "./SettingsCard.tsx";
 
 export type AutostartSectionProps = {
   enabled: boolean;
@@ -20,15 +21,7 @@ export function AutostartSection({
   correlationId = null,
 }: AutostartSectionProps) {
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="sm">
         <Group justify="space-between" align="flex-start" wrap="nowrap">
           <Stack gap={4}>
@@ -54,6 +47,6 @@ export function AutostartSection({
           />
         ) : null}
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }

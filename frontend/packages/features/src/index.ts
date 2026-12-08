@@ -159,6 +159,8 @@ export type {
   MinFreeSpaceState,
 } from "./settings/types.ts";
 export { StatusMessage } from "./settings/StatusMessage.tsx";
+export { SettingsCard } from "./settings/SettingsCard.tsx";
+export { SettingsCardTitle } from "./settings/SettingsCardTitle.tsx";
 export { SettingsHeader } from "./settings/SettingsHeader.tsx";
 export { UploadDirectorySection } from "./settings/UploadDirectorySection.tsx";
 export { SpeedCapSection } from "./settings/SpeedCapSection.tsx";

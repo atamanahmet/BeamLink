@@ -1,8 +1,10 @@
-import { Alert, Button, Group, Paper, Stack, Text, TextInput } from "@mantine/core";
+import { Alert, Button, Group, Stack, Text, TextInput } from "@mantine/core";
 import { NEXUS_CERTIFICATE_LABEL } from "@beamlink/core";
 import { ErrorWithRef } from "../problem/ErrorWithRef.tsx";
 import { FingerprintText } from "./FingerprintText.tsx";
 import type { NexusTlsPinControls } from "./useNexusTlsPin.ts";
+import { SettingsCard } from "./SettingsCard.tsx";
+import { SettingsCardTitle } from "./SettingsCardTitle.tsx";
 
 type NexusTlsPinSectionProps = {
   controls: NexusTlsPinControls;
@@ -29,25 +31,11 @@ export function NexusTlsPinSection({ controls }: NexusTlsPinSectionProps) {
   const autoConfirm = Boolean(status.suggestedUrl) && !status.pinSet;
 
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="sm">
-        <Text
-          size="sm"
-          fw={600}
-          tt="uppercase"
-          c="var(--bl-primary-text)"
-          style={{ letterSpacing: "0.08em" }}
-        >
+        <SettingsCardTitle>
           Nexus TLS
-        </Text>
+        </SettingsCardTitle>
         <TextInput
           label="Nexus address"
           value={draft}
@@ -112,6 +100,6 @@ export function NexusTlsPinSection({ controls }: NexusTlsPinSectionProps) {
           </Alert>
         ) : null}
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }

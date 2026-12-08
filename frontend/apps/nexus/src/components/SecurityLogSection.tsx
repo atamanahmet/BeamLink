@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Button, Group, Paper, Stack, Table, Text } from "@mantine/core";
+import { Button, Group, Stack, Table, Text } from "@mantine/core";
 import { ScrollText } from "lucide-react";
 import { problemFromUnknown } from "@beamlink/core";
-import { formatDate, StatusMessage } from "@beamlink/features";
+import { SettingsCard, SettingsCardTitle, StatusMessage, formatDate } from "@beamlink/features";
 import { AUDIT_EVENT_LABELS } from "../auditCopy.ts";
 import { useNexusAuditLogQuery } from "../hooks/useNexusAdmin";
 
@@ -21,28 +21,11 @@ export function SecurityLogSection() {
   const problem = isError ? problemFromUnknown(error) : null;
 
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="md">
-        <Group gap="xs">
-          <ScrollText size={16} color="var(--bl-primary-text)" />
-          <Text
-            size="sm"
-            fw={600}
-            tt="uppercase"
-            c="var(--bl-primary-text)"
-            style={{ letterSpacing: "0.08em" }}
-          >
-            Security log
-          </Text>
-        </Group>
+        <SettingsCardTitle icon={ScrollText}>
+          Security log
+        </SettingsCardTitle>
 
         {isError ? (
           <StatusMessage
@@ -138,6 +121,6 @@ export function SecurityLogSection() {
           </Button>
         </Group>
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }

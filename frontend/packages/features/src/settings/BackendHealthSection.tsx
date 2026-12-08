@@ -1,5 +1,7 @@
-import { Group, Loader, Paper, Stack, Text } from "@mantine/core";
+import { Group, Loader, Stack, Text } from "@mantine/core";
 import { Activity } from "lucide-react";
+import { SettingsCard } from "./SettingsCard.tsx";
+import { SettingsCardTitle } from "./SettingsCardTitle.tsx";
 
 type BackendHealthSectionProps = {
   backendOnline: boolean | null;
@@ -12,28 +14,11 @@ export function BackendHealthSection({
   backendOnline,
 }: BackendHealthSectionProps) {
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="sm">
-        <Group gap="xs">
-          <Activity size={16} color="var(--bl-primary-text)" />
-          <Text
-            size="sm"
-            fw={600}
-            tt="uppercase"
-            c="var(--bl-primary-text)"
-            style={{ letterSpacing: "0.08em" }}
-          >
-            Backend
-          </Text>
-        </Group>
+        <SettingsCardTitle icon={Activity}>
+          Backend
+        </SettingsCardTitle>
         {backendOnline === null ? (
           <Group gap={4}>
             <Loader size={12} color="brand" type="dots" />
@@ -73,6 +58,6 @@ export function BackendHealthSection({
           </Group>
         )}
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }

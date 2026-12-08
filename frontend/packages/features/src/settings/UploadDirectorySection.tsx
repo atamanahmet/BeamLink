@@ -1,7 +1,9 @@
-import { Button, Code, Group, Loader, Paper, Stack, Text } from "@mantine/core";
+import { Button, Code, Group, Loader, Stack, Text } from "@mantine/core";
 import { FolderOpen } from "lucide-react";
 import type { UploadDirState } from "./types.ts";
 import { StatusMessage } from "./StatusMessage.tsx";
+import { SettingsCard } from "./SettingsCard.tsx";
+import { SettingsCardTitle } from "./SettingsCardTitle.tsx";
 
 type UploadDirectorySectionProps = {
   uploadDir: UploadDirState;
@@ -18,28 +20,11 @@ export function UploadDirectorySection({
   onBrowse,
 }: UploadDirectorySectionProps) {
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="md">
-        <Group gap="xs">
-          <FolderOpen size={16} color="var(--bl-primary-text)" />
-          <Text
-            size="sm"
-            fw={600}
-            tt="uppercase"
-            c="var(--bl-primary-text)"
-            style={{ letterSpacing: "0.08em" }}
-          >
-            Upload Directory
-          </Text>
-        </Group>
+        <SettingsCardTitle icon={FolderOpen}>
+          Upload Directory
+        </SettingsCardTitle>
 
         <Button variant="light" color="brand" onClick={onOpenFolder} w="fit-content">
           Open
@@ -89,6 +74,6 @@ export function UploadDirectorySection({
           ) : null}
         </Stack>
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }

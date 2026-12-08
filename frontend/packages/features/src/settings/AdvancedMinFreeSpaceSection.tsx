@@ -1,16 +1,10 @@
-import {
-  Button,
-  Group,
-  Loader,
-  NumberInput,
-  Paper,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Button, Group, Loader, NumberInput, Stack, Text } from "@mantine/core";
 import { HardDrive } from "lucide-react";
 import { bytesToGib } from "@beamlink/core";
 import type { MinFreeSpaceState } from "./types.ts";
 import { StatusMessage } from "./StatusMessage.tsx";
+import { SettingsCard } from "./SettingsCard.tsx";
+import { SettingsCardTitle } from "./SettingsCardTitle.tsx";
 
 const DEFAULT_BYTES = 1073741824;
 
@@ -34,25 +28,11 @@ export function AdvancedMinFreeSpaceSection({
     minFreeSpace.value === "" ? "" : Number(minFreeSpace.value);
 
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="md">
-        <Text
-          size="sm"
-          fw={600}
-          tt="uppercase"
-          c="var(--bl-primary-text)"
-          style={{ letterSpacing: "0.08em" }}
-        >
+        <SettingsCardTitle>
           Advanced
-        </Text>
+        </SettingsCardTitle>
         <Group gap="xs">
           <HardDrive size={16} color="var(--bl-primary-text)" />
           <Text size="sm" fw={600} c="var(--bl-primary-text)">
@@ -112,6 +92,6 @@ export function AdvancedMinFreeSpaceSection({
           />
         ) : null}
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }

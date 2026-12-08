@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Button, Group, Paper, Stack, Text } from "@mantine/core";
+import { Button, Group, Stack, Text } from "@mantine/core";
 import { problemFromUnknown, type SettingsApi } from "@beamlink/core";
 import { AlertTriangle } from "lucide-react";
 import { isResetBusy, resetErrorMessage } from "./resetErrorMessage.ts";
 import { TypedConfirmDialog } from "./TypedConfirmDialog.tsx";
+import { SettingsCard } from "./SettingsCard.tsx";
+import { SettingsCardTitle } from "./SettingsCardTitle.tsx";
 
 type ConfirmKind = "reRegister" | "network" | "factory";
 
@@ -130,28 +132,11 @@ export function DangerZoneSection({
           : { title: "Factory reset", deleted: NEXUS_FACTORY_DELETED, kept: NEXUS_FACTORY_KEPT };
 
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-danger)",
-      }}
-    >
+    <SettingsCard tone="danger">
       <Stack gap="md">
-        <Group gap="xs">
-          <AlertTriangle size={16} color="var(--bl-danger-text)" />
-          <Text
-            size="sm"
-            fw={600}
-            tt="uppercase"
-            c="var(--bl-danger-text)"
-            style={{ letterSpacing: "0.08em" }}
-          >
-            Danger zone
-          </Text>
-        </Group>
+        <SettingsCardTitle icon={AlertTriangle} tone="danger">
+          Danger zone
+        </SettingsCardTitle>
         <Text size="xs" c="var(--bl-text-muted)">
           These actions cannot be undone.
         </Text>
@@ -200,6 +185,6 @@ export function DangerZoneSection({
         onConfirm={() => void run()}
         onCancel={close}
       />
-    </Paper>
+    </SettingsCard>
   );
 }

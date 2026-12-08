@@ -1,15 +1,7 @@
 import { useEffect, useState } from "react";
-import {
-  Button,
-  Loader,
-  Paper,
-  PasswordInput,
-  Stack,
-  Text,
-  Group,
-} from "@mantine/core";
+import { Button, Loader, PasswordInput, Stack, Text } from "@mantine/core";
 import { KeyRound } from "lucide-react";
-import { ConfirmDialog } from "@beamlink/features";
+import { ConfirmDialog, SettingsCard, SettingsCardTitle } from "@beamlink/features";
 import { problemFromUnknown } from "@beamlink/core";
 import { fetchMe, regenerateRecoveryCode } from "../api/authApi";
 import { recoveryCopy } from "../recoveryCopy.ts";
@@ -49,28 +41,11 @@ export function RecoveryCodeSection() {
   };
 
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="md">
-        <Group gap="xs">
-          <KeyRound size={16} color="var(--bl-primary-text)" />
-          <Text
-            size="sm"
-            fw={600}
-            tt="uppercase"
-            c="var(--bl-primary-text)"
-            style={{ letterSpacing: "0.08em" }}
-          >
-            {recoveryCopy.recoveryLabel}
-          </Text>
-        </Group>
+        <SettingsCardTitle icon={KeyRound}>
+          {recoveryCopy.recoveryLabel}
+        </SettingsCardTitle>
         {hasCode === false ? (
           <Text size="xs" c="var(--bl-text-muted)">
             {recoveryCopy.noCodeYet}
@@ -114,6 +89,6 @@ export function RecoveryCodeSection() {
           if (!pending) setConfirmOpen(false);
         }}
       />
-    </Paper>
+    </SettingsCard>
   );
 }

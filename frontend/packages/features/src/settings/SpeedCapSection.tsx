@@ -1,15 +1,9 @@
-import {
-  Button,
-  Group,
-  Loader,
-  NumberInput,
-  Paper,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Button, Group, Loader, NumberInput, Stack, Text } from "@mantine/core";
 import { Gauge } from "lucide-react";
 import type { SpeedCapState } from "./types.ts";
 import { StatusMessage } from "./StatusMessage.tsx";
+import { SettingsCard } from "./SettingsCard.tsx";
+import { SettingsCardTitle } from "./SettingsCardTitle.tsx";
 
 type SpeedCapSectionProps = {
   speedCap: SpeedCapState;
@@ -29,28 +23,11 @@ export function SpeedCapSection({
     speedCap.value === "" ? "" : Number(speedCap.value);
 
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="md">
-        <Group gap="xs">
-          <Gauge size={16} color="var(--bl-primary-text)" />
-          <Text
-            size="sm"
-            fw={600}
-            tt="uppercase"
-            c="var(--bl-primary-text)"
-            style={{ letterSpacing: "0.08em" }}
-          >
-            Transfer Speed Cap
-          </Text>
-        </Group>
+        <SettingsCardTitle icon={Gauge}>
+          Transfer Speed Cap
+        </SettingsCardTitle>
 
         <Text size="xs" c="var(--bl-text-muted)">
           Max outbound transfer speed. Default is 80 Mbps. Set higher only if
@@ -102,6 +79,6 @@ export function SpeedCapSection({
           />
         ) : null}
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }

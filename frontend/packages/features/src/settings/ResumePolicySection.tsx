@@ -1,15 +1,9 @@
-import {
-  Button,
-  Group,
-  Loader,
-  Paper,
-  Select,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Button, Group, Loader, Select, Stack, Text } from "@mantine/core";
 import { Shield } from "lucide-react";
 import type { ResumePolicyState } from "./types.ts";
 import { StatusMessage } from "./StatusMessage.tsx";
+import { SettingsCard } from "./SettingsCard.tsx";
+import { SettingsCardTitle } from "./SettingsCardTitle.tsx";
 
 type ResumePolicySectionProps = {
   resumePolicy: ResumePolicyState;
@@ -28,28 +22,11 @@ export function ResumePolicySection({
   showSave = true,
 }: ResumePolicySectionProps) {
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="md">
-        <Group gap="xs">
-          <Shield size={16} color="var(--bl-primary-text)" />
-          <Text
-            size="sm"
-            fw={600}
-            tt="uppercase"
-            c="var(--bl-primary-text)"
-            style={{ letterSpacing: "0.08em" }}
-          >
-            Resume Policy
-          </Text>
-        </Group>
+        <SettingsCardTitle icon={Shield}>
+          Resume Policy
+        </SettingsCardTitle>
 
         <Text size="xs" c="var(--bl-text-muted)">
           Who can resume a paused transfer?
@@ -97,6 +74,6 @@ export function ResumePolicySection({
           />
         ) : null}
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }

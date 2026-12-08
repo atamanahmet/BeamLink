@@ -1,7 +1,9 @@
-import { Button, Loader, Paper, Stack, Text, Group } from "@mantine/core";
+import { Button, Loader, Stack, Text } from "@mantine/core";
 import { ScrollText } from "lucide-react";
 import type { LogState } from "./types.ts";
 import { StatusMessage } from "./StatusMessage.tsx";
+import { SettingsCard } from "./SettingsCard.tsx";
+import { SettingsCardTitle } from "./SettingsCardTitle.tsx";
 
 type BackendLogsSectionProps = {
   log: LogState;
@@ -16,28 +18,11 @@ export function BackendLogsSection({
   onOpenLogs,
 }: BackendLogsSectionProps) {
   return (
-    <Paper
-      withBorder
-      p="lg"
-      radius="md"
-      style={{
-        backgroundColor: "var(--bl-surface)",
-        borderColor: "var(--bl-border)",
-      }}
-    >
+    <SettingsCard>
       <Stack gap="md">
-        <Group gap="xs">
-          <ScrollText size={16} color="var(--bl-primary-text)" />
-          <Text
-            size="sm"
-            fw={600}
-            tt="uppercase"
-            c="var(--bl-primary-text)"
-            style={{ letterSpacing: "0.08em" }}
-          >
-            Backend Logs
-          </Text>
-        </Group>
+        <SettingsCardTitle icon={ScrollText}>
+          Backend Logs
+        </SettingsCardTitle>
 
         <Text size="sm" c="var(--bl-text-muted)">
           Opens the backend log file in your system's default application.
@@ -69,6 +54,6 @@ export function BackendLogsSection({
           ) : null}
         </Stack>
       </Stack>
-    </Paper>
+    </SettingsCard>
   );
 }
