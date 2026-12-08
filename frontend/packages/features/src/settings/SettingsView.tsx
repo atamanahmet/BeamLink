@@ -1,6 +1,11 @@
 import { useCallback, type ReactNode } from "react";
 import { Button, Stack, Tabs } from "@mantine/core";
-import { CONNECT_LABEL, type HealthApi, type SettingsApi } from "@beamlink/core";
+import {
+  CONNECT_LABEL,
+  type HealthApi,
+  type SettingsApi,
+  type TransferExpiryApi,
+} from "@beamlink/core";
 import { FileBrowserModal } from "../FileBrowserModal.tsx";
 import { LanAddressesSection } from "./LanAddressesSection.tsx";
 import { SettingsAppearanceSection } from "./SettingsAppearanceSection.tsx";
@@ -27,6 +32,7 @@ export type SettingsViewProps = {
   colorScheme: "light" | "dark" | "auto";
   onColorSchemeChange: (mode: "light" | "dark" | "auto") => void;
   resumePolicy?: ResumePolicyControls;
+  transferExpiryApi?: TransferExpiryApi;
   dangerZoneKind?: "device" | "nexus";
   onAfterFactoryReset?: () => void | Promise<void>;
   nexusTlsPin?: NexusTlsPinAdapter;
@@ -49,6 +55,7 @@ export function SettingsView({
   colorScheme,
   onColorSchemeChange,
   resumePolicy,
+  transferExpiryApi,
   dangerZoneKind,
   onAfterFactoryReset,
   nexusTlsPin,
@@ -118,6 +125,7 @@ export function SettingsView({
             unit={unit}
             onChangeUnit={setUnit}
             resumePolicy={resumePolicy}
+            transferExpiryApi={transferExpiryApi}
             minFreeSpace={ctrl.minFreeSpace}
             onChangeMinFreeSpaceValue={(value) =>
               ctrl.setMinFreeSpace((prev) => ({

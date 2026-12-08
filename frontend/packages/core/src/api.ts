@@ -112,6 +112,19 @@ export type LanAddressesResponse = {
   tlsPort: number;
 };
 
+export type TransferExpiry = {
+  runningHours: number;
+  pausedHours: number;
+};
+
+/**
+ * Idle transfer expiry settings of an app with a backend.
+ */
+export interface TransferExpiryApi {
+  getTransferExpiry: () => Promise<TransferExpiry>;
+  putTransferExpiry: (expiry: TransferExpiry) => Promise<void>;
+}
+
 /**
  * Settings screen storage, speed cap, credentials and logs.
  */

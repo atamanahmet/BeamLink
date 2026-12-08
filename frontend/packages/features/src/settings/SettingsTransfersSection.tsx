@@ -1,8 +1,10 @@
 import { Stack } from "@mantine/core";
+import type { TransferExpiryApi } from "@beamlink/core";
 import type { SpeedUnit } from "../transfers/speedUnits.ts";
 import { AdvancedMinFreeSpaceSection } from "./AdvancedMinFreeSpaceSection.tsx";
 import { ResumePolicySection } from "./ResumePolicySection.tsx";
 import { SpeedCapSection } from "./SpeedCapSection.tsx";
+import { TransferExpirySection } from "./TransferExpirySection.tsx";
 import { UnitSelect } from "./UnitSelect.tsx";
 import type { MinFreeSpaceState, SpeedCapState } from "./types.ts";
 import type { ResumePolicyControls } from "./useResumePolicySettings.ts";
@@ -14,6 +16,7 @@ export type SettingsTransfersSectionProps = {
   unit: SpeedUnit;
   onChangeUnit: (unit: SpeedUnit) => void;
   resumePolicy?: ResumePolicyControls;
+  transferExpiryApi?: TransferExpiryApi;
   minFreeSpace: MinFreeSpaceState;
   onChangeMinFreeSpaceValue: (value: string) => void;
   onSaveMinFreeSpace: () => void;
@@ -21,7 +24,7 @@ export type SettingsTransfersSectionProps = {
 };
 
 /**
- * Transfer settings: speed cap, unit, optional resume policy.
+ * Transfer settings: speed cap, unit, optional resume policy and expiry.
  */
 export function SettingsTransfersSection({
   speedCap,
@@ -30,6 +33,7 @@ export function SettingsTransfersSection({
   unit,
   onChangeUnit,
   resumePolicy,
+  transferExpiryApi,
   minFreeSpace,
   onChangeMinFreeSpaceValue,
   onSaveMinFreeSpace,
@@ -49,6 +53,9 @@ export function SettingsTransfersSection({
           onChangeValue={resumePolicy.onChangeValue}
           onSave={resumePolicy.onSave}
         />
+      ) : null}
+      {transferExpiryApi ? (
+        <TransferExpirySection api={transferExpiryApi} />
       ) : null}
       <AdvancedMinFreeSpaceSection
         minFreeSpace={minFreeSpace}

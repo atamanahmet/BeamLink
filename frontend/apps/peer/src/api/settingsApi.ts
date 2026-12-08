@@ -1,4 +1,9 @@
-import type { DeviceReRegisterResult, SettingsApi } from "@beamlink/core";
+import type {
+  DeviceReRegisterResult,
+  SettingsApi,
+  TransferExpiry,
+  TransferExpiryApi,
+} from "@beamlink/core";
 import type { NexusTlsPinAdapter } from "@beamlink/features";
 import { apiClient } from "./client";
 
@@ -102,5 +107,17 @@ export const nexusTlsPinAdapter: NexusTlsPinAdapter = {
 
   clearPin: async () => {
     await apiClient.delete("/nexus/pin");
+  },
+};
+
+/**
+ * Idle transfer expiry HTTP API.
+ */
+export const transferExpiryApi: TransferExpiryApi = {
+  getTransferExpiry: async () =>
+    (await apiClient.get<TransferExpiry>("/settings/transfer-expiry")).data,
+
+  putTransferExpiry: async (expiry) => {
+    await apiClient.put("/settings/transfer-expiry", expiry);
   },
 };

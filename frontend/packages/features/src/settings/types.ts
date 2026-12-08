@@ -1,3 +1,5 @@
+import type { TransferExpiry } from "@beamlink/core";
+
 export type SaveState = "idle" | "saving" | "success" | "error";
 
 export interface UploadDirState {
@@ -39,6 +41,13 @@ export interface ResumePolicyState {
 
 export interface MinFreeSpaceState {
   value: string;
+  save: SaveState;
+  error: string | null;
+  correlationId?: string | null;
+}
+
+export interface TransferExpiryState {
+  value: TransferExpiry | null;
   save: SaveState;
   error: string | null;
   correlationId?: string | null;

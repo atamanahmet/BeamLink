@@ -3,7 +3,7 @@ import { useMantineColorScheme } from "@mantine/core";
 import { SettingsView, useResumePolicySettings } from "@beamlink/features";
 import { loadThemes, useThemeSettings } from "@beamlink/ui";
 import { healthApi } from "../api/transferApi";
-import { nexusTlsPinAdapter, settingsApi } from "../api/settingsApi";
+import { nexusTlsPinAdapter, settingsApi, transferExpiryApi } from "../api/settingsApi";
 
 export function Component() {
   const { themeId, setThemeId } = useThemeSettings();
@@ -26,6 +26,7 @@ export function Component() {
       colorScheme={colorScheme}
       onColorSchemeChange={setColorScheme}
       resumePolicy={resumePolicy}
+      transferExpiryApi={transferExpiryApi}
       dangerZoneKind="device"
       nexusTlsPin={nexusTlsPinAdapter}
       onAfterFactoryReset={() => {

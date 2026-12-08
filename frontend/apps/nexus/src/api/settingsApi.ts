@@ -1,4 +1,8 @@
-import type { SettingsApi } from "@beamlink/core";
+import type {
+  SettingsApi,
+  TransferExpiry,
+  TransferExpiryApi,
+} from "@beamlink/core";
 import { apiClient } from "./client";
 
 /**
@@ -86,5 +90,17 @@ export const settingsApi: SettingsApi = {
     await apiClient.post("/admin/reset/factory", null, {
       params: { force: force === true },
     });
+  },
+};
+
+/**
+ * Idle transfer expiry HTTP API.
+ */
+export const transferExpiryApi: TransferExpiryApi = {
+  getTransferExpiry: async () =>
+    (await apiClient.get<TransferExpiry>("/settings/transfer-expiry")).data,
+
+  putTransferExpiry: async (expiry) => {
+    await apiClient.put("/settings/transfer-expiry", expiry);
   },
 };

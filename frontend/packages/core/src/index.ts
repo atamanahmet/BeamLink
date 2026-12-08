@@ -61,6 +61,8 @@ export type {
   ChangeCredentialsRequest,
   DeviceReRegisterResult,
   LanAddressesResponse,
+  TransferExpiry,
+  TransferExpiryApi,
   SettingsApi,
 } from "./api.ts";
 

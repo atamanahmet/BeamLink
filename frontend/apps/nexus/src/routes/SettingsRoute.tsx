@@ -7,7 +7,7 @@ import { logout, logoutAll } from "../api/authApi";
 import { RecoveryCodeSection } from "../components/RecoveryCodeSection.tsx";
 import { SecurityLogSection } from "../components/SecurityLogSection.tsx";
 import { healthApi } from "../api/transferApi";
-import { settingsApi } from "../api/settingsApi";
+import { settingsApi, transferExpiryApi } from "../api/settingsApi";
 import { useAuthStore } from "../store/authStore";
 
 export function Component() {
@@ -32,6 +32,7 @@ export function Component() {
       colorScheme={colorScheme}
       onColorSchemeChange={setColorScheme}
       resumePolicy={resumePolicy}
+      transferExpiryApi={transferExpiryApi}
       generalExtra={<RecoveryCodeSection />}
       generalBottom={<SecurityLogSection />}
       dangerZoneKind="nexus"
