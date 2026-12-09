@@ -2,6 +2,7 @@ package com.atamanahmet.beamlink.nexus.controller;
 
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.common.domain.enums.ResumePolicyMode;
+import com.atamanahmet.beamlink.common.service.ResumePolicy;
 import com.atamanahmet.beamlink.nexus.domain.enums.SettingKey;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
@@ -79,23 +80,9 @@ public class SettingsController {
 
     @PutMapping("/resume-policy")
     public ResponseEntity<Map<String, Object>> setResumePolicy(@RequestBody Map<String, String> body) {
-        String raw = body == null ? null : body.get("resumePolicy");
-        if (raw == null || raw.isBlank()) {
-            throw new TransferProtocolException(
-                    "INVALID_RESUME_POLICY",
-                    "resumePolicy must be OWNER_ONLY or ANYONE",
-                    HttpStatus.BAD_REQUEST);
-        }
-        try {
-            ResumePolicyMode mode = ResumePolicyMode.valueOf(raw.trim().toUpperCase());
-            resumePolicyStore.setMode(mode);
-            return ResponseEntity.ok(Map.of("resumePolicy", mode.name()));
-        } catch (IllegalArgumentException e) {
-            throw new TransferProtocolException(
-                    "INVALID_RESUME_POLICY",
-                    "resumePolicy must be OWNER_ONLY or ANYONE",
-                    HttpStatus.BAD_REQUEST);
-        }
+        ResumePolicyMode mode = ResumePolicy.require(body == null ? null : body.get("resumePolicy"));
+        resumePolicyStore.setMode(mode);
+        return ResponseEntity.ok(Map.of("resumePolicy", mode.name()));
     }
 
     /**

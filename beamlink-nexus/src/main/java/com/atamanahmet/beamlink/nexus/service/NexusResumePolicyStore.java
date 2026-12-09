@@ -22,11 +22,7 @@ public class NexusResumePolicyStore {
         String raw = settingsService.get(
                 SettingKey.TRANSFER_RESUME_POLICY,
                 ResumePolicy.DEFAULT_MODE.name());
-        try {
-            return ResumePolicyMode.valueOf(raw.trim().toUpperCase());
-        } catch (RuntimeException e) {
-            return ResumePolicy.DEFAULT_MODE;
-        }
+        return ResumePolicy.orDefault(raw);
     }
 
     /**

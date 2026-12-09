@@ -1,6 +1,5 @@
 package com.atamanahmet.beamlink.nexus.controller;
 
-import com.atamanahmet.beamlink.nexus.dto.DevicePingResponse;
 import com.atamanahmet.beamlink.nexus.dto.DeviceRegistrationRequest;
 import com.atamanahmet.beamlink.nexus.dto.DeviceRegistrationResponse;
 import com.atamanahmet.beamlink.nexus.dto.DeviceStatusRequest;
@@ -14,7 +13,6 @@ import com.atamanahmet.beamlink.nexus.service.DeviceEnrollmentService;
 import com.atamanahmet.beamlink.nexus.service.EnrollmentThrottle;
 import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import com.atamanahmet.beamlink.common.exception.ProblemDetails;
-import com.atamanahmet.beamlink.nexus.service.NexusResumePolicyStore;
 import com.atamanahmet.beamlink.nexus.websocket.DeviceWebSocketHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +33,6 @@ public class DeviceController {
         private final DeviceService deviceService;
         private final DeviceEnrollmentService deviceEnrollmentService;
         private final EnrollmentThrottle enrollmentThrottle;
-        private final NexusResumePolicyStore resumePolicyStore;
         private final DeviceWebSocketHandler deviceWebSocketHandler;
 
         /**
@@ -154,9 +151,8 @@ public class DeviceController {
         }
 
         @GetMapping("/ping")
-        public ResponseEntity<DevicePingResponse> ping() {
-                return ResponseEntity.ok(
-                                new DevicePingResponse(resumePolicyStore.getMode().name()));
+        public ResponseEntity<Void> ping() {
+                return ResponseEntity.ok().build();
         }
 
         /**
