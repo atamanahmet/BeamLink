@@ -25,7 +25,7 @@ public class TransferQueryService {
     private final BatchTransferService batchTransferService;
     private final DirectoryTransferService directoryTransferService;
     private final TransferMapper transferMapper;
-    private final DeviceResumePolicyHolder resumePolicyHolder;
+    private final DeviceResumePolicyStore resumePolicyStore;
     private final TransferSideResolver sideResolver;
 
     public List<TransferSummary> listAll() {
@@ -129,7 +129,7 @@ public class TransferQueryService {
         }
         PauseOwner side = sideResolver.resolve(
                 ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
-        return ResumePolicy.canResume(resumePolicyHolder.getMode(), side, ft.getPausedBy());
+        return ResumePolicy.canResume(resumePolicyStore.getMode(), side, ft.getPausedBy());
     }
 
     private boolean canResumeGroup(
@@ -142,6 +142,6 @@ public class TransferQueryService {
             return false;
         }
         PauseOwner side = sideResolver.resolve(sourceDeviceId, targetDeviceId, targetIp);
-        return ResumePolicy.canResume(resumePolicyHolder.getMode(), side, pausedBy);
+        return ResumePolicy.canResume(resumePolicyStore.getMode(), side, pausedBy);
     }
 }

@@ -5,6 +5,9 @@ import com.atamanahmet.beamlink.peer.domain.enums.SettingKey;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.common.net.LanIpv4Addresses;
+import com.atamanahmet.beamlink.common.domain.enums.ResumePolicyMode;
+import com.atamanahmet.beamlink.common.service.ResumePolicy;
+import com.atamanahmet.beamlink.peer.service.DeviceResumePolicyStore;
 import com.atamanahmet.beamlink.peer.service.DiskReserveProvider;
 import com.atamanahmet.beamlink.peer.service.SettingsService;
 import com.atamanahmet.beamlink.peer.service.TransferExpiryStore;
@@ -25,6 +28,7 @@ public class SettingsController {
 
     private final SettingsService settingsService;
     private final TransferExpiryStore transferExpiryStore;
+    private final DeviceResumePolicyStore resumePolicyStore;
     private final SpeedLimitSettingsCache speedLimitSettingsCache;
     private final DiskReserveProvider diskReserveProvider;
     private final DeviceConfig deviceConfig;
@@ -67,6 +71,19 @@ public class SettingsController {
             speedLimitSettingsCache.setTotalMbps(value);
         }
         return ResponseEntity.ok(limitBody(speedLimitSettingsCache.getTotalMbps()));
+    }
+
+    @GetMapping("/resume-policy")
+    public ResponseEntity<Map<String, String>> getResumePolicy() {
+        return ResponseEntity.ok(Map.of("resumePolicy", resumePolicyStore.getMode().name()));
+    }
+
+    @PutMapping("/resume-policy")
+    public ResponseEntity<Map<String, String>> setResumePolicy(
+            @RequestBody(required = false) Map<String, String> body) {
+        ResumePolicyMode mode = ResumePolicy.require(body == null ? null : body.get("resumePolicy"));
+        resumePolicyStore.setMode(mode);
+        return ResponseEntity.ok(Map.of("resumePolicy", mode.name()));
     }
 
     /**

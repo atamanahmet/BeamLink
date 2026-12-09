@@ -3,7 +3,6 @@ package com.atamanahmet.beamlink.peer.service;
 import com.atamanahmet.beamlink.peer.config.NexusAddressHolder;
 import com.atamanahmet.beamlink.peer.security.NexusTlsPin;
 import com.atamanahmet.beamlink.peer.domain.enums.DeviceState;
-import com.atamanahmet.beamlink.peer.dto.DevicePingResponse;
 import com.atamanahmet.beamlink.peer.dto.StatusUpdateResponse;
 import com.atamanahmet.beamlink.peer.event.DeviceApprovedEvent;
 import com.atamanahmet.beamlink.peer.event.NexusEventPublisher;
@@ -32,7 +31,6 @@ public class NexusStatusService {
     private final NetworkRegistrationService networkRegistrationService;
     private final NexusAddressHolder nexusAddressHolder;
     private final PeerCacheService peerCacheService;
-    private final DeviceResumePolicyHolder resumePolicyHolder;
     private final WebClient nexusWebClient;
     private final NexusTlsPin nexusTlsPin;
 
@@ -102,16 +100,13 @@ public class NexusStatusService {
 
     private boolean isNexusReachable() {
         try {
-            DevicePingResponse ping = nexusWebClient.get()
+            nexusWebClient.get()
                     .uri(nexusAddressHolder.getNexusUrl() + "/api/devices/ping")
                     .retrieve()
-                    .bodyToMono(DevicePingResponse.class)
+                    .toBodilessEntity()
                     .subscribeOn(Schedulers.boundedElastic())
                     .timeout(Duration.ofSeconds(5))
                     .block();
-            if (ping != null) {
-                resumePolicyHolder.updateFromPing(ping.resumePolicy());
-            }
             return true;
         } catch (Exception e) {
             log.debug("Nexus ping failed: {}", e.getMessage());

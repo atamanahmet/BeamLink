@@ -93,7 +93,7 @@ class TransferPartyServiceGuardTest {
                 fileTransferService,
                 mock(TransferSender.class),
                 mock(TransferHttpClient.class),
-                mock(DeviceResumePolicyHolder.class),
+                mock(DeviceResumePolicyStore.class),
                 sideResolver,
                 mock(TransferSpeedLimiter.class),
                 receiver,

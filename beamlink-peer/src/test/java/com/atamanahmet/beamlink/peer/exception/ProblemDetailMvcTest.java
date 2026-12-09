@@ -1,5 +1,7 @@
 package com.atamanahmet.beamlink.peer.exception;
 
+import com.atamanahmet.beamlink.common.domain.enums.ResumePolicyMode;
+import com.atamanahmet.beamlink.peer.service.DeviceResumePolicyStore;
 import com.atamanahmet.beamlink.peer.service.TransferExpiryStore;
 import com.atamanahmet.beamlink.peer.service.TransferExpiryService;
 import com.atamanahmet.beamlink.peer.config.DeviceConfig;
@@ -100,10 +102,47 @@ class ProblemDetailMvcTest {
     }
 
     @Test
+    void resumePolicyInvalidIsBadRequestAndNotStored() throws Exception {
+        DeviceResumePolicyStore store = mock(DeviceResumePolicyStore.class);
+
+        resumePolicyMvc(store).perform(put("/api/device/settings/resume-policy")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resumePolicy\":\"NOPE\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_RESUME_POLICY"));
+
+        verify(store, never()).setMode(any());
+    }
+
+    @Test
+    void resumePolicyIsStoredOnThisDevice() throws Exception {
+        DeviceResumePolicyStore store = mock(DeviceResumePolicyStore.class);
+
+        resumePolicyMvc(store).perform(put("/api/device/settings/resume-policy")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resumePolicy\":\"ANYONE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resumePolicy").value("ANYONE"));
+
+        verify(store).setMode(ResumePolicyMode.ANYONE);
+    }
+
+    private MockMvc resumePolicyMvc(DeviceResumePolicyStore store) {
+        return mvcFor(new SettingsController(
+                mock(SettingsService.class),
+                mock(TransferExpiryStore.class),
+                store,
+                mock(SpeedLimitSettingsCache.class),
+                mock(DiskReserveProvider.class),
+                mock(DeviceConfig.class)));
+    }
+
+    @Test
     void transferExpiryOutsideTheChoicesIsRejected() throws Exception {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 mock(SettingsService.class),
                 new TransferExpiryStore(mock(SettingsService.class)),
+                mock(DeviceResumePolicyStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(DiskReserveProvider.class),
                 mock(DeviceConfig.class)));
@@ -423,6 +462,7 @@ class ProblemDetailMvcTest {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 mock(SettingsService.class),
                 mock(TransferExpiryStore.class),
+                mock(DeviceResumePolicyStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(DiskReserveProvider.class),
                 mock(DeviceConfig.class)));
@@ -443,6 +483,7 @@ class ProblemDetailMvcTest {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 settings,
                 mock(TransferExpiryStore.class),
+                mock(DeviceResumePolicyStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(DiskReserveProvider.class),
                 mock(DeviceConfig.class)));

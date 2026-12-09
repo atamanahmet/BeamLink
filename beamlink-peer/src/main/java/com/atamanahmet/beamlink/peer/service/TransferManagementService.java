@@ -41,7 +41,7 @@ public class TransferManagementService {
     private final FileTransferService fileTransferService;
     private final TransferSender asyncSender;
     private final TransferHttpClient transferHttpClient;
-    private final DeviceResumePolicyHolder resumePolicyHolder;
+    private final DeviceResumePolicyStore resumePolicyStore;
     private final TransferSideResolver sideResolver;
     private final TransferSpeedLimiter transferSpeedLimiter;
     private final ChunkReceiverService chunkReceiverService;
@@ -172,7 +172,7 @@ public class TransferManagementService {
         }
         PauseOwner side = sideResolver.resolve(
                 bt.getSourceDeviceId(), bt.getTargetDeviceId(), bt.getTargetIp());
-        if (!ResumePolicy.canResume(resumePolicyHolder.getMode(), side, bt.getPausedBy())) {
+        if (!ResumePolicy.canResume(resumePolicyStore.getMode(), side, bt.getPausedBy())) {
             throw resumeForbidden();
         }
         List<FileTransfer> paused =
@@ -253,7 +253,7 @@ public class TransferManagementService {
         }
         PauseOwner side = sideResolver.resolve(
                 dt.getSourceDeviceId(), dt.getTargetDeviceId(), dt.getTargetIp());
-        if (!ResumePolicy.canResume(resumePolicyHolder.getMode(), side, dt.getPausedBy())) {
+        if (!ResumePolicy.canResume(resumePolicyStore.getMode(), side, dt.getPausedBy())) {
             throw resumeForbidden();
         }
         List<FileTransfer> paused =
@@ -488,7 +488,7 @@ public class TransferManagementService {
         }
         PauseOwner side = sideResolver.resolve(
                 ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
-        if (!ResumePolicy.canResume(resumePolicyHolder.getMode(), side, ft.getPausedBy())) {
+        if (!ResumePolicy.canResume(resumePolicyStore.getMode(), side, ft.getPausedBy())) {
             throw resumeForbidden();
         }
         if (side == PauseOwner.TARGET) {
