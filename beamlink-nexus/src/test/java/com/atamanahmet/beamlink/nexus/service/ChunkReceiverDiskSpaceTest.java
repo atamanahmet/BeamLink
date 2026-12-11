@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.nexus.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.exception.InsufficientDiskException;
@@ -37,7 +38,8 @@ class ChunkReceiverDiskSpaceTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 mock(TransferProperties.class),
-                provider);
+                provider,
+                mock(ReceiveConfirmationStore.class));
 
         FileTransfer transfer = FileTransfer.initiate(
                 UUID.randomUUID(), UUID.randomUUID(), null, "a.bin", null, 1024L);

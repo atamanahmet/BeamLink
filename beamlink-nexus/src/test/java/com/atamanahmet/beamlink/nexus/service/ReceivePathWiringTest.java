@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.nexus.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.nexus.config.StorageConfig;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
@@ -71,7 +72,8 @@ class ReceivePathWiringTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 mock(TransferProperties.class),
-                reserve);
+                reserve,
+                mock(ReceiveConfirmationStore.class));
     }
 
     static Stream<String> badNames() {

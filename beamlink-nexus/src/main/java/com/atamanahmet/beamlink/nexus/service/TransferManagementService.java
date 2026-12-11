@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.common.service.ConfirmationRule;
 import com.atamanahmet.beamlink.nexus.domain.BatchTransfer;
 import com.atamanahmet.beamlink.nexus.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
@@ -48,6 +49,7 @@ public class TransferManagementService {
     private final ReceiveStallTracker receiveStallTracker;
     private final StorageService storageService;
     private final DiskReserveProvider diskReserveProvider;
+    private final ReceiveAcceptanceService receiveAcceptanceService;
 
     public void pauseSingle(UUID id) {
         FileTransfer ft = fileTransferService.findByTransferId(id)
@@ -178,10 +180,12 @@ public class TransferManagementService {
         List<FileTransfer> paused =
                 fileTransferService.findByBatchTransferIdAndStatus(id, TransferStatus.PAUSED);
         if (side == PauseOwner.TARGET) {
+            receiveAcceptanceService.createFiles(paused);
             paused.forEach(this::resumeReceive);
             bt.setPausedBy(null);
             bt.setStatus(GroupTransferStatus.ACTIVE);
             batchTransferService.save(bt);
+            paused.forEach(chunkReceiverService::completeReceiveIfEmpty);
             return;
         }
         bt.setPausedBy(null);
@@ -259,10 +263,12 @@ public class TransferManagementService {
         List<FileTransfer> paused =
                 fileTransferService.findByDirectoryTransferIdAndStatus(id, TransferStatus.PAUSED);
         if (side == PauseOwner.TARGET) {
+            receiveAcceptanceService.createFiles(paused);
             paused.forEach(this::resumeReceive);
             dt.setPausedBy(null);
             dt.setStatus(GroupTransferStatus.ACTIVE);
             directoryTransferService.save(dt);
+            paused.forEach(chunkReceiverService::completeReceiveIfEmpty);
             return;
         }
         dt.setPausedBy(null);
@@ -298,6 +304,9 @@ public class TransferManagementService {
         fileTransferService.findByTransferId(transferId).ifPresent(ft -> {
             TransferPartyGuard.requireParty(
                     principal, ft.getSourceDeviceId(), ft.getTargetDeviceId());
+            if (ConfirmationRule.isAwaiting(ft.getStatus(), ft.getFailureReason())) {
+                return;
+            }
             int paused = fileTransferService.pauseIfUnfinished(
                     transferId,
                     PausedByResolver.resolvePausedBy(ft.getPausedBy(), pausedBy),
@@ -342,6 +351,9 @@ public class TransferManagementService {
      * Resumes a paused receive row after the sender asks.
      */
     private void resumeReceiveFromPeer(FileTransfer ft) {
+        if (ConfirmationRule.isAwaiting(ft.getStatus(), ft.getFailureReason())) {
+            throw resumeForbidden();
+        }
         UUID transferId = ft.getTransferId();
         boolean queued = isQueuedReceive(ft);
         int resumed = queued
@@ -397,7 +409,9 @@ public class TransferManagementService {
                 throw new InsufficientDiskException();
             }
         }
-        requestPeerResume(ft);
+        if (ft.getFileSize() > 0L) {
+            requestPeerResume(ft);
+        }
         ft.setFailureReason(null);
         resumeReceiveRow(ft);
     }
@@ -485,7 +499,9 @@ public class TransferManagementService {
             throw resumeForbidden();
         }
         if (side == PauseOwner.TARGET) {
+            receiveAcceptanceService.createFiles(List.of(ft));
             resumeReceive(ft);
+            chunkReceiverService.completeReceiveIfEmpty(ft);
             return;
         }
         ft.setPausedBy(null);

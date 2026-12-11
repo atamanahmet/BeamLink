@@ -17,6 +17,7 @@ public enum SettingKey {
     MIN_FREE_SPACE_BYTES(SettingType.LONG, "1073741824", 268435456L, 1099511627776L),
     TRANSFER_EXPIRY_RUNNING_HOURS(SettingType.LONG, "24", 12L, 720L),
     TRANSFER_EXPIRY_PAUSED_HOURS(SettingType.LONG, "24", 12L, 720L),
+    TRANSFER_RECEIVE_CONFIRMATION(SettingType.BOOLEAN, "false", null, null),
     FIRST_RUN_COMPLETED(SettingType.BOOLEAN, "false", null, null);
 
     public enum SettingType {

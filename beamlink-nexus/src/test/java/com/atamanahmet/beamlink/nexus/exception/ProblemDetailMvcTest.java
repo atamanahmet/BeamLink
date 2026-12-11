@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.exception;
 
+import com.atamanahmet.beamlink.nexus.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.nexus.service.TransferExpiryStore;
 import com.atamanahmet.beamlink.nexus.service.TransferExpiryService;
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
@@ -73,10 +74,28 @@ class ProblemDetailMvcTest {
     }
 
     @Test
+    void receiveConfirmationWithoutAValueIsRejected() throws Exception {
+        MockMvc settingsMvc = mvcFor(new SettingsController(
+                mock(SettingsService.class),
+                mock(TransferExpiryStore.class),
+                mock(ReceiveConfirmationStore.class),
+                mock(SpeedLimitSettingsCache.class),
+                mock(NexusResumePolicyStore.class),
+                mock(DiskReserveProvider.class),
+                mock(NexusConfig.class)));
+        settingsMvc.perform(put("/api/nexus/settings/receive-confirmation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SETTING"));
+    }
+
+    @Test
     void transferExpiryOutsideTheChoicesIsRejected() throws Exception {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 mock(SettingsService.class),
                 new TransferExpiryStore(mock(SettingsService.class)),
+                mock(ReceiveConfirmationStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(NexusResumePolicyStore.class),
                 mock(DiskReserveProvider.class),
@@ -209,6 +228,7 @@ class ProblemDetailMvcTest {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 mock(SettingsService.class),
                 mock(TransferExpiryStore.class),
+                mock(ReceiveConfirmationStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(NexusResumePolicyStore.class),
                 mock(DiskReserveProvider.class),
@@ -226,6 +246,7 @@ class ProblemDetailMvcTest {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 mock(SettingsService.class),
                 mock(TransferExpiryStore.class),
+                mock(ReceiveConfirmationStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(NexusResumePolicyStore.class),
                 mock(DiskReserveProvider.class),
@@ -247,6 +268,7 @@ class ProblemDetailMvcTest {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 settings,
                 mock(TransferExpiryStore.class),
+                mock(ReceiveConfirmationStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(NexusResumePolicyStore.class),
                 mock(DiskReserveProvider.class),

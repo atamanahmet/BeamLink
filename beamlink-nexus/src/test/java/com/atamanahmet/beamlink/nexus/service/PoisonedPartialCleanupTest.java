@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.nexus.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
@@ -71,7 +72,8 @@ class PoisonedPartialCleanupTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 props,
-                reserve);
+                reserve,
+                mock(ReceiveConfirmationStore.class));
     }
 
     /**

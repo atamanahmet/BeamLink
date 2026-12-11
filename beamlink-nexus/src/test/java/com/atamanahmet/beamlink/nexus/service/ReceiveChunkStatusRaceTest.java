@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.nexus.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
@@ -76,7 +77,8 @@ class ReceiveChunkStatusRaceTest {
                 mock(ReceiveStallTracker.class),
                 transferHttpClient,
                 props,
-                reserve);
+                reserve,
+                mock(ReceiveConfirmationStore.class));
     }
 
     /**

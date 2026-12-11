@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.nexus.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
@@ -41,7 +42,8 @@ class ChunkReceiverEmptyFileTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 mock(TransferProperties.class),
-                provider);
+                provider,
+                mock(ReceiveConfirmationStore.class));
 
         FileTransfer transfer = FileTransfer.initiate(
                 UUID.randomUUID(), UUID.randomUUID(), null, "empty.bin", null, 0L);
