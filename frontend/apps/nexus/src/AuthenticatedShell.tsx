@@ -1,6 +1,11 @@
 import { Outlet } from "react-router";
-import { FirstRunHost } from "@beamlink/features";
+import { FirstRunHost, IncomingRequestHost } from "@beamlink/features";
 import { settingsApi } from "./api/settingsApi";
+import {
+  incomingRequestApi,
+  receiveConfirmationApi,
+} from "./api/incomingRequestApi";
+import { peersApi, transferApi } from "./api/transferApi";
 
 /**
  * Authenticated layout. Renders only under RequireAuth.
@@ -8,8 +13,17 @@ import { settingsApi } from "./api/settingsApi";
 export function AuthenticatedShell() {
   return (
     <>
+      <IncomingRequestHost
+        incomingApi={incomingRequestApi}
+        transferApi={transferApi}
+        peersApi={peersApi}
+      />
       <Outlet />
-      <FirstRunHost settingsApi={settingsApi} includeResumePolicy />
+      <FirstRunHost
+        settingsApi={settingsApi}
+        includeResumePolicy
+        receiveConfirmationApi={receiveConfirmationApi}
+      />
     </>
   );
 }

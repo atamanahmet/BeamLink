@@ -6,6 +6,7 @@ import { loadThemes, useThemeSettings } from "@beamlink/ui";
 import { logout, logoutAll } from "../api/authApi";
 import { RecoveryCodeSection } from "../components/RecoveryCodeSection.tsx";
 import { SecurityLogSection } from "../components/SecurityLogSection.tsx";
+import { receiveConfirmationApi } from "../api/incomingRequestApi";
 import { healthApi } from "../api/transferApi";
 import { settingsApi, transferExpiryApi } from "../api/settingsApi";
 import { useAuthStore } from "../store/authStore";
@@ -33,6 +34,7 @@ export function Component() {
       onColorSchemeChange={setColorScheme}
       resumePolicy={resumePolicy}
       transferExpiryApi={transferExpiryApi}
+      receiveConfirmationApi={receiveConfirmationApi}
       generalExtra={<RecoveryCodeSection />}
       generalBottom={<SecurityLogSection />}
       dangerZoneKind="nexus"
