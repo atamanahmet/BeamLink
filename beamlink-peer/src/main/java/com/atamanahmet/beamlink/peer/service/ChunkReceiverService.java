@@ -34,6 +34,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 import com.atamanahmet.beamlink.common.service.DiskReserveRule;
 import com.atamanahmet.beamlink.common.service.SourceAddressRule;
@@ -42,6 +43,7 @@ import com.atamanahmet.beamlink.common.service.ReceiveOffsetRule;
 import com.atamanahmet.beamlink.common.service.FileSizeRule;
 import com.atamanahmet.beamlink.common.service.ChunkChecksumRule;
 import com.atamanahmet.beamlink.common.service.GroupStatusRollup;
+import com.atamanahmet.beamlink.common.service.NewIdRule;
 import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
 import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 @Slf4j
@@ -75,6 +77,7 @@ public class ChunkReceiverService {
         TransferPartyGuard.requireSource(callerDeviceId, transfer.getSourceDeviceId());
         FileSizeRule.requireValid(transfer.getFileSize());
         SourceAddressRule.requireValid(transfer.getSourceIp(), transfer.getSourcePort());
+        requireNewFiles(Stream.of(transfer.getTransferId()));
         Path partialFile = resolvePartialLogged(
                 transfer.getTransferId(), transfer.getFileName(), transfer.getSourceDeviceId());
 
@@ -101,6 +104,9 @@ public class ChunkReceiverService {
     public void prepareReceiveDirectory(ReceiveDirectoryRequest request, UUID callerDeviceId) {
         TransferPartyGuard.requireSource(callerDeviceId, request.getSourceDeviceId());
         SourceAddressRule.requireValid(request.getSourceIp(), request.getSourcePort());
+        NewIdRule.require(List.of(request.getDirectoryTransferId()),
+                id -> directoryTransferService.findById(id).isPresent());
+        requireNewFiles(request.getFiles().stream().map(ReceiveDirectoryRequest.FileEntry::getTransferId));
         UUID deviceId = request.getSourceDeviceId();
         Path dirRoot = resolveSegmentLogged(
                 storageService.getUploadsDir(), request.getDirectoryName(), deviceId);
@@ -179,6 +185,9 @@ public class ChunkReceiverService {
     public void prepareReceiveBatch(ReceiveBatchRequest request, UUID callerDeviceId) {
         TransferPartyGuard.requireSource(callerDeviceId, request.getSourceDeviceId());
         SourceAddressRule.requireValid(request.getSourceIp(), request.getSourcePort());
+        NewIdRule.require(List.of(request.getBatchTransferId()),
+                id -> batchTransferService.findById(id).isPresent());
+        requireNewFiles(request.getFiles().stream().map(ReceiveBatchRequest.FileEntry::getTransferId));
         UUID deviceId = request.getSourceDeviceId();
         long required = 0L;
         List<Path> partialFiles = new ArrayList<>();
@@ -228,6 +237,11 @@ public class ChunkReceiverService {
             completeReceiveIfEmpty(ft);
         }
         log.info("Prepared to receive batch: {} ({} files)", request.getBatchTransferId(), fileTransfers.size());
+    }
+
+    private void requireNewFiles(Stream<UUID> transferIds) {
+        NewIdRule.require(transferIds.toList(),
+                id -> fileTransferService.findByTransferId(id).isPresent());
     }
 
     private Path resolvePartialLogged(UUID transferId, String fileName, UUID deviceId) {
