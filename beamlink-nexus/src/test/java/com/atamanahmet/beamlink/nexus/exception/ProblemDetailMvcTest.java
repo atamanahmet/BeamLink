@@ -22,6 +22,7 @@ import com.atamanahmet.beamlink.nexus.service.SettingsService;
 import com.atamanahmet.beamlink.nexus.service.SpeedLimitSettingsCache;
 import com.atamanahmet.beamlink.nexus.service.StorageService;
 import com.atamanahmet.beamlink.common.service.SystemService;
+import com.atamanahmet.beamlink.nexus.service.IncomingRequestService;
 import com.atamanahmet.beamlink.common.web.CorrelationIdFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
@@ -166,7 +167,8 @@ class ProblemDetailMvcTest {
                 mock(ChunkReceiverService.class),
                 mock(TransferSenderService.class),
                 mock(TransferManagementService.class),
-                mock(TransferExpiryService.class)));
+                mock(TransferExpiryService.class),
+                mock(IncomingRequestService.class)));
         String id = UUID.randomUUID().toString();
         inbound.perform(post("/api/transfers/receive")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -196,7 +198,8 @@ class ProblemDetailMvcTest {
                 mock(ChunkReceiverService.class),
                 mock(TransferSenderService.class),
                 mgmt,
-                mock(TransferExpiryService.class)));
+                mock(TransferExpiryService.class),
+                mock(IncomingRequestService.class)));
         String id = UUID.randomUUID().toString();
         inbound.perform(post("/api/transfers/" + id + "/pause-notify")
                         .contentType(MediaType.APPLICATION_JSON)

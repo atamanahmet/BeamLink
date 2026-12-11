@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.security.config;
 
+import jakarta.servlet.DispatcherType;
 import com.atamanahmet.beamlink.common.exception.ErrorReason;
 import com.atamanahmet.beamlink.common.exception.ProblemDetailWriter;
 import com.atamanahmet.beamlink.nexus.security.DynamicCorsFilter;
@@ -77,6 +78,7 @@ public class SecurityConfig {
                 .addFilterBefore(deviceTokenFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(loopbackOnlyFilter, DeviceTokenFilter.class)
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers(PUBLIC_ASSETS).permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(UNAUTHED_DEVICE).permitAll()

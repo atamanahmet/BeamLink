@@ -1,5 +1,13 @@
 package com.atamanahmet.beamlink.nexus.security;
 
+import com.atamanahmet.beamlink.nexus.service.SseEmitters;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import com.atamanahmet.beamlink.nexus.domain.Device;
 import com.atamanahmet.beamlink.nexus.domain.enums.DeviceState;
 import com.atamanahmet.beamlink.nexus.repository.DeviceRepository;
@@ -84,6 +92,9 @@ class AdminAccessChainTest {
     @Autowired
     private DeviceHandshakeInterceptor handshakeInterceptor;
 
+    @MockitoSpyBean
+    private SseEmitters sseEmitters;
+
     private String adminToken;
     private String deviceAuthToken;
     private String devicePublicToken;
@@ -113,6 +124,29 @@ class AdminAccessChainTest {
     void settingsRejectDeviceAuth() throws Exception {
         mvc.perform(get("/api/nexus/settings/speed-cap")
                         .header("X-Auth-Token", deviceAuthToken)
+                        .with(remote("127.0.0.1")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void incomingEventStreamEndsCleanlyForAdmin() throws Exception {
+        MvcResult open = mvc.perform(get("/api/nexus/admin/transfers/incoming/events")
+                        .header("X-Auth-Token", adminToken)
+                        .with(remote("127.0.0.1")))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        ArgumentCaptor<SseEmitter> emitter = ArgumentCaptor.forClass(SseEmitter.class);
+        verify(sseEmitters).add(emitter.capture());
+
+        emitter.getValue().complete();
+
+        mvc.perform(asyncDispatch(open)).andExpect(status().isOk());
+    }
+
+    @Test
+    void incomingRequestsRejectDevicePublic() throws Exception {
+        mvc.perform(get("/api/nexus/admin/transfers/incoming")
+                        .header("X-Auth-Token", devicePublicToken)
                         .with(remote("127.0.0.1")))
                 .andExpect(status().isForbidden());
     }
