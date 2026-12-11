@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.stream.Stream;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -91,13 +92,16 @@ public class StorageService {
         }
     }
 
-    public Path resolvePartialPath(String fileName) {
+    /**
+     * Partial file of one transfer. Named by id so equal file names never share it.
+     */
+    public Path resolvePartialPath(UUID transferId, String fileName) {
         ensurePartialDir();
         String rule = TransferPath.segmentRule(fileName);
         if (rule != null) {
             throw new InvalidRequestException(TransferPath.DETAIL, rule);
         }
-        return TransferPath.resolveSegment(getPartialDir(), fileName + ".part");
+        return TransferPath.resolveSegment(getPartialDir(), transferId + ".part");
     }
 
     /**
@@ -111,7 +115,7 @@ public class StorageService {
             TransferPath.assertUnderRoot(partialRoot, candidate);
             return candidate;
         }
-        return resolvePartialPath(transfer.getFileName());
+        return resolvePartialPath(transfer.getTransferId(), transfer.getFileName());
     }
 
     public void allocatePartialFile(Path path, long size) {
@@ -151,14 +155,6 @@ public class StorageService {
                     e);
         } catch (IOException e) {
             throw new IllegalStateException("Failed to move completed file to upload directory", e);
-        }
-    }
-
-    public void deletePartialFile(String fileName) {
-        try {
-            Files.deleteIfExists(resolvePartialPath(fileName));
-        } catch (IOException e) {
-            log.warn("Could not delete partial file for: {}", fileName);
         }
     }
 

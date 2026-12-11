@@ -24,7 +24,7 @@ class ChunkReceiverEmptyFileTest {
     void prepareReceiveCompletesZeroByteFile() {
         StorageService storageService = mock(StorageService.class);
         when(storageService.usableBytes()).thenReturn(10_000_000_000L);
-        when(storageService.resolvePartialPath(any())).thenReturn(Path.of("empty.bin.part"));
+        when(storageService.resolvePartialPath(any(), any())).thenReturn(Path.of("empty.bin.part"));
         DeviceService deviceService = mock(DeviceService.class);
         when(deviceService.getDeviceId()).thenReturn(UUID.randomUUID());
         when(deviceService.getDeviceName()).thenReturn("device");

@@ -75,7 +75,8 @@ public class ChunkReceiverService {
         TransferPartyGuard.requireSource(callerDeviceId, transfer.getSourceDeviceId());
         FileSizeRule.requireValid(transfer.getFileSize());
         SourceAddressRule.requireValid(transfer.getSourceIp(), transfer.getSourcePort());
-        Path partialFile = resolvePartialLogged(transfer.getFileName(), transfer.getSourceDeviceId());
+        Path partialFile = resolvePartialLogged(
+                transfer.getTransferId(), transfer.getFileName(), transfer.getSourceDeviceId());
 
         long required = transfer.getFileSize() - transfer.getConfirmedOffset();
         if (required < 0L) {
@@ -115,7 +116,7 @@ public class ChunkReceiverService {
         for (ReceiveDirectoryRequest.FileEntry entry : request.getFiles()) {
             required += FileSizeRule.requireValid(entry.getFileSize());
             resolveRelativeLogged(dirRoot, entry.getRelativePath(), deviceId);
-            partialFiles.add(resolvePartialLogged(entry.getFileName(), deviceId));
+            partialFiles.add(resolvePartialLogged(entry.getTransferId(), entry.getFileName(), deviceId));
         }
         requireRoom(required);
 
@@ -183,7 +184,7 @@ public class ChunkReceiverService {
         List<Path> partialFiles = new ArrayList<>();
         for (ReceiveBatchRequest.FileEntry entry : request.getFiles()) {
             required += FileSizeRule.requireValid(entry.getFileSize());
-            partialFiles.add(resolvePartialLogged(entry.getFileName(), deviceId));
+            partialFiles.add(resolvePartialLogged(entry.getTransferId(), entry.getFileName(), deviceId));
         }
         requireRoom(required);
 
@@ -229,9 +230,9 @@ public class ChunkReceiverService {
         log.info("Prepared to receive batch: {} ({} files)", request.getBatchTransferId(), fileTransfers.size());
     }
 
-    private Path resolvePartialLogged(String fileName, UUID deviceId) {
+    private Path resolvePartialLogged(UUID transferId, String fileName, UUID deviceId) {
         try {
-            return storageService.resolvePartialPath(fileName);
+            return storageService.resolvePartialPath(transferId, fileName);
         } catch (InvalidRequestException e) {
             TransferPath.logReject(log, e, deviceId, fileName);
             throw e;
