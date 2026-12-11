@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.common.util.FileChecksum;
 import java.io.ByteArrayInputStream;
 import com.atamanahmet.beamlink.nexus.dto.ReceiveDirectoryRequest;
@@ -29,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -266,6 +268,54 @@ class ReceiveCancelCleanupTest {
         Path root = storageService.getUploadsDir().resolve("twins-" + first);
         assertThat(root.resolve("a/readme.txt")).hasContent("aaaaa");
         assertThat(root.resolve("b/readme.txt")).hasContent("bbbbb");
+    }
+
+    @Test
+    void registeringAnExistingTransferIdIsRefused() throws IOException {
+        FileTransfer existing = receiveRow(TransferStatus.COMPLETED, "taken-" + UUID.randomUUID());
+        UUID stranger = UUID.randomUUID();
+        FileTransfer incoming = FileTransfer.initiate(
+                existing.getTransferId(), stranger, null, "other.bin", null, 5L);
+        incoming.setSourceIp("10.0.0.9");
+        incoming.setSourcePort(9443);
+
+        assertThatThrownBy(() -> chunkReceiverService.prepareReceive(incoming, stranger))
+                .isInstanceOf(TransferProtocolException.class);
+
+        assertThat(fileTransferRepository.findByTransferId(existing.getTransferId()))
+                .get()
+                .extracting(FileTransfer::getSourceDeviceId)
+                .isEqualTo(existing.getSourceDeviceId());
+    }
+
+    @Test
+    void registeringAnExistingFolderIdIsRefused() {
+        UUID source = UUID.randomUUID();
+        UUID folderId = UUID.randomUUID();
+        chunkReceiverService.prepareReceiveDirectory(
+                folder(folderId, source, UUID.randomUUID()), source);
+        UUID stranger = UUID.randomUUID();
+        UUID strangerFile = UUID.randomUUID();
+
+        assertThatThrownBy(() -> chunkReceiverService.prepareReceiveDirectory(
+                folder(folderId, stranger, strangerFile), stranger))
+                .isInstanceOf(TransferProtocolException.class);
+
+        assertThat(fileTransferRepository.findByTransferId(strangerFile)).isEmpty();
+    }
+
+    private static ReceiveDirectoryRequest folder(UUID folderId, UUID source, UUID fileId) {
+        ReceiveDirectoryRequest request = new ReceiveDirectoryRequest();
+        request.setDirectoryTransferId(folderId);
+        request.setDispatchId(UUID.randomUUID());
+        request.setSourceDeviceId(source);
+        request.setSourceIp("10.0.0.5");
+        request.setSourcePort(9443);
+        request.setDirectoryName("folder-" + fileId);
+        request.setTotalFiles(1);
+        request.setTotalSize(5);
+        request.setFiles(List.of(entry(fileId, "readme.txt")));
+        return request;
     }
 
     private static ReceiveDirectoryRequest.FileEntry entry(UUID id, String relativePath) {
