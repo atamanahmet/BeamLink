@@ -107,10 +107,7 @@ function App() {
           </Text>
         </div>
         <Outlet />
-        <FirstRunHost
-          settingsApi={settingsApi}
-          includeResumePolicy={false}
-        />
+        <FirstRunHost settingsApi={settingsApi} includeResumePolicy />
       </div>
     </QueryClientProvider>
   );

@@ -37,9 +37,16 @@ export const settingsApi: SettingsApi = {
     await apiClient.put("/settings/total-speed-limit", { value });
   },
 
-  getResumePolicy: async () => ({ resumePolicy: "OWNER_ONLY" as const }),
+  getResumePolicy: async () =>
+    (
+      await apiClient.get<{ resumePolicy: "OWNER_ONLY" | "ANYONE" }>(
+        "/settings/resume-policy",
+      )
+    ).data,
 
-  putResumePolicy: async () => {},
+  putResumePolicy: async (value) => {
+    await apiClient.put("/settings/resume-policy", { resumePolicy: value });
+  },
 
   getMinFreeSpace: async () =>
     (await apiClient.get<{ value: number }>("/settings/min-free-space")).data,
