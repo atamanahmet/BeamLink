@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.peer.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.config.StorageConfig;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
@@ -82,7 +83,8 @@ class PoisonedPartialCleanupTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 props,
-                reserve);
+                reserve,
+                mock(ReceiveConfirmationStore.class));
 
         DeviceConfig deviceConfig = mock(DeviceConfig.class);
         TransferExpiryStore expiryStore = mock(TransferExpiryStore.class);

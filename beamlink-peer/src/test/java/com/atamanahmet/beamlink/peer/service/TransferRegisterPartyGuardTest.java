@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.peer.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.peer.config.StorageConfig;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
@@ -80,7 +81,8 @@ class TransferRegisterPartyGuardTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 mock(TransferProperties.class),
-                reserve);
+                reserve,
+                mock(ReceiveConfirmationStore.class));
     }
 
     @Test

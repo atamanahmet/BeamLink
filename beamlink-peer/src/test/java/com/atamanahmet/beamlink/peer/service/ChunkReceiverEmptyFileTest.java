@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.peer.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
@@ -45,7 +46,8 @@ class ChunkReceiverEmptyFileTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 mock(TransferProperties.class),
-                provider);
+                provider,
+                mock(ReceiveConfirmationStore.class));
 
         UUID source = UUID.randomUUID();
         FileTransfer transfer = FileTransfer.initiate(

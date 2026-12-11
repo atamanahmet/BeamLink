@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.controller;
 
+import com.atamanahmet.beamlink.peer.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.domain.enums.SettingKey;
 import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
@@ -28,6 +29,7 @@ public class SettingsController {
 
     private final SettingsService settingsService;
     private final TransferExpiryStore transferExpiryStore;
+    private final ReceiveConfirmationStore confirmationStore;
     private final DeviceResumePolicyStore resumePolicyStore;
     private final SpeedLimitSettingsCache speedLimitSettingsCache;
     private final DiskReserveProvider diskReserveProvider;
@@ -71,6 +73,22 @@ public class SettingsController {
             speedLimitSettingsCache.setTotalMbps(value);
         }
         return ResponseEntity.ok(limitBody(speedLimitSettingsCache.getTotalMbps()));
+    }
+
+    @GetMapping("/receive-confirmation")
+    public ResponseEntity<Map<String, Boolean>> getReceiveConfirmation() {
+        return ResponseEntity.ok(Map.of("required", confirmationStore.isRequired()));
+    }
+
+    @PutMapping("/receive-confirmation")
+    public ResponseEntity<Map<String, Boolean>> setReceiveConfirmation(
+            @RequestBody(required = false) Map<String, Boolean> body) {
+        Boolean required = body == null ? null : body.get("required");
+        if (required == null) {
+            throw new InvalidRequestException("required must be true or false", "INVALID_SETTING");
+        }
+        confirmationStore.setRequired(required);
+        return ResponseEntity.ok(Map.of("required", required));
     }
 
     @GetMapping("/resume-policy")

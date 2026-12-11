@@ -1,5 +1,7 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.peer.service.ReceiveAcceptanceService;
+import com.atamanahmet.beamlink.peer.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.common.config.TransferProperties;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
@@ -75,7 +77,8 @@ class TransferPartyServiceGuardTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 props,
-                reserve);
+                reserve,
+                mock(ReceiveConfirmationStore.class));
 
         sender = new TransferSenderService(
                 fileTransferService,
@@ -99,7 +102,8 @@ class TransferPartyServiceGuardTest {
                 receiver,
                 mock(ReceiveStallTracker.class),
                 storageService,
-                reserve);
+                reserve,
+                mock(ReceiveAcceptanceService.class));
     }
 
     private FileTransfer receiverRow(UUID id) {

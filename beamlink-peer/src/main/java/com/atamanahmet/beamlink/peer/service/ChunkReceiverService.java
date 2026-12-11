@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.service.ConfirmationRule;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
@@ -64,6 +65,7 @@ public class ChunkReceiverService {
     private final TransferHttpClient transferHttpClient;
     private final TransferProperties transferProperties;
     private final DiskReserveProvider diskReserveProvider;
+    private final ReceiveConfirmationStore confirmationStore;
 
     private final ConcurrentHashMap<UUID, Long> liveConfirmedOffset = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Long> lastReceiverSaveAt = new ConcurrentHashMap<>();
@@ -84,6 +86,13 @@ public class ChunkReceiverService {
         long required = transfer.getFileSize() - transfer.getConfirmedOffset();
         if (required < 0L) {
             required = 0L;
+        }
+        if (confirmationStore.isRequired()) {
+            transfer.setFilePath(partialFile.toString());
+            holdForAnswer(transfer);
+            fileTransferService.save(transfer);
+            log.info("Waiting for the user to accept: {}", transfer.getFileName());
+            return;
         }
         requireRoom(required);
 
@@ -124,7 +133,10 @@ public class ChunkReceiverService {
             resolveRelativeLogged(dirRoot, entry.getRelativePath(), deviceId);
             partialFiles.add(resolvePartialLogged(entry.getTransferId(), entry.getFileName(), deviceId));
         }
-        requireRoom(required);
+        boolean ask = confirmationStore.isRequired();
+        if (!ask) {
+            requireRoom(required);
+        }
 
         DirectoryTransfer dt = DirectoryTransfer.initiate(
                 request.getDirectoryTransferId(),
@@ -139,11 +151,14 @@ public class ChunkReceiverService {
                 request.getTotalSize(),
                 emptyDirectories
         );
-        dt.setStatus(GroupTransferStatus.ACTIVE);
+        dt.setStatus(ask ? GroupTransferStatus.PAUSED : GroupTransferStatus.ACTIVE);
+        dt.setPausedBy(ask ? PauseOwner.TARGET : null);
         directoryTransferService.save(dt);
 
-        for (String emptyDir : emptyDirectories) {
-            storageService.createDirectory(TransferPath.resolveRelative(dirRoot, emptyDir));
+        if (!ask) {
+            for (String emptyDir : emptyDirectories) {
+                storageService.createDirectory(TransferPath.resolveRelative(dirRoot, emptyDir));
+            }
         }
 
         List<FileTransfer> fileTransfers = new ArrayList<>();
@@ -165,14 +180,18 @@ public class ChunkReceiverService {
             ft.setSourcePort(request.getSourcePort());
 
             Path partialFile = partialFiles.get(i);
-            storageService.allocatePartialFile(partialFile, fileSize);
             ft.setFilePath(partialFile.toString());
+            if (ask) {
+                holdForAnswer(ft);
+            } else {
+                storageService.allocatePartialFile(partialFile, fileSize);
+            }
             fileTransfers.add(ft);
         }
 
         fileTransferService.saveAll(fileTransfers);
-        for (FileTransfer ft : fileTransfers) {
-            completeReceiveIfEmpty(ft);
+        if (!ask) {
+            fileTransfers.forEach(this::completeReceiveIfEmpty);
         }
         log.info("Prepared to receive directory: {} ({} files)", request.getDirectoryName(), fileTransfers.size());
     }
@@ -195,7 +214,10 @@ public class ChunkReceiverService {
             required += FileSizeRule.requireValid(entry.getFileSize());
             partialFiles.add(resolvePartialLogged(entry.getTransferId(), entry.getFileName(), deviceId));
         }
-        requireRoom(required);
+        boolean ask = confirmationStore.isRequired();
+        if (!ask) {
+            requireRoom(required);
+        }
 
         BatchTransfer bt = BatchTransfer.initiate(
                 request.getBatchTransferId(),
@@ -207,7 +229,8 @@ public class ChunkReceiverService {
                 request.getTotalFiles(),
                 request.getTotalSize()
         );
-        bt.setStatus(GroupTransferStatus.ACTIVE);
+        bt.setStatus(ask ? GroupTransferStatus.PAUSED : GroupTransferStatus.ACTIVE);
+        bt.setPausedBy(ask ? PauseOwner.TARGET : null);
         batchTransferService.save(bt);
 
         List<FileTransfer> fileTransfers = new ArrayList<>();
@@ -227,16 +250,26 @@ public class ChunkReceiverService {
             ft.setSourcePort(request.getSourcePort());
 
             Path partialFile = partialFiles.get(i);
-            storageService.allocatePartialFile(partialFile, fileSize);
             ft.setFilePath(partialFile.toString());
+            if (ask) {
+                holdForAnswer(ft);
+            } else {
+                storageService.allocatePartialFile(partialFile, fileSize);
+            }
             fileTransfers.add(ft);
         }
 
         fileTransferService.saveAll(fileTransfers);
-        for (FileTransfer ft : fileTransfers) {
-            completeReceiveIfEmpty(ft);
+        if (!ask) {
+            fileTransfers.forEach(this::completeReceiveIfEmpty);
         }
         log.info("Prepared to receive batch: {} ({} files)", request.getBatchTransferId(), fileTransfers.size());
+    }
+
+    private static void holdForAnswer(FileTransfer transfer) {
+        transfer.setStatus(TransferStatus.PAUSED);
+        transfer.setPausedBy(PauseOwner.TARGET);
+        transfer.setFailureReason(ConfirmationRule.AWAITING);
     }
 
     private void requireNewFiles(Stream<UUID> transferIds) {
@@ -462,7 +495,7 @@ public class ChunkReceiverService {
     /**
      * Moves a 0 byte receive to COMPLETED. No chunks will arrive.
      */
-    private void completeReceiveIfEmpty(FileTransfer transfer) {
+    void completeReceiveIfEmpty(FileTransfer transfer) {
         if (transfer.getFileSize() != 0L) {
             return;
         }

@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.exception;
 
+import com.atamanahmet.beamlink.peer.service.ReceiveConfirmationStore;
 import com.atamanahmet.beamlink.common.domain.enums.ResumePolicyMode;
 import com.atamanahmet.beamlink.peer.service.DeviceResumePolicyStore;
 import com.atamanahmet.beamlink.peer.service.TransferExpiryStore;
@@ -115,6 +116,23 @@ class ProblemDetailMvcTest {
     }
 
     @Test
+    void receiveConfirmationWithoutAValueIsRejected() throws Exception {
+        MockMvc settingsMvc = mvcFor(new SettingsController(
+                mock(SettingsService.class),
+                mock(TransferExpiryStore.class),
+                mock(ReceiveConfirmationStore.class),
+                mock(DeviceResumePolicyStore.class),
+                mock(SpeedLimitSettingsCache.class),
+                mock(DiskReserveProvider.class),
+                mock(DeviceConfig.class)));
+        settingsMvc.perform(put("/api/device/settings/receive-confirmation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SETTING"));
+    }
+
+    @Test
     void resumePolicyIsStoredOnThisDevice() throws Exception {
         DeviceResumePolicyStore store = mock(DeviceResumePolicyStore.class);
 
@@ -131,6 +149,7 @@ class ProblemDetailMvcTest {
         return mvcFor(new SettingsController(
                 mock(SettingsService.class),
                 mock(TransferExpiryStore.class),
+                mock(ReceiveConfirmationStore.class),
                 store,
                 mock(SpeedLimitSettingsCache.class),
                 mock(DiskReserveProvider.class),
@@ -142,6 +161,7 @@ class ProblemDetailMvcTest {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 mock(SettingsService.class),
                 new TransferExpiryStore(mock(SettingsService.class)),
+                mock(ReceiveConfirmationStore.class),
                 mock(DeviceResumePolicyStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(DiskReserveProvider.class),
@@ -277,7 +297,8 @@ class ProblemDetailMvcTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 mock(TransferProperties.class),
-                mock(DiskReserveProvider.class));
+                mock(DiskReserveProvider.class),
+                mock(ReceiveConfirmationStore.class));
         MockMvc inbound = mvcFor(
                 new TransferInboundController(
                         receiver,
@@ -339,7 +360,8 @@ class ProblemDetailMvcTest {
                 mock(ReceiveStallTracker.class),
                 mock(TransferHttpClient.class),
                 mock(TransferProperties.class),
-                mock(DiskReserveProvider.class));
+                mock(DiskReserveProvider.class),
+                mock(ReceiveConfirmationStore.class));
         MockMvc inbound = mvcFor(
                 new TransferInboundController(
                         receiver,
@@ -462,6 +484,7 @@ class ProblemDetailMvcTest {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 mock(SettingsService.class),
                 mock(TransferExpiryStore.class),
+                mock(ReceiveConfirmationStore.class),
                 mock(DeviceResumePolicyStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(DiskReserveProvider.class),
@@ -483,6 +506,7 @@ class ProblemDetailMvcTest {
         MockMvc settingsMvc = mvcFor(new SettingsController(
                 settings,
                 mock(TransferExpiryStore.class),
+                mock(ReceiveConfirmationStore.class),
                 mock(DeviceResumePolicyStore.class),
                 mock(SpeedLimitSettingsCache.class),
                 mock(DiskReserveProvider.class),

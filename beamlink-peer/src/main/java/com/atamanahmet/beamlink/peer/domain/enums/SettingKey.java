@@ -15,6 +15,7 @@ public enum SettingKey {
     TRANSFER_EXPIRY_RUNNING_HOURS(SettingType.LONG, "24", 12L, 720L),
     TRANSFER_EXPIRY_PAUSED_HOURS(SettingType.LONG, "24", 12L, 720L),
     TRANSFER_RESUME_POLICY(SettingType.STRING, null, null, null),
+    TRANSFER_RECEIVE_CONFIRMATION(SettingType.BOOLEAN, "false", null, null),
     FIRST_RUN_COMPLETED(SettingType.BOOLEAN, "false", null, null);
 
     public enum SettingType {
