@@ -3,6 +3,7 @@ import { Button, Stack, Tabs } from "@mantine/core";
 import {
   CONNECT_LABEL,
   type HealthApi,
+  type ReceiveConfirmationApi,
   type SettingsApi,
   type TransferExpiryApi,
 } from "@beamlink/core";
@@ -33,6 +34,7 @@ export type SettingsViewProps = {
   onColorSchemeChange: (mode: "light" | "dark" | "auto") => void;
   resumePolicy?: ResumePolicyControls;
   transferExpiryApi?: TransferExpiryApi;
+  receiveConfirmationApi?: ReceiveConfirmationApi;
   dangerZoneKind?: "device" | "nexus";
   onAfterFactoryReset?: () => void | Promise<void>;
   nexusTlsPin?: NexusTlsPinAdapter;
@@ -56,6 +58,7 @@ export function SettingsView({
   onColorSchemeChange,
   resumePolicy,
   transferExpiryApi,
+  receiveConfirmationApi,
   dangerZoneKind,
   onAfterFactoryReset,
   nexusTlsPin,
@@ -126,6 +129,7 @@ export function SettingsView({
             onChangeUnit={setUnit}
             resumePolicy={resumePolicy}
             transferExpiryApi={transferExpiryApi}
+            receiveConfirmationApi={receiveConfirmationApi}
             minFreeSpace={ctrl.minFreeSpace}
             onChangeMinFreeSpaceValue={(value) =>
               ctrl.setMinFreeSpace((prev) => ({

@@ -5,6 +5,7 @@ export {
   mapErrorReason,
   problemFromUnknown,
 } from "./problem.ts";
+export { watchEventStream } from "./eventStream.ts";
 export { parseRetryAfter } from "./parseRetryAfter.ts";
 export { GIB_IN_BYTES, gibToBytes, bytesToGib } from "./bytes.ts";
 export { BIG_DROP_FILE_LIMIT, bigDropRule } from "./bigDropRule.ts";
@@ -58,6 +59,9 @@ export type {
   SpeedCapResponse,
   ResumePolicyMode,
   ResumePolicyResponse,
+  IncomingRequest,
+  IncomingRequestApi,
+  ReceiveConfirmationApi,
   ChangeCredentialsRequest,
   DeviceReRegisterResult,
   LanAddressesResponse,

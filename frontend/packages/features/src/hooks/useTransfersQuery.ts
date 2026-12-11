@@ -105,7 +105,10 @@ export function useTransferActions(api: TransferApi) {
   const queryClient = useQueryClient();
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ["transfers"] });
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["transfers"] }),
+      queryClient.invalidateQueries({ queryKey: ["incoming-requests"] }),
+    ]);
 
   const pause = useMutation({
     mutationFn: ({ id, type }: TransferAction) => api.pauseTransfer(id, type),

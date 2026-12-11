@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import type { ResumePolicyMode, SettingsApi } from "@beamlink/core";
+import type {
+  ReceiveConfirmationApi,
+  ResumePolicyMode,
+  SettingsApi,
+} from "@beamlink/core";
 import { FirstRunDialog } from "./FirstRunDialog.tsx";
 import { useAutostart } from "./useAutostart.ts";
 
@@ -7,6 +11,7 @@ export type FirstRunHostProps = {
   settingsApi: SettingsApi;
   /** Nexus always asks resume policy. Peer does not. */
   includeResumePolicy: boolean;
+  receiveConfirmationApi?: ReceiveConfirmationApi;
 };
 
 /**
@@ -15,6 +20,7 @@ export type FirstRunHostProps = {
 export function FirstRunHost({
   settingsApi,
   includeResumePolicy,
+  receiveConfirmationApi,
 }: FirstRunHostProps) {
   const autostart = useAutostart();
   const [completed, setCompleted] = useState<boolean | null>(null);
@@ -66,7 +72,8 @@ export function FirstRunHost({
   }, [includeResumePolicy, settingsApi]);
 
   const showAutostart = autostart.capability && autostart.supported;
-  const questionApplies = showAutostart || includeResumePolicy;
+  const questionApplies = 
+    showAutostart || includeResumePolicy || receiveConfirmationApi != null;
   const open =
     !dismissed &&
     completed === false &&
@@ -85,6 +92,7 @@ export function FirstRunHost({
       autostart={autostart}
       showAutostart={showAutostart}
       showResumePolicy={includeResumePolicy}
+      receiveConfirmationApi={receiveConfirmationApi}
       initialAutostartEnabled={autostart.enabled}
       initialResumePolicy={liveResumePolicy}
       onDone={() => {

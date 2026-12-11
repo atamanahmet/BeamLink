@@ -149,3 +149,29 @@ export interface SettingsApi {
   resetNetworkData?: (force?: boolean) => Promise<void>;
   factoryReset?: (force?: boolean) => Promise<void>;
 }
+
+export type IncomingRequest = {
+  id: string;
+  type: TransferType;
+  name: string;
+  fileCount: number;
+  totalSize: number;
+  sourceDeviceId: string;
+};
+
+/**
+ * Sends that wait for this device to accept or decline.
+ */
+export interface IncomingRequestApi {
+  getIncoming: () => Promise<IncomingRequest[]>;
+  /** Calls onChange on connect and on each change. Returns a stop function. */
+  watchIncoming: (onChange: () => void) => () => void;
+}
+
+/**
+ * Whether a receive waits for the user.
+ */
+export interface ReceiveConfirmationApi {
+  getReceiveConfirmation: () => Promise<{ required: boolean }>;
+  putReceiveConfirmation: (required: boolean) => Promise<void>;
+}

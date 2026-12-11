@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Button, Group, Modal, Stack, Text } from "@mantine/core";
 import {
   problemFromUnknown,
+  type ReceiveConfirmationApi,
   type ResumePolicyMode,
   type SettingsApi,
 } from "@beamlink/core";
 import { AutostartSection } from "./AutostartSection.tsx";
 import { ErrorWithRef } from "../problem/ErrorWithRef.tsx";
+import { ReceiveConfirmationSwitch } from "./ReceiveConfirmationSwitch.tsx";
 import { ResumePolicySection } from "./ResumePolicySection.tsx";
 import type { AutostartControls } from "./useAutostart.ts";
 
@@ -18,11 +20,12 @@ export type FirstRunDialogProps = {
   showResumePolicy: boolean;
   initialAutostartEnabled: boolean;
   initialResumePolicy: ResumePolicyMode;
+  receiveConfirmationApi?: ReceiveConfirmationApi;
   onDone: () => void;
 };
 
 /**
- * First-run questions for autostart and resume policy.
+ * First-run questions for autostart, resume policy and receive confirmation.
  */
 export function FirstRunDialog({
   open,
@@ -32,11 +35,13 @@ export function FirstRunDialog({
   showResumePolicy,
   initialAutostartEnabled,
   initialResumePolicy,
+  receiveConfirmationApi,
   onDone,
 }: FirstRunDialogProps) {
   const [bootEnabled, setBootEnabled] = useState(initialAutostartEnabled);
   const [resumePolicy, setResumePolicy] =
     useState<ResumePolicyMode>(initialResumePolicy);
+  const [askFirst, setAskFirst] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [correlationId, setCorrelationId] = useState<string | null>(null);
@@ -73,6 +78,9 @@ export function FirstRunDialog({
       }
       if (showResumePolicy) {
         await settingsApi.putResumePolicy(resumePolicy);
+      }
+      if (receiveConfirmationApi) {
+        await receiveConfirmationApi.putReceiveConfirmation(askFirst);
       }
       await settingsApi.putFirstRunCompleted(true);
       onDone();
@@ -122,6 +130,13 @@ export function FirstRunDialog({
             }}
             onChangeValue={setResumePolicy}
             showSave={false}
+          />
+        ) : null}
+        {receiveConfirmationApi ? (
+          <ReceiveConfirmationSwitch
+            required={askFirst}
+            onChange={setAskFirst}
+            disabled={saving}
           />
         ) : null}
         {error ? (

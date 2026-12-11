@@ -99,6 +99,7 @@ export function TransferRow({ transfer: t, actions }: TransferRowProps) {
         />
         <TransferRowToolbar
           status={t.status}
+          failureReason={t.failureReason}
           loading={loading}
           canPause={canPause}
           showResume={showResume}

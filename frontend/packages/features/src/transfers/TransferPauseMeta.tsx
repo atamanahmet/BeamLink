@@ -1,9 +1,11 @@
 import { Text } from "@mantine/core";
 import type { PauseOwner } from "@beamlink/core";
+import { isAwaitingAnswer } from "./awaitingConfirmation.ts";
 import { resolveTransferPeerId } from "./resolveTransferPeerId.ts";
 
 export type TransferPauseMetaProps = {
   status: string;
+  failureReason: string | null;
   pausedBy: PauseOwner | null;
   canResume: boolean;
   peerOnline: boolean;
@@ -17,6 +19,7 @@ export type TransferPauseMetaProps = {
  */
 export function TransferPauseMeta({
   status,
+  failureReason,
   pausedBy,
   canResume,
   peerOnline,
@@ -25,6 +28,14 @@ export function TransferPauseMeta({
   targetDeviceId = null,
 }: TransferPauseMetaProps) {
   if (status !== "PAUSED") return null;
+
+  if (isAwaitingAnswer(status, failureReason)) {
+    return (
+      <Text size="xs" c="var(--bl-warning-text)">
+        Waiting for the receiver to accept
+      </Text>
+    );
+  }
 
   const peerId = resolveTransferPeerId(
     localDeviceId,

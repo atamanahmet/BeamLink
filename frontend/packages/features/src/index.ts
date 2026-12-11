@@ -140,6 +140,10 @@ export {
   dispatchNotice,
   shouldOpenTransfers,
 } from "./send/dispatchNotice.ts";
+export {
+  IncomingRequestHost,
+  type IncomingRequestHostProps,
+} from "./incoming/IncomingRequestHost.tsx";
 export { PeerSelect, type PeerSelectProps, type PeerOption } from "./send/PeerSelect.tsx";
 export { formatDeviceAddress } from "./send/formatDeviceAddress.ts";
 export { mapSharedFilesToPaths } from "./send/mapSharedFilesToPaths.ts";

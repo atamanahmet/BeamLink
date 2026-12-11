@@ -1,4 +1,5 @@
 import { Badge } from "@mantine/core";
+import { transferStatusLabel } from "./awaitingConfirmation.ts";
 
 /**
  * Maps a transfer status string to a Mantine Badge color.
@@ -19,15 +20,19 @@ function statusColor(status: string): string {
 
 type TransferStatusBadgeProps = {
   status: string;
+  failureReason?: string | null;
 };
 
 /**
  * Status badge using theme role colors when available.
  */
-export function TransferStatusBadge({ status }: TransferStatusBadgeProps) {
+export function TransferStatusBadge({
+  status,
+  failureReason,
+}: TransferStatusBadgeProps) {
   return (
     <Badge color={statusColor(status)} variant="light" size="sm">
-      {status}
+      {transferStatusLabel(status, failureReason)}
     </Badge>
   );
 }

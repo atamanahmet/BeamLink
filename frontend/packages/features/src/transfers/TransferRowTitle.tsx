@@ -93,6 +93,7 @@ export function TransferRowTitle({
       <Group gap="xs" wrap="wrap">
         <TransferPauseMeta
           status={t.status}
+          failureReason={t.failureReason}
           pausedBy={t.pausedBy}
           canResume={t.canResume}
           peerOnline={peerOnline}
