@@ -1,5 +1,8 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.common.util.FileChecksum;
+import java.io.ByteArrayInputStream;
+import com.atamanahmet.beamlink.nexus.dto.ReceiveDirectoryRequest;
 import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
@@ -238,6 +241,46 @@ class ReceiveCancelCleanupTest {
         return directory
                 ? directoryTransferService.getStatus(groupId)
                 : batchTransferService.getStatus(groupId);
+    }
+
+    @Test
+    void folderFilesWithTheSameNameArriveIntact() throws IOException {
+        UUID source = UUID.randomUUID();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        ReceiveDirectoryRequest request = new ReceiveDirectoryRequest();
+        request.setDirectoryTransferId(UUID.randomUUID());
+        request.setDispatchId(UUID.randomUUID());
+        request.setSourceDeviceId(source);
+        request.setSourceIp("10.0.0.5");
+        request.setSourcePort(9443);
+        request.setDirectoryName("twins-" + first);
+        request.setTotalFiles(2);
+        request.setTotalSize(10);
+        request.setFiles(List.of(entry(first, "a/readme.txt"), entry(second, "b/readme.txt")));
+
+        chunkReceiverService.prepareReceiveDirectory(request, source);
+        sendWholeFile(first, "aaaaa", source);
+        sendWholeFile(second, "bbbbb", source);
+
+        Path root = storageService.getUploadsDir().resolve("twins-" + first);
+        assertThat(root.resolve("a/readme.txt")).hasContent("aaaaa");
+        assertThat(root.resolve("b/readme.txt")).hasContent("bbbbb");
+    }
+
+    private static ReceiveDirectoryRequest.FileEntry entry(UUID id, String relativePath) {
+        ReceiveDirectoryRequest.FileEntry entry = new ReceiveDirectoryRequest.FileEntry();
+        entry.setTransferId(id);
+        entry.setFileName("readme.txt");
+        entry.setRelativePath(relativePath);
+        entry.setFileSize(5L);
+        return entry;
+    }
+
+    private void sendWholeFile(UUID id, String text, UUID source) {
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        chunkReceiverService.receiveChunk(
+                id, 0L, bytes.length, new ByteArrayInputStream(bytes), FileChecksum.sha256Hex(bytes), source);
     }
 
     /**

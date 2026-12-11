@@ -202,7 +202,7 @@ class TransferInboundPartyChainTest {
     @Test
     void chunkRejectsOutsiderKeepsPartialSize() throws Exception {
         UUID transferId = prepareReceiveAsA(4);
-        Path partial = storageService.resolvePartialPath("chunk.bin");
+        Path partial = storageService.resolvePartialPath(transferId, "chunk.bin");
         long sizeBefore = Files.size(partial);
         byte[] body = new byte[] {1, 2, 3, 4};
         mvc.perform(patch("/api/transfers/" + transferId + "/chunk")
@@ -251,7 +251,7 @@ class TransferInboundPartyChainTest {
     @Test
     void cancelNotifyRejectsOutsiderKeepsRowAndPartial() throws Exception {
         FileTransfer ft = savePartyRow(TransferStatus.ACTIVE);
-        Path partial = storageService.resolvePartialPath(ft.getFileName());
+        Path partial = storageService.resolvePartialPath(ft.getTransferId(), ft.getFileName());
         storageService.allocatePartialFile(partial, 8);
         ft.setFilePath(partial.toString());
         fileTransferRepository.save(ft);
