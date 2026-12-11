@@ -1,5 +1,16 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.domain.enums.TransferType;
+import com.atamanahmet.beamlink.common.dto.IncomingRequest;
+import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
+import com.atamanahmet.beamlink.peer.controller.TransferInboundController;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Map;
+import com.atamanahmet.beamlink.peer.security.PeerPrincipal;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.times;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
@@ -84,6 +95,15 @@ class ReceiveConfirmationTest {
     @Autowired
     private ReceiveConfirmationStore confirmationStore;
 
+    @Autowired
+    private IncomingRequestService incomingRequestService;
+
+    @Autowired
+    private TransferInboundController inboundController;
+
+    @MockitoSpyBean
+    private SseEmitters sseEmitters;
+
     private final UUID source = UUID.randomUUID();
 
     @BeforeEach
@@ -167,6 +187,65 @@ class ReceiveConfirmationTest {
         assertThat(root.resolve("empty.bin")).exists();
         assertThat(row(empty).getStatus()).isEqualTo(TransferStatus.COMPLETED);
         assertThat(partial(big)).hasSize(5L);
+    }
+
+    @Test
+    void listShowsOneEntryPerSendUntilItIsAnswered() {
+        UUID single = request(5L);
+        UUID batch = UUID.randomUUID();
+        inboundController.prepareReceiveBatch(batchOf(batch, 3L, 4L), new PeerPrincipal("pub", source));
+
+        assertThat(waiting())
+                .extracting(IncomingRequest::id, IncomingRequest::type,
+                        IncomingRequest::fileCount, IncomingRequest::totalSize)
+                .containsExactly(
+                        tuple(single, TransferType.SINGLE, 1, 5L),
+                        tuple(batch, TransferType.BATCH, 2, 7L));
+
+        managementService.resumeBatch(batch);
+        managementService.cancelSingle(single);
+
+        assertThat(waiting()).isEmpty();
+    }
+
+    @Test
+    void screensAreToldWhenARequestArrivesAndWhenTheSenderCancels() {
+        UUID batch = UUID.randomUUID();
+        ReceiveBatchRequest offer = batchOf(batch, 3L);
+
+        inboundController.prepareReceiveBatch(offer, new PeerPrincipal("pub", source));
+        verify(sseEmitters).broadcast(IncomingRequestService.CHANGED_EVENT, Map.of());
+
+        inboundController.cancelNotify(offer.getFiles().get(0).getTransferId(), new PeerPrincipal("pub", source));
+        verify(sseEmitters, times(2)).broadcast(IncomingRequestService.CHANGED_EVENT, Map.of());
+        assertThat(waiting()).isEmpty();
+    }
+
+    private List<IncomingRequest> waiting() {
+        return incomingRequestService.list().stream()
+                .filter(entry -> entry.sourceDeviceId().equals(source))
+                .toList();
+    }
+
+    private ReceiveBatchRequest batchOf(UUID batchId, long... sizes) {
+        List<ReceiveBatchRequest.FileEntry> files = new ArrayList<>();
+        for (long size : sizes) {
+            ReceiveBatchRequest.FileEntry file = new ReceiveBatchRequest.FileEntry();
+            file.setTransferId(UUID.randomUUID());
+            file.setFileName("part-" + files.size() + ".bin");
+            file.setFileSize(size);
+            files.add(file);
+        }
+        ReceiveBatchRequest offer = new ReceiveBatchRequest();
+        offer.setBatchTransferId(batchId);
+        offer.setDispatchId(UUID.randomUUID());
+        offer.setSourceDeviceId(source);
+        offer.setSourceIp("10.0.0.5");
+        offer.setSourcePort(9443);
+        offer.setTotalFiles(files.size());
+        offer.setTotalSize(Arrays.stream(sizes).sum());
+        offer.setFiles(files);
+        return offer;
     }
 
     private UUID request(long size) {

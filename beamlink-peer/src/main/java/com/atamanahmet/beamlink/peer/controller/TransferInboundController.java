@@ -11,6 +11,7 @@ import com.atamanahmet.beamlink.common.service.FileSizeRule;
 import com.atamanahmet.beamlink.peer.service.TransferExpiryService;
 import com.atamanahmet.beamlink.peer.service.TransferManagementService;
 import com.atamanahmet.beamlink.peer.service.TransferSenderService;
+import com.atamanahmet.beamlink.peer.service.IncomingRequestService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +38,7 @@ public class TransferInboundController {
     private final TransferSenderService senderService;
     private final TransferManagementService managementService;
     private final TransferExpiryService expiryService;
+    private final IncomingRequestService incomingRequestService;
 
     /**
      * Source registers the transfer before sending any chunks, target prepares partial file on disk
@@ -60,6 +62,7 @@ public class TransferInboundController {
         transfer.setStatus(TransferStatus.ACTIVE);
 
         receiverService.prepareReceive(transfer, callerDeviceId(principal));
+        incomingRequestService.announceChange();
 
         return ResponseEntity
                 .status(HttpStatus.OK)
@@ -75,6 +78,7 @@ public class TransferInboundController {
             @AuthenticationPrincipal PeerPrincipal principal) {
 
         receiverService.prepareReceiveDirectory(request, callerDeviceId(principal));
+        incomingRequestService.announceChange();
 
         return ResponseEntity
                 .status(HttpStatus.OK)
@@ -90,6 +94,7 @@ public class TransferInboundController {
             @AuthenticationPrincipal PeerPrincipal principal) {
 
         receiverService.prepareReceiveBatch(request, callerDeviceId(principal));
+        incomingRequestService.announceChange();
 
         return ResponseEntity
                 .status(HttpStatus.OK)
@@ -169,6 +174,7 @@ public class TransferInboundController {
         UUID caller = callerDeviceId(principal);
         receiverService.cancelReceive(transferId, caller);
         senderService.applyCancelNotify(transferId, caller);
+        incomingRequestService.announceChange();
         return ResponseEntity.ok().build();
     }
 
@@ -180,6 +186,7 @@ public class TransferInboundController {
             @PathVariable UUID transferId,
             @AuthenticationPrincipal PeerPrincipal principal) {
         expiryService.applyExpireNotify(transferId, callerDeviceId(principal));
+        incomingRequestService.announceChange();
         return ResponseEntity.ok().build();
     }
 

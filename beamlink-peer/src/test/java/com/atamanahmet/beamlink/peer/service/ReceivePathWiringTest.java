@@ -40,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import com.atamanahmet.beamlink.common.service.ReceiveFileChannels;
 import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
+import com.atamanahmet.beamlink.peer.service.IncomingRequestService;
 
 class ReceivePathWiringTest {
 
@@ -96,7 +97,8 @@ class ReceivePathWiringTest {
                 receiver,
                 mock(TransferSenderService.class),
                 mock(TransferManagementService.class),
-                mock(TransferExpiryService.class));
+                mock(TransferExpiryService.class),
+                mock(IncomingRequestService.class));
 
         mvc = PeerPrincipalMvcSupport.withPrincipal(
                         MockMvcBuilders.standaloneSetup(controller)

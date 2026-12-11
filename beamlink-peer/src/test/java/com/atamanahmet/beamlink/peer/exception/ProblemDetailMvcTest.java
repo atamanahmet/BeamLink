@@ -37,6 +37,7 @@ import com.atamanahmet.beamlink.peer.service.TransferManagementService;
 import com.atamanahmet.beamlink.peer.service.TransferQueryService;
 import com.atamanahmet.beamlink.peer.service.TransferSender;
 import com.atamanahmet.beamlink.peer.service.TransferSenderService;
+import com.atamanahmet.beamlink.peer.service.IncomingRequestService;
 import com.atamanahmet.beamlink.common.web.CorrelationIdFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
@@ -232,7 +233,8 @@ class ProblemDetailMvcTest {
                 mock(ChunkReceiverService.class),
                 mock(TransferSenderService.class),
                 mock(TransferManagementService.class),
-                mock(TransferExpiryService.class)));
+                mock(TransferExpiryService.class),
+                mock(IncomingRequestService.class)));
         String id = UUID.randomUUID().toString();
         inbound.perform(post("/api/transfers/receive")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -263,7 +265,8 @@ class ProblemDetailMvcTest {
                 mock(ChunkReceiverService.class),
                 mock(TransferSenderService.class),
                 mgmt,
-                mock(TransferExpiryService.class)));
+                mock(TransferExpiryService.class),
+                mock(IncomingRequestService.class)));
         String id = UUID.randomUUID().toString();
         inbound.perform(post("/api/transfers/" + id + "/pause-notify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -304,7 +307,8 @@ class ProblemDetailMvcTest {
                         receiver,
                         mock(TransferSenderService.class),
                         mock(TransferManagementService.class),
-                mock(TransferExpiryService.class)),
+                mock(TransferExpiryService.class),
+                mock(IncomingRequestService.class)),
                 new PeerPrincipal("pub", stranger));
         String transferId = UUID.randomUUID().toString();
         inbound.perform(post("/api/transfers/receive")
@@ -367,7 +371,8 @@ class ProblemDetailMvcTest {
                         receiver,
                         mock(TransferSenderService.class),
                         mock(TransferManagementService.class),
-                mock(TransferExpiryService.class)),
+                mock(TransferExpiryService.class),
+                mock(IncomingRequestService.class)),
                 new PeerPrincipal("pub", stranger));
         inbound.perform(get("/api/transfers/" + transferId + "/offset"))
                 .andExpect(status().isForbidden())
