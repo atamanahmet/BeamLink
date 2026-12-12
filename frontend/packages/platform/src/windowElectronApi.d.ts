@@ -50,6 +50,7 @@ declare global {
         foreground: string;
       }) => Promise<void>;
       showWindow?: () => Promise<{ ok: boolean; code?: string }>;
+      alertWindow?: () => Promise<{ ok: boolean; code?: string }>;
       saveAuthToken?: (
         token: string,
       ) => Promise<{ ok: true } | { ok: false; code: string }>;
