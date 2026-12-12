@@ -9,6 +9,7 @@ import type {
 } from "@beamlink/core";
 import { IncomingRequestDialog } from "./IncomingRequestDialog.tsx";
 import { needsPopup } from "./needsPopup.ts";
+import { useIncomingAlert } from "./useIncomingAlert.ts";
 import { usePeersQuery } from "../hooks/usePeersQuery.ts";
 import { showTransferActionError } from "../transfers/showTransferActionError.ts";
 
@@ -27,13 +28,24 @@ export function IncomingRequestHost({
   peersApi,
 }: IncomingRequestHostProps) {
   const queryClient = useQueryClient();
-  const { data: requests = [] } = useQuery({
+  const { data: requests = [], isSuccess } = useQuery({
     queryKey: ["incoming-requests"],
     queryFn: () => incomingApi.getIncoming(),
   });
-  const { data: peers = [] } = usePeersQuery(peersApi, {
+  const { data: peers = [], isSuccess: peersLoaded } = usePeersQuery(peersApi, {
     enabled: requests.length > 0,
   });
+  const senderName = useCallback(
+    (deviceId: string) =>
+      peers.find((peer) => peer.id === deviceId)?.deviceName ??
+      "an unknown device",
+    [peers],
+  );
+  useIncomingAlert(
+    requests,
+    senderName,
+    isSuccess && (requests.length === 0 || peersLoaded),
+  );
   const [postponed, setPostponed] = useState<ReadonlySet<string>>(new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -94,10 +106,7 @@ export function IncomingRequestHost({
       <IncomingRequestDialog
         opened={needsPopup(requests, postponed)}
         requests={requests}
-        senderName={(deviceId) =>
-          peers.find((peer) => peer.id === deviceId)?.deviceName ??
-          "an unknown device"
-        }
+        senderName={senderName}
         busyId={busyId}
         onAccept={(request) =>
           void answer(request, transferApi.resumeTransfer, "Accept failed")
