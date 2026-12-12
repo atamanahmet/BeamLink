@@ -11,6 +11,7 @@ export {
   type ExactAppSenderInput,
 } from "./appSender.ts";
 export { isAbsolutePathArg } from "./pathArg.ts";
+export { raiseWindow, type RaisableWindow } from "./raiseWindow.ts";
 export type {
   FsEntryResult,
   FsErr,
