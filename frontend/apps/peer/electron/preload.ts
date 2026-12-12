@@ -65,6 +65,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   showWindow: () => ipcRenderer.invoke("window:show"),
 
+  alertWindow: () => ipcRenderer.invoke("window:alert"),
+
   getAutostart: () => ipcRenderer.invoke("autostart:get"),
 
   setAutostart: (enabled: boolean) =>
