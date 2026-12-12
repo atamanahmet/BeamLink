@@ -65,6 +65,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   showWindow: () => ipcRenderer.invoke("window:show"),
 
+  alertWindow: () => ipcRenderer.invoke("window:alert"),
+
   saveAuthToken: (token: string) => ipcRenderer.invoke("auth:save-token", token),
 
   loadAuthToken: () => ipcRenderer.invoke("auth:load-token"),

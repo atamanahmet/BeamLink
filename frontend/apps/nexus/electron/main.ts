@@ -14,6 +14,7 @@ import {
   isExactAppSenderUrl,
   isHexColor,
   readSavedWindowTheme,
+  raiseWindow,
   registerFileHandlers,
   rejectNonAppSender,
   saveWindowTheme,
@@ -547,6 +548,18 @@ ipcMain.handle("window:show", async (event) => {
   }
   win.show();
   win.focus();
+  if (process.platform === "darwin") app.dock?.show();
+  return { ok: true };
+});
+
+ipcMain.handle("window:alert", async (event) => {
+  const bad = rejectNonAppSender(event, APP_SENDER);
+  if (bad) return bad;
+  const win = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
+  if (!win) {
+    return { ok: false, code: "INVALID_SENDER" };
+  }
+  raiseWindow(win);
   if (process.platform === "darwin") app.dock?.show();
   return { ok: true };
 });
