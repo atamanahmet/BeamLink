@@ -2,6 +2,10 @@ package com.beamlink.peer
 
 import android.content.Context
 import com.beamlink.peer.event.ProgressBus
+import com.beamlink.peer.receive.AwaitingReceiveRule
+import com.beamlink.peer.receive.IncomingOffer
+import com.beamlink.peer.receive.ReceiveAnswer
+import com.beamlink.peer.receive.ReceiveRequestNotifier
 import com.beamlink.peer.receive.ChunkReceiver
 import com.beamlink.peer.receive.DiskReserve
 import com.beamlink.peer.receive.DiskReserveProvider
@@ -20,6 +24,7 @@ import com.beamlink.peer.security.DeviceKey
 import com.beamlink.peer.security.PhoneTlsCert
 import com.beamlink.peer.security.TokenStore
 import com.beamlink.peer.send.TransferForegroundService
+import java.util.concurrent.Executors
 
 /**
  * App-wide receive and register pieces. Init once from the plugin.
@@ -45,6 +50,8 @@ object AppGraph {
         private set
     lateinit var receiveCancel: ReceiveCancel
         private set
+    lateinit var receiveAnswer: ReceiveAnswer
+        private set
     lateinit var registration: RegistrationCoordinator
         private set
     lateinit var deviceReset: DeviceReset
@@ -53,6 +60,11 @@ object AppGraph {
     @Volatile
     var ready: Boolean = false
         private set
+
+    @Volatile
+    var onIncomingChanged: (() -> Unit)? = null
+
+    private val offerExecutor = Executors.newSingleThreadExecutor()
 
     @Volatile
     var onAuthLost: (() -> Unit)? = null
@@ -83,6 +95,7 @@ object AppGraph {
             diskReserveProvider,
             tokenStore,
             stallTracker,
+            onOffersChanged = { offersChanged(app) },
         ) { session ->
             emitSession(session)
         }
@@ -91,6 +104,7 @@ object AppGraph {
         }
         receiveServer = ReceiveServer(chunkReceiver, tokenStore, phoneTlsCert)
         receiveCancel = ReceiveCancel(sessions, chunkReceiver, tokenStore)
+        receiveAnswer = ReceiveAnswer(sessions, chunkReceiver, tokenStore)
         registration = RegistrationCoordinator(
             prefs,
             tokenStore,
@@ -109,15 +123,36 @@ object AppGraph {
             chunkReceiver,
         )
         ready = true
+        offersChanged(app)
         registration.applyPollOwner(
             EnrollmentPollOwnerRule.onPersistedState(prefs.registrationState),
         )
     }
 
     /**
+     * Sends that wait for the user's answer.
+     */
+    fun incomingOffers(): List<IncomingOffer> {
+        return AwaitingReceiveRule.offers(sessions.all())
+    }
+
+    /**
+     * Tells the web view and updates the request notifications.
+     */
+    private fun offersChanged(app: Context) {
+        onIncomingChanged?.invoke()
+        offerExecutor.execute {
+            ReceiveRequestNotifier.sync(app, incomingOffers())
+        }
+    }
+
+    /**
      * Maps a receive session to the shared progress event.
      */
     fun emitSession(session: ReceiveSession) {
+        if (AwaitingReceiveRule.isAwaiting(session)) {
+            return
+        }
         val state = when (session.status) {
             ReceiveSession.ACTIVE -> "receiving"
             ReceiveSession.PAUSED -> "paused"

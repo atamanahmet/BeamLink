@@ -15,6 +15,7 @@ import com.beamlink.peer.security.ProbeFailure
 import com.beamlink.peer.receive.DiskReserve
 import com.beamlink.peer.receive.ProtocolException
 import com.beamlink.peer.receive.ReceiveForegroundService
+import com.beamlink.peer.receive.AwaitingReceiveRule
 import com.beamlink.peer.receive.ReceiveSession
 import com.beamlink.peer.send.TargetDeviceId
 import com.beamlink.peer.send.TransferForegroundService
@@ -26,6 +27,7 @@ import com.getcapacitor.PluginHandle
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
+import java.util.UUID
 import java.util.concurrent.Executors
 
 /**
@@ -63,6 +65,7 @@ class BeamlinkPlugin : Plugin() {
             notifyListeners("registrationState", payload, true)
         }
         AppGraph.onAuthLost = { AppGraph.registration.recoverAfterAuthLoss() }
+        AppGraph.onIncomingChanged = { notifyListeners("incomingChanged", JSObject()) }
         val sendCb: (Long, Long, String, String?) -> Unit =
             { bytes, total, state, error ->
                 emitProgress(bytes, total, state, error, "send")
@@ -566,6 +569,68 @@ class BeamlinkPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getIncoming(call: PluginCall) {
+        val requests = JSArray()
+        for (offer in AppGraph.incomingOffers()) {
+            requests.put(
+                JSObject()
+                    .put("id", offer.id.toString())
+                    .put("type", offer.type)
+                    .put("name", offer.name)
+                    .put("fileCount", offer.transferIds.size)
+                    .put("totalSize", offer.totalSize)
+                    .put("sourceDeviceId", offer.sourceDeviceId),
+            )
+        }
+        call.resolve(JSObject().put("requests", requests))
+    }
+
+    @PluginMethod
+    fun acceptIncoming(call: PluginCall) {
+        answerIncoming(call) { AppGraph.receiveAnswer.accept(it) }
+    }
+
+    @PluginMethod
+    fun declineIncoming(call: PluginCall) {
+        answerIncoming(call) { AppGraph.receiveAnswer.decline(it) }
+    }
+
+    @PluginMethod
+    fun getReceiveConfirmation(call: PluginCall) {
+        call.resolve(JSObject().put("required", AppGraph.prefs.receiveConfirmationRequired))
+    }
+
+    @PluginMethod
+    fun putReceiveConfirmation(call: PluginCall) {
+        val required = call.getBoolean("required")
+        if (required == null) {
+            call.reject("required is missing")
+            return
+        }
+        AppGraph.prefs.receiveConfirmationRequired = required
+        call.resolve()
+    }
+
+    /**
+     * Runs an answer off the main thread and reports the reason when it fails.
+     */
+    private fun answerIncoming(call: PluginCall, answer: (UUID) -> Unit) {
+        val id = TargetDeviceId.parseUuidOrNull(call.getString("id"))
+        if (id == null) {
+            call.reject("id required")
+            return
+        }
+        cancelExecutor.execute {
+            try {
+                answer(id)
+                call.resolve()
+            } catch (e: Exception) {
+                call.reject(e.message ?: "Answer failed")
+            }
+        }
+    }
+
+    @PluginMethod
     fun cancelReceive(call: PluginCall) {
         cancelExecutor.execute {
             AppGraph.receiveCancel.cancelFromPhone()
@@ -581,7 +646,7 @@ class BeamlinkPlugin : Plugin() {
         cancelExecutor.execute {
             try {
                 val session = AppGraph.sessions.all().firstOrNull {
-                    it.status == ReceiveSession.PAUSED
+                    it.status == ReceiveSession.PAUSED && !AwaitingReceiveRule.isAwaiting(it)
                 }
                 if (session != null) {
                     AppGraph.chunkReceiver.resumeLocal(session.transferId)

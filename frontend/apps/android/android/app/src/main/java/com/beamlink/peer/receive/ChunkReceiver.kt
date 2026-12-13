@@ -29,6 +29,7 @@ class ChunkReceiver(
     private val stallTracker: ReceiveStallTracker,
     private val peerClient: PeerTransferClient = PeerTransferClient(),
     private val nexusClient: NexusClient = NexusClient(),
+    private val onOffersChanged: () -> Unit = {},
     private val onProgress: (ReceiveSession) -> Unit,
 ) {
 
@@ -50,6 +51,7 @@ class ChunkReceiver(
         callerDeviceId: UUID,
     ) {
         TransferPartyGuard.requireSource(callerDeviceId, sourceDeviceId)
+        requireUnused(listOf(transferId))
         prepareBody(
             transferId,
             fileName,
@@ -60,6 +62,7 @@ class ChunkReceiver(
             batchTransferId,
             skipDiskCheck = false,
         )
+        announceIfHeld()
     }
 
     /**
@@ -72,6 +75,7 @@ class ChunkReceiver(
         if (!hasRoom(required)) {
             throw ProtocolException(DiskReserve.CODE, DiskReserve.DETAIL, 507)
         }
+        requireUnused(files.map { it.transferId })
         rejectIfBusy(files.map { it.transferId }.toSet())
         for (file in files) {
             prepareBody(
@@ -84,6 +88,13 @@ class ChunkReceiver(
                 batchTransferId = file.batchTransferId,
                 skipDiskCheck = true,
             )
+        }
+        announceIfHeld()
+    }
+
+    private fun announceIfHeld() {
+        if (prefs.receiveConfirmationRequired) {
+            onOffersChanged()
         }
     }
 
@@ -108,7 +119,7 @@ class ChunkReceiver(
             store.all().any { it.fileName == candidate } ||
                 publisher.exists(candidate)
         }
-        val uri = publisher.createPending(safe)
+        val waiting = prefs.receiveConfirmationRequired
         val session = ReceiveSession(
             transferId = transferId,
             fileName = safe,
@@ -118,19 +129,86 @@ class ChunkReceiver(
             sourcePort = sourcePort,
             batchTransferId = batchTransferId,
             tempFile = File(context.filesDir, "$transferId.part"),
-            mediaUri = uri,
+            mediaUri = if (waiting) null else publisher.createPending(safe),
         )
+        if (waiting) {
+            hold(session)
+            return
+        }
         store.put(session)
         persist(session)
-        stallTracker.touch(transferId)
+        trackStall(session)
+        completeIfEmpty(session)
+        onProgress(session)
+    }
+
+    /**
+     * Keeps the send without a Downloads row until the user answers.
+     */
+    private fun hold(session: ReceiveSession) {
+        session.status = ReceiveSession.PAUSED
+        session.pausedBy = "TARGET"
+        session.failureReason = AwaitingReceiveRule.REASON
+        store.put(session)
+        persist(session)
+    }
+
+    /**
+     * Creates the Downloads rows for waiting files. Throws when there is no room.
+     */
+    @Synchronized
+    fun accept(transferIds: List<UUID>): List<ReceiveSession> {
+        val waiting = transferIds.mapNotNull(store::get).filter(AwaitingReceiveRule::isAwaiting)
+        if (waiting.isEmpty()) {
+            return waiting
+        }
+        if (!hasRoom(waiting.sumOf { it.fileSize })) {
+            throw ProtocolException(DiskReserve.CODE, DiskReserve.DETAIL, 507)
+        }
+        for (session in waiting) {
+            session.mediaUri = publisher.createPending(session.fileName)
+            session.status = ReceiveSession.ACTIVE
+            session.pausedBy = null
+            session.failureReason = null
+            persist(session)
+            trackStall(session)
+            completeIfEmpty(session)
+            onProgress(session)
+        }
+        onOffersChanged()
+        return waiting
+    }
+
+    /**
+     * A batch file starts its stall clock with its first chunk, so queued files are not paused.
+     */
+    private fun trackStall(session: ReceiveSession) {
+        if (session.batchTransferId == null || session.confirmedOffset > 0L) {
+            stallTracker.touch(session.transferId)
+        }
+    }
+
+    /**
+     * An empty file needs no chunk, so it is complete once its row exists.
+     */
+    private fun completeIfEmpty(session: ReceiveSession) {
+        val uri = session.mediaUri ?: return
         if (SendCompleteRule.shouldMarkComplete(session.status, session.confirmedOffset, session.fileSize)) {
             publisher.complete(uri)
             session.status = ReceiveSession.COMPLETED
-            store.remove(transferId)
-            prefs.clearReceive(transferId.toString())
-            stallTracker.remove(transferId)
+            store.remove(session.transferId)
+            prefs.clearReceive(session.transferId.toString())
+            stallTracker.remove(session.transferId)
         }
-        onProgress(session)
+    }
+
+    /**
+     * A sender must not replace a live receive by reusing its id.
+     */
+    private fun requireUnused(transferIds: List<UUID>) {
+        if (transferIds.any { store.get(it) != null }) {
+            throw ProtocolException("TRANSFER_ALREADY_EXISTS", "Transfer already exists", 409)
+        }
     }
 
     /**
@@ -258,8 +336,11 @@ class ChunkReceiver(
 
     private fun cancelBody(session: ReceiveSession) {
         if (session.status == ReceiveSession.ACTIVE || session.status == ReceiveSession.PAUSED) {
+            val waiting = AwaitingReceiveRule.isAwaiting(session)
             abort(session, ReceiveSession.CANCELLED, null)
-            onProgress(session)
+            if (!waiting) {
+                onProgress(session)
+            }
         }
     }
 
@@ -277,8 +358,11 @@ class ChunkReceiver(
             || session.status == ReceiveSession.PAUSED
             || session.status == ReceiveSession.PENDING
         ) {
+            val waiting = AwaitingReceiveRule.isAwaiting(session)
             abort(session, ReceiveSession.FAILED, reason)
-            onProgress(session)
+            if (!waiting) {
+                onProgress(session)
+            }
         }
     }
 
@@ -305,6 +389,9 @@ class ChunkReceiver(
     }
 
     private fun pauseBody(session: ReceiveSession, pausedBy: String, reason: String?): Boolean {
+        if (AwaitingReceiveRule.isAwaiting(session)) {
+            return true
+        }
         session.status = ReceiveSession.PAUSED
         session.pausedBy = pausedBy
         if (!reason.isNullOrBlank()) {
@@ -330,6 +417,9 @@ class ChunkReceiver(
     fun resume(transferId: UUID, callerDeviceId: UUID): Boolean {
         val session = store.get(transferId) ?: return false
         TransferPartyGuard.requireParty(callerDeviceId, session.sourceDeviceId, null)
+        if (AwaitingReceiveRule.isAwaiting(session)) {
+            throw ProtocolException("RESUME_FORBIDDEN", "Waiting for the user to accept", 409)
+        }
         resumeBody(session)
         return true
     }
@@ -339,6 +429,9 @@ class ChunkReceiver(
      */
     fun resumeLocal(transferId: UUID) {
         val session = store.get(transferId) ?: return
+        if (AwaitingReceiveRule.isAwaiting(session)) {
+            return
+        }
         resumeBody(session)
     }
 
@@ -399,6 +492,7 @@ class ChunkReceiver(
     }
 
     private fun abort(session: ReceiveSession, status: String, reason: String?) {
+        val waiting = AwaitingReceiveRule.isAwaiting(session)
         session.status = status
         session.failureReason = reason
         session.mediaUri?.let { publisher.delete(it) }
@@ -406,6 +500,9 @@ class ChunkReceiver(
         prefs.clearReceive(session.transferId.toString())
         stallTracker.remove(session.transferId)
         TransferDiskNotifier.cancel(context, session.transferId)
+        if (waiting) {
+            onOffersChanged()
+        }
     }
 
     /**
@@ -441,7 +538,7 @@ class ChunkReceiver(
             return
         }
         try {
-            val listed = lookupPeer(ip, port, tokens.publicToken)
+            val listed = SenderLookup.find(nexusClient, ip, port, tokens.publicToken)
             peerClient.notifyPause(
                 ip,
                 port,
@@ -457,25 +554,6 @@ class ChunkReceiver(
         }
     }
 
-    /**
-     * TLS pin for the sender comes from the nexus peer list, never from the peer.
-     */
-    private fun lookupPeer(ip: String, port: Int, publicToken: String): NexusClient.PeerSummary? {
-        if (!AppGraph.ready) {
-            return null
-        }
-        val url = AppGraph.prefs.nexusUrl
-        if (url.isBlank()) {
-            return null
-        }
-        return try {
-            nexusClient.fetchPeerSummaries(url, publicToken).find { peer ->
-                peer.ipAddress == ip && (peer.port == port || peer.tlsPort == port)
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
 
     /**
      * Writes session fields so a restart can find the pending URI.
@@ -511,8 +589,7 @@ class ChunkReceiver(
             } catch (_: Exception) {
                 continue
             }
-            val uriText = json.optString("mediaUri", "")
-            val uri = if (uriText.isBlank()) null else Uri.parse(uriText)
+            val uri = JsonStrings.optional(json, "mediaUri")?.let(Uri::parse)
             if (uri != null && !publisher.existsPending(uri)) {
                 prefs.clearReceive(idText)
                 continue
@@ -521,26 +598,24 @@ class ChunkReceiver(
                 transferId = id,
                 fileName = json.optString("fileName"),
                 fileSize = json.optLong("fileSize"),
-                sourceDeviceId = json.optString("sourceDeviceId").ifBlank { null },
-                sourceIp = json.optString("sourceIp").ifBlank { null },
+                sourceDeviceId = JsonStrings.optional(json, "sourceDeviceId"),
+                sourceIp = JsonStrings.optional(json, "sourceIp"),
                 sourcePort = if (json.has("sourcePort") && !json.isNull("sourcePort")) {
                     json.getInt("sourcePort")
                 } else {
                     null
                 },
-                batchTransferId = json.optString("batchTransferId").ifBlank { null }?.let {
-                    UUID.fromString(it)
-                },
+                batchTransferId = JsonStrings.optional(json, "batchTransferId")?.let(UUID::fromString),
                 tempFile = File(context.filesDir, "$id.part"),
                 mediaUri = uri,
                 confirmedOffset = json.optLong("confirmedOffset"),
                 status = json.optString("status", ReceiveSession.ACTIVE),
-                pausedBy = json.optString("pausedBy").ifBlank { null },
-                failureReason = json.optString("failureReason").ifBlank { null },
+                pausedBy = JsonStrings.optional(json, "pausedBy"),
+                failureReason = JsonStrings.optional(json, "failureReason"),
             )
             store.put(session)
             if (session.status == ReceiveSession.ACTIVE) {
-                stallTracker.touch(id)
+                trackStall(session)
             }
         }
     }

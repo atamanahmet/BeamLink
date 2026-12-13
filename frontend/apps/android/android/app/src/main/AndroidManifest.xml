@@ -47,6 +47,10 @@
 
         </activity>
 
+        <receiver
+            android:name=".receive.ReceiveAnswerReceiver"
+            android:exported="false" />
+
         <service
             android:name=".send.TransferForegroundService"
             android:exported="false"

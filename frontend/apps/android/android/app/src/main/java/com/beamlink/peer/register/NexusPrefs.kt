@@ -92,6 +92,12 @@ class NexusPrefs(context: Context) {
             prefs.edit().putBoolean(KEY_RECEIVE, value).apply()
         }
 
+    var receiveConfirmationRequired: Boolean
+        get() = prefs.getBoolean(KEY_RECEIVE_CONFIRMATION, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_RECEIVE_CONFIRMATION, value).apply()
+        }
+
     var minFreeSpaceBytes: Long
         get() {
             val stored = prefs.getLong(KEY_MIN_FREE, DiskReserve.DEFAULT_BYTES)
@@ -118,6 +124,7 @@ class NexusPrefs(context: Context) {
         private const val KEY_DEVICE_ID = "peer_id"
         private const val KEY_RECEIVE = "receive_enabled"
         private const val KEY_MIN_FREE = "min_free_space_bytes"
+        private const val KEY_RECEIVE_CONFIRMATION = "receive_confirmation_required"
         private const val KEY_RECV_PREFIX = "recv_"
     }
 }

@@ -292,6 +292,12 @@ class ReceiveServer(
                         val files = ArrayList<ChunkReceiver.BatchFile>()
                         val batchId = parseUuid(json.getString("batchTransferId"))
                         val sourceDeviceId = JsonStrings.optional(json, "sourceDeviceId")
+                        val sourceIp = JsonStrings.optional(json, "sourceIp")
+                        val sourcePort = if (json.has("sourcePort") && !json.isNull("sourcePort")) {
+                            json.getInt("sourcePort")
+                        } else {
+                            null
+                        }
                         for (i in 0 until filesJson.length()) {
                             val item = filesJson.getJSONObject(i)
                             files.add(
@@ -300,8 +306,8 @@ class ReceiveServer(
                                     fileName = item.getString("fileName"),
                                     fileSize = FileSizeRule.parse(item),
                                     sourceDeviceId = sourceDeviceId,
-                                    sourceIp = null,
-                                    sourcePort = null,
+                                    sourceIp = sourceIp,
+                                    sourcePort = sourcePort,
                                     batchTransferId = batchId,
                                 ),
                             )
@@ -356,6 +362,14 @@ class ReceiveServer(
                         )
                     }
                     delete("/api/transfers/{transferId}/cancel-notify") {
+                        val caller = call.callerDeviceId()
+                        val id = parseUuid(call.parameters["transferId"])
+                        if (!receiver.cancel(id, caller)) {
+                            TransferForegroundService.applyPeerCancel(id, caller)
+                        }
+                        call.respond(HttpStatusCode.OK)
+                    }
+                    post("/api/transfers/{transferId}/expire-notify") {
                         val caller = call.callerDeviceId()
                         val id = parseUuid(call.parameters["transferId"])
                         if (!receiver.cancel(id, caller)) {
