@@ -64,7 +64,7 @@ public class ReceiveStallWatchdog {
                 continue;
             }
             try {
-                transferManagementService.pauseSingle(transferId);
+                transferManagementService.pauseStalled(transferId);
                 log.warn("Receive stalled, paused transferId={}", transferId);
             } catch (Exception e) {
                 log.warn("Receive stall pause failed for {}: {}", transferId, e.getMessage());

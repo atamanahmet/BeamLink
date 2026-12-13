@@ -170,6 +170,20 @@ public class FileTransferService {
     }
 
     @Transactional
+    public int markStalled(UUID transferId) {
+        return fileTransferRepository.markStalled(transferId, Instant.now());
+    }
+
+    @Transactional
+    public int clearStalled(UUID transferId) {
+        return fileTransferRepository.clearStalled(transferId);
+    }
+
+    public List<FileTransfer> findStalledPaused() {
+        return fileTransferRepository.findByStatusAndStalledAtIsNotNull(TransferStatus.PAUSED);
+    }
+
+    @Transactional
     public int resetIdle(UUID transferId) {
         return fileTransferRepository.resetIdle(transferId);
     }

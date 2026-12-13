@@ -88,6 +88,9 @@ public class FileTransfer {
     @Column
     private Instant lastChunkAt;
 
+    @Column
+    private Instant stalledAt;
+
     @Column(nullable = false)
     private long activeTransferMs;
 
