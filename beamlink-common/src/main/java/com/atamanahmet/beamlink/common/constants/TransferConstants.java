@@ -12,4 +12,7 @@ public final class TransferConstants {
     public static final long REQUEST_TIMEOUT_SECONDS = 30L;
     public static final long REGISTER_TIMEOUT_SECONDS = 120L;
     public static final long STALL_TIMEOUT_SECONDS = 60L;
+    public static final String STALL_REASON = "STALLED";
+    public static final long STALL_RETRY_INTERVAL_MS = 30_000L;
+    public static final long STALL_RETRY_WINDOW_SECONDS = 600L;
 }

@@ -28,6 +28,7 @@ public class TransferSummary {
     private String failureReason;
     private long activeTransferMs;
     private String pausedBy;
+    private boolean stalled;
     private boolean canResume;
     private Double speedLimitMbps;
     private Double effectiveLimitMbps;
