@@ -1,4 +1,10 @@
 import type { TransferSummary } from "@beamlink/core";
+import {
+  AWAITING_CONFIRMATION,
+  AWAITING_NOTE,
+  isAwaitingAnswer,
+  mapTransferErrorCode,
+} from "@beamlink/features";
 
 const FINISHED = new Set(["COMPLETED", "FAILED", "CANCELLED"]);
 const FINISHED_CAP = 20;
@@ -17,7 +23,7 @@ export function toTransferStatus(state: string): string {
   if (state === "sending" || state === "receiving") {
     return "ACTIVE";
   }
-  if (state === "paused") {
+  if (state === "paused" || state === "awaiting") {
     return "PAUSED";
   }
   if (state === "completed") {
@@ -51,9 +57,13 @@ export function statusBadgeColor(status: string): string {
 export function statusWord(
   status: string,
   direction: "send" | "receive",
+  failureReason: string | null = null,
 ): string {
   if (status === "ACTIVE") {
     return direction === "receive" ? "Receiving" : "Sending";
+  }
+  if (isAwaitingAnswer(status, failureReason)) {
+    return "Waiting";
   }
   if (status === "PAUSED") {
     return "Paused";
@@ -65,6 +75,19 @@ export function statusWord(
     return "Cancelled";
   }
   return "Failed";
+}
+
+/**
+ * Text under a paused card for its failure reason.
+ */
+export function pauseNote(failureReason: string): string {
+  if (failureReason === AWAITING_CONFIRMATION) {
+    return AWAITING_NOTE;
+  }
+  if (failureReason === "INSUFFICIENT_DISK") {
+    return mapTransferErrorCode("INSUFFICIENT_DISK");
+  }
+  return failureReason;
 }
 
 /**

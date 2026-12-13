@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  pauseNote,
   statusBadgeColor,
   statusWord,
   toTransferStatus,
@@ -13,6 +14,10 @@ describe("toTransferStatus", () => {
     expect(toTransferStatus("completed")).toBe("COMPLETED");
     expect(toTransferStatus("cancelled")).toBe("CANCELLED");
     expect(toTransferStatus("error")).toBe("FAILED");
+  });
+
+  test("a send that waits for the receiver is paused", () => {
+    expect(toTransferStatus("awaiting")).toBe("PAUSED");
   });
 });
 
@@ -31,5 +36,17 @@ describe("statusWord", () => {
     expect(statusWord("ACTIVE", "receive")).toBe("Receiving");
     expect(statusWord("COMPLETED", "send")).toBe("Done");
     expect(statusWord("FAILED", "receive")).toBe("Failed");
+  });
+
+  test("says Waiting while the receiver has not answered", () => {
+    expect(statusWord("PAUSED", "send", "AWAITING_CONFIRMATION")).toBe("Waiting");
+    expect(statusWord("PAUSED", "send", "paused")).toBe("Paused");
+  });
+});
+
+describe("pauseNote", () => {
+  test("explains waiting and keeps other reasons", () => {
+    expect(pauseNote("AWAITING_CONFIRMATION")).toBe("Waiting for the receiver to accept");
+    expect(pauseNote("some reason")).toBe("some reason");
   });
 });

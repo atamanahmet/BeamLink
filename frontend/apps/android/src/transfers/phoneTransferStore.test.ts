@@ -34,3 +34,13 @@ describe("applyProgress canResume", () => {
     expect(send?.canResume).toBe(false);
   });
 });
+
+describe("applyProgress awaiting", () => {
+  test("a waiting send shows the waiting reason and has no resume", () => {
+    applyProgress({ bytes: 0, total: 100, state: "awaiting", direction: "send" });
+    const send = getPhoneTransfers().find((t) => t.id === "send");
+    expect(send?.status).toBe("PAUSED");
+    expect(send?.failureReason).toBe("AWAITING_CONFIRMATION");
+    expect(send?.canResume).toBe(false);
+  });
+});

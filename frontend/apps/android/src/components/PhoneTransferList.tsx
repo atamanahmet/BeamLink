@@ -4,13 +4,14 @@ import {
   TransferProgressBar,
   TransfersEmpty,
   formatBytes,
-  mapTransferErrorCode,
+  isAwaitingAnswer,
   useTransferActions,
   useTransfersQuery,
 } from "@beamlink/features";
 import { transferApi } from "../api/transferApi";
 import {
   orderPhoneTransfers,
+  pauseNote,
   statusBadgeColor,
   statusWord,
 } from "../transfers/phoneTransferMap.ts";
@@ -52,7 +53,7 @@ export function PhoneTransferList() {
                       variant="light"
                       size="sm"
                     >
-                      {statusWord(t.status, direction)}
+                      {statusWord(t.status, direction, t.failureReason)}
                     </Badge>
                   </Group>
                   <Text size="sm" c="var(--bl-text-secondary)">
@@ -70,10 +71,15 @@ export function PhoneTransferList() {
                     </Text>
                   ) : null}
                   {t.status === "PAUSED" && t.failureReason ? (
-                    <Text size="sm" c="var(--bl-danger-text)">
-                      {t.failureReason === "INSUFFICIENT_DISK"
-                        ? mapTransferErrorCode("INSUFFICIENT_DISK")
-                        : t.failureReason}
+                    <Text
+                      size="sm"
+                      c={
+                        isAwaitingAnswer(t.status, t.failureReason)
+                          ? "var(--bl-warning-text)"
+                          : "var(--bl-danger-text)"
+                      }
+                    >
+                      {pauseNote(t.failureReason)}
                     </Text>
                   ) : null}
                   {active ? (

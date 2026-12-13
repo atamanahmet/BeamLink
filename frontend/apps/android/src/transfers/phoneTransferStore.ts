@@ -1,5 +1,6 @@
 import type { TransferSummary } from "@beamlink/core";
 import type { SendProgressEvent } from "../native/beamlinkPlugin.ts";
+import { AWAITING_CONFIRMATION } from "@beamlink/features";
 import { toTransferStatus } from "./phoneTransferMap.ts";
 
 type SendMeta = {
@@ -79,8 +80,9 @@ export function applyProgress(event: SendProgressEvent): void {
     status,
     totalSize: event.total,
     confirmedBytes: event.bytes,
-    failureReason: event.error ?? null,
-    canResume: status === "PAUSED",
+    failureReason:
+      event.state === "awaiting" ? AWAITING_CONFIRMATION : (event.error ?? null),
+    canResume: status === "PAUSED" && event.state !== "awaiting",
     completedAt:
       status === "COMPLETED" || status === "FAILED" || status === "CANCELLED"
         ? new Date().toISOString()
