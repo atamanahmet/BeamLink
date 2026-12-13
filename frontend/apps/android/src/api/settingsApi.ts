@@ -1,5 +1,7 @@
 import type { SettingsApi } from "@beamlink/core";
 
+const FIRST_RUN_KEY = "beamlink.firstRunCompleted";
+
 /**
  * Settings stubs. Nexus address lives in NexusSettingsSection + native prefs.
  */
@@ -24,9 +26,13 @@ export const settingsApi: SettingsApi = {
 
   putMinFreeSpace: async () => {},
 
-  getFirstRunCompleted: async () => ({ value: true }),
+  getFirstRunCompleted: async () => ({
+    value: localStorage.getItem(FIRST_RUN_KEY) === "true",
+  }),
 
-  putFirstRunCompleted: async () => {},
+  putFirstRunCompleted: async (value) => {
+    localStorage.setItem(FIRST_RUN_KEY, String(value));
+  },
 
   openUploadsFolder: async () => {},
 

@@ -1,9 +1,13 @@
 import { useMemo, useState } from "react";
 import { Button, Modal, Stack, Text } from "@mantine/core";
 import { useMantineColorScheme } from "@mantine/core";
-import { SettingsAppearanceSection } from "@beamlink/features";
+import {
+  ReceiveConfirmationSection,
+  SettingsAppearanceSection,
+} from "@beamlink/features";
 import { loadThemes, useThemeSettings } from "@beamlink/ui";
 import { NexusSettingsSection } from "../components/NexusSettingsSection.tsx";
+import { receiveConfirmationApi } from "../api/incomingRequestApi.ts";
 import { Beamlink } from "../native/beamlinkPlugin.ts";
 
 export function Component() {
@@ -32,6 +36,7 @@ export function Component() {
   return (
     <Stack gap="lg" w="100%">
       <NexusSettingsSection />
+      <ReceiveConfirmationSection api={receiveConfirmationApi} />
       <Stack gap="sm">
         <Text fw={600} size="md" c="var(--bl-text-primary)">
           Appearance

@@ -2,7 +2,14 @@ import { useEffect, useRef } from "react";
 import { Outlet, useNavigate } from "react-router";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { usePlatform } from "@beamlink/platform";
+import { FirstRunHost, IncomingRequestHost } from "@beamlink/features";
 import { setApiBaseUrl } from "./api/client";
+import {
+  incomingRequestApi,
+  receiveConfirmationApi,
+} from "./api/incomingRequestApi.ts";
+import { settingsApi } from "./api/settingsApi.ts";
+import { peersApi, transferApi } from "./api/transferApi.ts";
 import { queryClient } from "./queryClient";
 import { Beamlink } from "./native/beamlinkPlugin.ts";
 import { phoneNeedsConnect } from "./status/connectionStatus.ts";
@@ -135,7 +142,17 @@ function App() {
           minHeight: "100%",
         }}
       >
+        <IncomingRequestHost
+          incomingApi={incomingRequestApi}
+          transferApi={transferApi}
+          peersApi={peersApi}
+        />
         <Outlet />
+        <FirstRunHost
+          settingsApi={settingsApi}
+          includeResumePolicy={false}
+          receiveConfirmationApi={receiveConfirmationApi}
+        />
       </div>
     </QueryClientProvider>
   );

@@ -1,5 +1,9 @@
 import { registerPlugin } from "@capacitor/core";
-import type { PeerSummary, SharedFileItem } from "@beamlink/core";
+import type {
+  IncomingRequest,
+  PeerSummary,
+  SharedFileItem,
+} from "@beamlink/core";
 
 export type RegistrationStatus = {
   state: string;
@@ -58,6 +62,11 @@ type BeamlinkNative = {
   setMinFreeSpaceBytes(options: { value: number }): Promise<{ value: number }>;
   cancelReceive(): Promise<void>;
   resumeReceive(): Promise<void>;
+  getIncoming(): Promise<{ requests: IncomingRequest[] }>;
+  acceptIncoming(options: { id: string }): Promise<void>;
+  declineIncoming(options: { id: string }): Promise<void>;
+  getReceiveConfirmation(): Promise<{ required: boolean }>;
+  putReceiveConfirmation(options: { required: boolean }): Promise<void>;
   setStatusBarLight(options: { light: boolean }): Promise<void>;
   addListener(
     eventName: "registrationState",
@@ -70,6 +79,10 @@ type BeamlinkNative = {
   addListener(
     eventName: "receiveToggle",
     listenerFunc: (event: ReceiveToggleEvent) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
+  addListener(
+    eventName: "incomingChanged",
+    listenerFunc: () => void,
   ): Promise<{ remove: () => Promise<void> }>;
   addListener(
     eventName: "openTransfers",

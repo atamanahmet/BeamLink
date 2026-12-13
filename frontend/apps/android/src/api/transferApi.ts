@@ -37,7 +37,9 @@ export const transferApi: TransferApi = {
     }
     if (id === "send") {
       await Beamlink.resumeSend();
+      return;
     }
+    await Beamlink.acceptIncoming({ id });
   },
 
   cancelTransfer: async (id: string) => {
@@ -45,7 +47,11 @@ export const transferApi: TransferApi = {
       await Beamlink.cancelReceive();
       return;
     }
-    await Beamlink.cancelSend();
+    if (id === "send") {
+      await Beamlink.cancelSend();
+      return;
+    }
+    await Beamlink.declineIncoming({ id });
   },
 
   deleteTransfer: async () => {},
