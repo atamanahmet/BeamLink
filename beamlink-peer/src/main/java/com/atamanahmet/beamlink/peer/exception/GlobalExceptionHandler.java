@@ -168,6 +168,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (e.getPausedBy() != null) {
             pd.setProperty("pausedBy", e.getPausedBy().name());
         }
+        if (e.getPauseReason() != null) {
+            pd.setProperty("pauseReason", e.getPauseReason());
+        }
         return ResponseEntity.status(e.getStatus())
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(pd);

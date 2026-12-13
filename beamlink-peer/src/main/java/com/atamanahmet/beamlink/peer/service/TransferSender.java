@@ -303,7 +303,7 @@ public class TransferSender {
                 PauseOwner pausedBy = e.getPausedBy() != null
                         ? e.getPausedBy()
                         : PauseOwner.TARGET;
-                holdForPeerPause(transfer, pausedBy);
+                holdForPeerPause(transfer, pausedBy, e.getPauseReason());
                 if (DiskReserveRule.CODE.equals(e.getCode())) {
                     transfer.setFailureReason(DiskReserveRule.CODE);
                     fileTransferService.save(transfer);
@@ -467,11 +467,10 @@ public class TransferSender {
         }
         TransferStatus status = current.getStatus();
         if (status == TransferStatus.PAUSED) {
-            throw new TransferProtocolException(
-                    "TRANSFER_PAUSED",
+            throw TransferProtocolException.paused(
                     "Transfer is paused",
-                    HttpStatus.CONFLICT,
-                    current.getPausedBy());
+                    current.getPausedBy(),
+                    current.getStalledAt() != null ? TransferConstants.STALL_REASON : null);
         }
         if (SendStopRule.shouldStop(status)) {
             throw new TransferProtocolException(
@@ -531,11 +530,10 @@ public class TransferSender {
                 if (pausedByText != null && !pausedByText.isBlank()) {
                     pausedBy = PauseOwner.valueOf(pausedByText);
                 }
-                throw new TransferProtocolException(
-                        "TRANSFER_PAUSED",
+                throw TransferProtocolException.paused(
                         "Peer transfer is paused",
-                        HttpStatus.CONFLICT,
-                        pausedBy);
+                        pausedBy,
+                        body.path("pauseReason").asText(null));
             }
             if ("OFFSET_MISMATCH".equals(code)) {
                 throw new OffsetMismatchException(body.path("expectedOffset").asLong(-1L));
@@ -570,13 +568,14 @@ public class TransferSender {
     /**
      * Holds local send when the peer reports TRANSFER_PAUSED.
      */
-    private void holdForPeerPause(FileTransfer transfer, PauseOwner pausedBy) {
+    private void holdForPeerPause(FileTransfer transfer, PauseOwner pausedBy, String reason) {
         if (pausedBy == null) {
             throw new IllegalArgumentException("pausedBy required");
         }
         PauseOwner resolved = PausedByResolver.resolvePausedBy(transfer.getPausedBy(), pausedBy);
         transfer.setStatus(TransferStatus.PAUSED);
         transfer.setPausedBy(resolved);
+        transfer.setStalledAt(TransferConstants.STALL_REASON.equals(reason) ? Instant.now() : null);
         fileTransferService.save(transfer);
         log.info("Holding send for peer pause transferId={} pausedBy={}",
                 transfer.getTransferId(), resolved);

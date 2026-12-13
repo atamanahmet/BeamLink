@@ -113,6 +113,7 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             UPDATE FileTransfer ft
             SET ft.status = ACTIVE,
                 ft.pausedBy = null,
+                ft.stalledAt = null,
                 ft.idleMinutes = 0
             WHERE ft.transferId = :transferId
               AND ft.status = PAUSED
@@ -177,6 +178,7 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             UPDATE FileTransfer ft
             SET ft.status = PENDING,
                 ft.pausedBy = null,
+                ft.stalledAt = null,
                 ft.idleMinutes = 0
             WHERE ft.transferId = :transferId
               AND ft.status = PAUSED
@@ -199,6 +201,24 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             @Param("transferId") UUID transferId,
             @Param("pausedBy") PauseOwner pausedBy,
             @Param("reason") String reason);
+
+    /**
+     * Marks the start of a stall. An earlier mark stays.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.stalledAt = :at
+            WHERE ft.transferId = :transferId
+              AND ft.stalledAt IS NULL
+            """)
+    int markStalled(@Param("transferId") UUID transferId, @Param("at") Instant at);
+
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE FileTransfer ft SET ft.stalledAt = null WHERE ft.transferId = :transferId")
+    int clearStalled(@Param("transferId") UUID transferId);
+
+    List<FileTransfer> findByStatusAndStalledAtIsNotNull(TransferStatus status);
 
     @Modifying(clearAutomatically = true)
     @Query("UPDATE FileTransfer ft SET ft.idleMinutes = 0 WHERE ft.transferId = :transferId")

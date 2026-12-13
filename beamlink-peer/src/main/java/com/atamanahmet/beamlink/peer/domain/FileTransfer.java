@@ -91,6 +91,9 @@ public class FileTransfer {
     @Column
     private Instant lastChunkAt;
 
+    @Column
+    private Instant stalledAt;
+
     /**
      * Written only by repository queries, so a stale entity save cannot undo a reset.
      */

@@ -1,5 +1,7 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
+import java.time.Instant;
 import com.atamanahmet.beamlink.common.service.ConfirmationRule;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
@@ -54,7 +56,27 @@ public class TransferManagementService {
     public void pauseSingle(UUID id) {
         FileTransfer ft = fileTransferService.findByTransferId(id)
                 .orElseThrow(() -> new FileTransferException("Transfer not found: " + id, null));
-        pauseFileTransfer(ft);
+        pauseFileTransfer(ft, false);
+    }
+
+    /**
+     * Pauses a receive that got no data, so it can be resumed on its own.
+     */
+    public void pauseStalled(UUID id) {
+        FileTransfer ft = fileTransferService.findByTransferId(id)
+                .orElseThrow(() -> new FileTransferException("Transfer not found: " + id, null));
+        pauseFileTransfer(ft, true);
+    }
+
+    /**
+     * Asks the sender to continue a stalled receive. The stall mark stays until data arrives.
+     */
+    public void retryStalled(UUID id) {
+        fileTransferService.findByTransferId(id)
+                .filter(ft -> sideResolver.resolve(
+                        ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp())
+                        == PauseOwner.TARGET)
+                .ifPresent(this::resumeReceive);
     }
 
     public void resumeSingle(UUID id) {
@@ -155,9 +177,10 @@ public class TransferManagementService {
                 .forEach(ft -> {
                     ft.setStatus(TransferStatus.PAUSED);
                     ft.setPausedBy(side);
+                    ft.setStalledAt(null);
                     fileTransferService.save(ft);
                     chunkReceiverService.onReceivePaused(ft.getTransferId());
-                    notifyPeerPause(ft, side);
+                    notifyPeerPause(ft, side, ft.getFailureReason());
                 });
 
         List<FileTransfer> children = fileTransferService.findByBatchTransferId(id);
@@ -181,6 +204,7 @@ public class TransferManagementService {
                 fileTransferService.findByBatchTransferIdAndStatus(id, TransferStatus.PAUSED);
         if (side == PauseOwner.TARGET) {
             receiveAcceptanceService.createFiles(paused);
+            paused.forEach(ft -> ft.setStalledAt(null));
             paused.forEach(this::resumeReceive);
             bt.setPausedBy(null);
             bt.setStatus(GroupTransferStatus.ACTIVE);
@@ -237,9 +261,10 @@ public class TransferManagementService {
                 .forEach(ft -> {
                     ft.setStatus(TransferStatus.PAUSED);
                     ft.setPausedBy(side);
+                    ft.setStalledAt(null);
                     fileTransferService.save(ft);
                     chunkReceiverService.onReceivePaused(ft.getTransferId());
-                    notifyPeerPause(ft, side);
+                    notifyPeerPause(ft, side, ft.getFailureReason());
                 });
 
         List<FileTransfer> children = fileTransferService.findByDirectoryTransferId(id);
@@ -264,6 +289,7 @@ public class TransferManagementService {
                 fileTransferService.findByDirectoryTransferIdAndStatus(id, TransferStatus.PAUSED);
         if (side == PauseOwner.TARGET) {
             receiveAcceptanceService.createFiles(paused);
+            paused.forEach(ft -> ft.setStalledAt(null));
             paused.forEach(this::resumeReceive);
             dt.setPausedBy(null);
             dt.setStatus(GroupTransferStatus.ACTIVE);
@@ -314,11 +340,17 @@ public class TransferManagementService {
             if (ConfirmationRule.isAwaiting(ft.getStatus(), ft.getFailureReason())) {
                 return;
             }
+            boolean stalled = TransferConstants.STALL_REASON.equals(reason);
             int paused = fileTransferService.pauseIfUnfinished(
                     transferId,
                     PausedByResolver.resolvePausedBy(ft.getPausedBy(), pausedBy),
-                    reason == null || reason.isBlank() ? null : reason);
+                    stalled || reason == null || reason.isBlank() ? null : reason);
             if (paused == 1) {
+                if (stalled) {
+                    fileTransferService.markStalled(transferId);
+                } else {
+                    fileTransferService.clearStalled(transferId);
+                }
                 chunkReceiverService.onReceivePaused(transferId);
             }
         });
@@ -475,7 +507,7 @@ public class TransferManagementService {
         }
     }
 
-    private void pauseFileTransfer(FileTransfer ft) {
+    private void pauseFileTransfer(FileTransfer ft, boolean stalled) {
         if (ft.getStatus() == TransferStatus.PAUSED) {
             throw alreadyPaused();
         }
@@ -490,9 +522,14 @@ public class TransferManagementService {
         }
         ft.setStatus(TransferStatus.PAUSED);
         ft.setPausedBy(side);
+        if (!stalled) {
+            ft.setStalledAt(null);
+        } else if (ft.getStalledAt() == null) {
+            ft.setStalledAt(Instant.now());
+        }
         fileTransferService.save(ft);
         chunkReceiverService.onReceivePaused(ft.getTransferId());
-        notifyPeerPause(ft, side);
+        notifyPeerPause(ft, side, stalled ? TransferConstants.STALL_REASON : ft.getFailureReason());
     }
 
     private void resumeFileTransfer(FileTransfer ft) {
@@ -505,6 +542,7 @@ public class TransferManagementService {
         if (!ResumePolicy.canResume(resumePolicyStore.getMode(), side, ft.getPausedBy())) {
             throw resumeForbidden();
         }
+        ft.setStalledAt(null);
         if (side == PauseOwner.TARGET) {
             receiveAcceptanceService.createFiles(List.of(ft));
             resumeReceive(ft);
@@ -551,7 +589,7 @@ public class TransferManagementService {
     /**
      * Notifies peer node to pause their side. Http client already swallows failures.
      */
-    private void notifyPeerPause(FileTransfer ft, PauseOwner pausedBy) {
+    private void notifyPeerPause(FileTransfer ft, PauseOwner pausedBy, String reason) {
         PeerAddress peer = PeerAddress.from(ft);
         if (peer == null) {
             log.warn("No peer address stored for transfer {}, skipping pause notify",
@@ -559,7 +597,7 @@ public class TransferManagementService {
             return;
         }
         transferHttpClient.notifyPauseToPeer(
-                peer.ip(), peer.port(), ft.getTransferId(), pausedBy, ft.getFailureReason());
+                peer.ip(), peer.port(), ft.getTransferId(), pausedBy, reason);
     }
 
     /**

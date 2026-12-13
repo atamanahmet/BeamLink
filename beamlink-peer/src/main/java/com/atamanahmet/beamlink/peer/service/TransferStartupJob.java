@@ -72,7 +72,11 @@ public class TransferStartupJob implements ApplicationRunner {
                 continue;
             }
             try {
-                transferManagementService.pauseSingle(ft.getTransferId());
+                if (ft.getStalledAt() != null) {
+                    transferManagementService.pauseStalled(ft.getTransferId());
+                } else {
+                    transferManagementService.pauseSingle(ft.getTransferId());
+                }
                 paused++;
                 log.info("Paused active receive on startup: {} ({})",
                         ft.getFileName(), ft.getTransferId());

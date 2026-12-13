@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.constants.TransferConstants;
 import com.atamanahmet.beamlink.common.service.ConfirmationRule;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
@@ -390,6 +391,10 @@ public class ChunkReceiverService {
         transfer.setLastChunkAt(now);
         liveConfirmedOffset.put(transferId, newOffset);
         receiveStallTracker.touch(transferId);
+        if (transfer.getStalledAt() != null) {
+            transfer.setStalledAt(null);
+            fileTransferService.clearStalled(transferId);
+        }
 
         boolean complete = newOffset >= transfer.getFileSize();
         if (complete) {
@@ -449,11 +454,12 @@ public class ChunkReceiverService {
      */
     private static void requireActive(FileTransfer transfer) {
         if (transfer.getStatus() == TransferStatus.PAUSED) {
-            throw new TransferProtocolException(
-                    "TRANSFER_PAUSED",
+            throw TransferProtocolException.paused(
                     "Transfer is paused",
-                    HttpStatus.CONFLICT,
-                    transfer.getPausedBy());
+                    transfer.getPausedBy(),
+                    transfer.getStalledAt() != null
+                            ? TransferConstants.STALL_REASON
+                            : transfer.getFailureReason());
         }
         if (transfer.getStatus() != TransferStatus.ACTIVE) {
             throw notActive();

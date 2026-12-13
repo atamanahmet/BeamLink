@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.mapper;
 
+import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
@@ -36,6 +37,7 @@ public class TransferMapper {
                 .failureReason(ft.getFailureReason())
                 .activeTransferMs(ft.getActiveTransferMs())
                 .pausedBy(ft.getPausedBy() == null ? null : ft.getPausedBy().name())
+                .stalled(ft.getStatus() == TransferStatus.PAUSED && ft.getStalledAt() != null)
                 .canResume(canResume)
                 .speedLimitMbps(override)
                 .effectiveLimitMbps(effective)
