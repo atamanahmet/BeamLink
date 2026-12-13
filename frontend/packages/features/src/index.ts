@@ -132,6 +132,7 @@ export { dispatchErrorMessage } from "./send/dispatchErrorMessage.ts";
 export {
   AWAITING_CONFIRMATION,
   AWAITING_NOTE,
+  STALL_REASON,
   isAwaitingAnswer,
 } from "./transfers/awaitingConfirmation.ts";
 export { showTransferActionError } from "./transfers/showTransferActionError.ts";

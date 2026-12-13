@@ -1,5 +1,7 @@
 export const AWAITING_CONFIRMATION = "AWAITING_CONFIRMATION";
 
+export const STALL_REASON = "STALLED";
+
 export const AWAITING_NOTE = "Waiting for the receiver to accept";
 
 /**
@@ -18,8 +20,10 @@ export function isAwaitingAnswer(
 export function transferStatusLabel(
   status: string,
   failureReason: string | null = null,
+  stalled = false,
 ): string {
   if (isAwaitingAnswer(status, failureReason)) return "WAITING";
+  if (status === "PAUSED" && stalled) return "STALLED";
   if (status === "CANCELLED" && failureReason === AWAITING_CONFIRMATION) {
     return "NOT ACCEPTED";
   }

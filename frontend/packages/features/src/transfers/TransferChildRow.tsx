@@ -5,6 +5,7 @@ import { TransferStatusBadge } from "./TransferStatusBadge.tsx";
 type TransferChildRowProps = {
   name: string;
   status: string;
+  stalled: boolean;
   progress: number;
   bytesLabel: string;
 };
@@ -15,6 +16,7 @@ type TransferChildRowProps = {
 export function TransferChildRow({
   name,
   status,
+  stalled,
   progress,
   bytesLabel,
 }: TransferChildRowProps) {
@@ -34,7 +36,7 @@ export function TransferChildRow({
             {name}
           </Text>
         </Tooltip>
-        <TransferStatusBadge status={status} />
+        <TransferStatusBadge status={status} stalled={stalled} />
       </Group>
       <TransferProgressBar
         status={status}

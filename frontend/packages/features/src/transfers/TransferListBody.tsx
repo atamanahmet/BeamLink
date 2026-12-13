@@ -132,6 +132,7 @@ export function TransferListBody({
                       key={child.id}
                       name={child.name}
                       status={child.status}
+                      stalled={child.stalled}
                       progress={childProgress}
                       bytesLabel={`${formatBytes(child.confirmedBytes)} / ${formatBytes(child.totalSize)}`}
                     />

@@ -20,6 +20,7 @@ function row(
     activeTransferMs: 0,
     failureReason: null,
     pausedBy: null,
+    stalled: false,
     canResume: false,
     speedLimitMbps: null,
     effectiveLimitMbps: null,

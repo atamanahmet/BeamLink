@@ -95,6 +95,7 @@ export function TransferRowTitle({
           status={t.status}
           failureReason={t.failureReason}
           pausedBy={t.pausedBy}
+          stalled={t.stalled}
           canResume={t.canResume}
           peerOnline={peerOnline}
           localDeviceId={localDeviceId}

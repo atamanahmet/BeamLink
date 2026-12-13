@@ -12,5 +12,7 @@ describe("transferStatusLabel", () => {
   it("keeps other statuses", () => {
     expect(transferStatusLabel("PAUSED", "INSUFFICIENT_DISK")).toBe("PAUSED");
     expect(transferStatusLabel("ACTIVE", null)).toBe("ACTIVE");
+    expect(transferStatusLabel("PAUSED", null, true)).toBe("STALLED");
+    expect(transferStatusLabel("ACTIVE", null, true)).toBe("ACTIVE");
   });
 });

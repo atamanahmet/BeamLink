@@ -20,6 +20,7 @@ export type TransferSummary = {
   activeTransferMs: number;
   failureReason: string | null;
   pausedBy: PauseOwner | null;
+  stalled: boolean;
   canResume: boolean;
   speedLimitMbps: number | null;
   effectiveLimitMbps: number | null;

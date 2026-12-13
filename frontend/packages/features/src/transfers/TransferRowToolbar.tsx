@@ -5,6 +5,7 @@ import { TransferStatusBadge } from "./TransferStatusBadge.tsx";
 export type TransferRowToolbarProps = {
   status: string;
   failureReason: string | null;
+  stalled: boolean;
   loading: boolean;
   canPause: boolean;
   showResume: boolean;
@@ -22,6 +23,7 @@ export type TransferRowToolbarProps = {
 export function TransferRowToolbar({
   status,
   failureReason,
+  stalled,
   loading,
   canPause,
   showResume,
@@ -34,7 +36,11 @@ export function TransferRowToolbar({
 }: TransferRowToolbarProps) {
   return (
     <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
-      <TransferStatusBadge status={status} failureReason={failureReason} />
+      <TransferStatusBadge
+        status={status}
+        failureReason={failureReason}
+        stalled={stalled}
+      />
       {canPause ? (
         <Tooltip label="Pause">
           <ActionIcon

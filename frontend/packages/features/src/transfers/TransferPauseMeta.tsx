@@ -7,6 +7,7 @@ export type TransferPauseMetaProps = {
   status: string;
   failureReason: string | null;
   pausedBy: PauseOwner | null;
+  stalled: boolean;
   canResume: boolean;
   peerOnline: boolean;
   localDeviceId?: string | null;
@@ -21,6 +22,7 @@ export function TransferPauseMeta({
   status,
   failureReason,
   pausedBy,
+  stalled,
   canResume,
   peerOnline,
   localDeviceId = null,
@@ -45,8 +47,9 @@ export function TransferPauseMeta({
   const isTargetSide =
     sourceDeviceId != null && peerId != null && peerId === sourceDeviceId;
 
-  const ownerLabel =
-    pausedBy === "SOURCE"
+  const ownerLabel = stalled
+    ? "Stalled, no data received"
+    : pausedBy === "SOURCE"
       ? "Paused by source"
       : pausedBy === "TARGET"
         ? "Paused by target"

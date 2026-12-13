@@ -1,6 +1,6 @@
 import type { TransferSummary } from "@beamlink/core";
 import type { SendProgressEvent } from "../native/beamlinkPlugin.ts";
-import { AWAITING_CONFIRMATION } from "@beamlink/features";
+import { AWAITING_CONFIRMATION, STALL_REASON } from "@beamlink/features";
 import { toTransferStatus } from "./phoneTransferMap.ts";
 
 type SendMeta = {
@@ -43,6 +43,7 @@ function blank(id: string): TransferSummary {
     activeTransferMs: 0,
     failureReason: null,
     pausedBy: null,
+    stalled: false,
     canResume: false,
     speedLimitMbps: null,
     effectiveLimitMbps: null,
@@ -66,6 +67,11 @@ export function applyProgress(event: SendProgressEvent): void {
   const id = event.direction === "receive" ? "receive" : "send";
   const prev = jobs.get(id) ?? blank(id);
   const status = toTransferStatus(event.state);
+  const stalled = status === "PAUSED" && event.error === STALL_REASON;
+  const reason =
+    event.state === "awaiting" && event.error !== AWAITING_CONFIRMATION
+      ? null
+      : (event.error ?? null);
   jobs.set(id, {
     ...prev,
     name:
@@ -80,8 +86,8 @@ export function applyProgress(event: SendProgressEvent): void {
     status,
     totalSize: event.total,
     confirmedBytes: event.bytes,
-    failureReason:
-      event.state === "awaiting" ? AWAITING_CONFIRMATION : (event.error ?? null),
+    failureReason: stalled ? null : reason,
+    stalled,
     canResume: status === "PAUSED" && event.state !== "awaiting",
     completedAt:
       status === "COMPLETED" || status === "FAILED" || status === "CANCELLED"

@@ -21,6 +21,7 @@ function statusColor(status: string): string {
 type TransferStatusBadgeProps = {
   status: string;
   failureReason?: string | null;
+  stalled?: boolean;
 };
 
 /**
@@ -29,10 +30,11 @@ type TransferStatusBadgeProps = {
 export function TransferStatusBadge({
   status,
   failureReason,
+  stalled,
 }: TransferStatusBadgeProps) {
   return (
     <Badge color={statusColor(status)} variant="light" size="sm">
-      {transferStatusLabel(status, failureReason)}
+      {transferStatusLabel(status, failureReason, stalled)}
     </Badge>
   );
 }
