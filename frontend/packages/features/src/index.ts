@@ -145,6 +145,7 @@ export {
   dispatchNotice,
   shouldOpenTransfers,
 } from "./send/dispatchNotice.ts";
+export { ReceiveConfirmationSection } from "./settings/ReceiveConfirmationSection.tsx";
 export {
   IncomingRequestHost,
   type IncomingRequestHostProps,
