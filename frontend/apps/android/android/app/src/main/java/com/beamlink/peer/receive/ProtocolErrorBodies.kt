@@ -24,6 +24,9 @@ object ProtocolErrorBodies {
         if (error.pausedBy != null) {
             json.put("pausedBy", error.pausedBy)
         }
+        if (error.pauseReason != null) {
+            json.put("pauseReason", error.pauseReason)
+        }
         if (error.expectedOffset != null) {
             json.put("expectedOffset", error.expectedOffset)
         }

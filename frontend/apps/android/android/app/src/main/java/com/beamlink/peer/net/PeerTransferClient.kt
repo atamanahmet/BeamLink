@@ -28,6 +28,7 @@ class PeerTransferClient(
         val statusCode: Int,
         message: String,
         val code: String? = null,
+        val pauseReason: String? = null,
     ) : Exception(message)
     class ChunkChecksumException : Exception("CHUNK_CHECKSUM_MISMATCH")
     class CancelledException : Exception("Transfer cancelled")
@@ -198,7 +199,7 @@ class PeerTransferClient(
         publicId: String,
         tlsFingerprint: String? = null,
         tlsPort: Int? = null,
-    ) {
+    ): Boolean {
         val headers = mapOf(
             "X-Public-Token" to publicToken,
             "X-Public-Id" to publicId,
@@ -215,6 +216,7 @@ class PeerTransferClient(
         if (DiskPauseRule.senderNoRetry(response.status)) {
             throw ChunkHttpException(response.status, DiskReserve.DETAIL)
         }
+        return response.status in 200..299
     }
 
     private fun clientFor(transport: PeerTransport): HttpJsonClient {
@@ -338,6 +340,7 @@ class PeerTransferClient(
                 response.status,
                 ProblemBody.userText(response.body, response.status),
                 ProblemBody.parse(response.body, response.status).code,
+                ProblemBody.parse(response.body, response.status).pauseReason,
             )
         }
     }

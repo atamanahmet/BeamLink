@@ -20,6 +20,7 @@ data class ReceiveSession(
     var status: String = ACTIVE,
     var pausedBy: String? = null,
     var failureReason: String? = null,
+    var stalledAt: java.time.Instant? = null,
 ) {
     companion object {
         const val ACTIVE = "ACTIVE"

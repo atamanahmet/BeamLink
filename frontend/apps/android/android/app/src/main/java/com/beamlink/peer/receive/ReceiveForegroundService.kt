@@ -128,6 +128,19 @@ class ReceiveForegroundService : Service() {
             ReceiveStallWatchdog.CHECK_INTERVAL_MS,
             TimeUnit.MILLISECONDS,
         )
+        executor.scheduleWithFixedDelay(
+            {
+                try {
+                    if (AppGraph.ready) {
+                        AppGraph.stallResume.retryStalled()
+                    }
+                } catch (_: Exception) {
+                }
+            },
+            DeviceDefaults.STALL_RETRY_INTERVAL_MS,
+            DeviceDefaults.STALL_RETRY_INTERVAL_MS,
+            TimeUnit.MILLISECONDS,
+        )
     }
 
     /**

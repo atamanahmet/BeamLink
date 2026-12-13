@@ -9,4 +9,5 @@ class ProtocolException(
     val status: Int,
     val pausedBy: String? = null,
     val expectedOffset: Long? = null,
+    val pauseReason: String? = null,
 ) : Exception(message)

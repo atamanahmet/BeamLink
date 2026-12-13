@@ -1,5 +1,8 @@
 package com.beamlink.peer
 
+import com.beamlink.peer.config.DeviceDefaults
+import com.beamlink.peer.receive.StallResume
+import com.beamlink.peer.receive.SenderCall
 import android.content.Context
 import com.beamlink.peer.event.ProgressBus
 import com.beamlink.peer.receive.AwaitingReceiveRule
@@ -43,6 +46,7 @@ object AppGraph {
     lateinit var chunkReceiver: ChunkReceiver
         private set
     lateinit var receiveStallWatchdog: ReceiveStallWatchdog
+    lateinit var stallResume: StallResume
         private set
     lateinit var diskReserveProvider: DiskReserveProvider
         private set
@@ -100,11 +104,13 @@ object AppGraph {
             emitSession(session)
         }
         receiveStallWatchdog = ReceiveStallWatchdog(sessions, stallTracker) { id ->
-            chunkReceiver.pauseLocal(id, "TARGET")
+            chunkReceiver.pauseStalled(id)
         }
         receiveServer = ReceiveServer(chunkReceiver, tokenStore, phoneTlsCert)
         receiveCancel = ReceiveCancel(sessions, chunkReceiver, tokenStore)
-        receiveAnswer = ReceiveAnswer(sessions, chunkReceiver, tokenStore)
+        val senderCall = SenderCall(tokenStore)
+        receiveAnswer = ReceiveAnswer(sessions, chunkReceiver, senderCall)
+        stallResume = StallResume(sessions, chunkReceiver, senderCall)
         registration = RegistrationCoordinator(
             prefs,
             tokenStore,
@@ -165,11 +171,18 @@ object AppGraph {
             session.confirmedOffset,
             session.fileSize,
             state,
-            readableFailure(session.failureReason),
+            progressReason(session),
             "receive",
             session.fileName,
             session.sourceDeviceId,
         )
+    }
+
+    private fun progressReason(session: ReceiveSession): String? {
+        if (session.status == ReceiveSession.PAUSED && session.stalledAt != null) {
+            return DeviceDefaults.STALL_REASON
+        }
+        return readableFailure(session.failureReason)
     }
 
     /**

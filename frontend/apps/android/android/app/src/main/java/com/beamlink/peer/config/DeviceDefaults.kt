@@ -36,4 +36,8 @@ object DeviceDefaults {
 
     /** Desktop TransferConstants.STALL_TIMEOUT_SECONDS. */
     const val STALL_TIMEOUT_SECONDS = 60L
+
+    const val STALL_REASON = "STALLED"
+    const val STALL_RETRY_INTERVAL_MS = 30_000L
+    const val STALL_RETRY_WINDOW_SECONDS = 600L
 }

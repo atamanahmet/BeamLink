@@ -1,5 +1,6 @@
 package com.beamlink.peer.send
 
+import com.beamlink.peer.receive.AwaitingReceiveRule
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -37,6 +38,7 @@ class TransferForegroundService : Service() {
     private val pauseReason = AtomicReference<String?>(null)
     private val peerCancelled = AtomicBoolean(false)
     private val held = AtomicBoolean(false)
+    private val heldReason = AtomicReference<String?>(null)
     private val answered = Semaphore(0)
     private val awaitingStore by lazy { AwaitingSendStore(this) }
     private val peerClient = PeerTransferClient()
@@ -164,7 +166,7 @@ class TransferForegroundService : Service() {
             }
             awaitingJob = job
             awaitingStore.save(job)
-            startAsForeground(WAITING_TEXT)
+            startAsForeground(heldText(heldReason.get()))
             if (!waitForAnswer()) {
                 keepSaved = paused.get()
                 if (!keepSaved) {
@@ -403,9 +405,10 @@ class TransferForegroundService : Service() {
             }
         } catch (e: PeerTransferClient.ChunkHttpException) {
             if (AwaitingAcceptRule.isAwaiting(e.statusCode, e.code)) {
+                heldReason.set(e.pauseReason)
                 held.set(true)
                 pausedJob = null
-                emitProgress(sent, total, "awaiting", null)
+                emitProgress(sent, total, "awaiting", e.pauseReason)
             } else if (e.statusCode == 507) {
                 pausedJob = job
                 emitProgress(sent, total, "paused", DiskReserve.DETAIL)
@@ -440,6 +443,13 @@ class TransferForegroundService : Service() {
         paused.set(true)
         cancelled.set(true)
         peerClient.cancel()
+    }
+
+    /**
+     * Notification text while the receiver refuses chunks.
+     */
+    private fun heldText(reason: String?): String {
+        return if (reason == AwaitingReceiveRule.REASON) WAITING_TEXT else PAUSED_BY_RECEIVER_TEXT
     }
 
     /**
@@ -543,6 +553,7 @@ class TransferForegroundService : Service() {
         private const val TIMEOUT_NOTICE_ID = 48
         private const val SENDING_TEXT = "Sending files…"
         private const val WAITING_TEXT = "Waiting for the receiver…"
+        private const val PAUSED_BY_RECEIVER_TEXT = "Paused by the receiver…"
         private const val WAIT_SLICE_SECONDS = 1L
 
         @Volatile

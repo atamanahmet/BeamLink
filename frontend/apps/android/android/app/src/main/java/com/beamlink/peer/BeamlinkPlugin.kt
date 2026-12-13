@@ -649,7 +649,7 @@ class BeamlinkPlugin : Plugin() {
                     it.status == ReceiveSession.PAUSED && !AwaitingReceiveRule.isAwaiting(it)
                 }
                 if (session != null) {
-                    AppGraph.chunkReceiver.resumeLocal(session.transferId)
+                    AppGraph.stallResume.resume(session.transferId)
                 }
                 call.resolve()
             } catch (e: ProtocolException) {

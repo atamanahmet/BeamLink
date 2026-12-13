@@ -13,6 +13,7 @@ data class ProblemBody(
     val reason: String?,
     val correlationId: String?,
     val status: Int,
+    val pauseReason: String? = null,
 ) {
     companion object {
         /**
@@ -31,6 +32,7 @@ data class ProblemBody(
                     reason = text(json, "reason"),
                     correlationId = text(json, "correlationId"),
                     status = status,
+                    pauseReason = text(json, "pauseReason"),
                 )
             } catch (_: Exception) {
                 empty(status)

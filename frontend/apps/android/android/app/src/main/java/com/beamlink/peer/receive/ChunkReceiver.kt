@@ -230,6 +230,7 @@ class ChunkReceiver(
                 "Transfer is paused",
                 409,
                 pausedBy = session.pausedBy,
+                pauseReason = pauseReason(session),
             )
         }
         if (session.status != ReceiveSession.ACTIVE) {
@@ -302,6 +303,10 @@ class ChunkReceiver(
             stallTracker.remove(transferId)
         } else {
             stallTracker.touch(transferId)
+            if (session.stalledAt != null) {
+                session.stalledAt = null
+                persist(session)
+            }
         }
         onProgress(session)
         return ChunkAck(newOffset, complete)
@@ -388,12 +393,18 @@ class ChunkReceiver(
         return pauseBody(session, pausedBy, reason)
     }
 
-    private fun pauseBody(session: ReceiveSession, pausedBy: String, reason: String?): Boolean {
+    private fun pauseBody(
+        session: ReceiveSession,
+        pausedBy: String,
+        reason: String?,
+        stalled: Boolean = false,
+    ): Boolean {
         if (AwaitingReceiveRule.isAwaiting(session)) {
             return true
         }
         session.status = ReceiveSession.PAUSED
         session.pausedBy = pausedBy
+        session.stalledAt = if (stalled) session.stalledAt ?: java.time.Instant.now() else null
         if (!reason.isNullOrBlank()) {
             session.failureReason = reason
         }
@@ -409,6 +420,36 @@ class ChunkReceiver(
             TransferDiskNotifier.show(context, session.transferId)
         }
         return true
+    }
+
+    /**
+     * Pauses a receive that got no data and tells the sender, so it can be resumed on its own.
+     */
+    fun pauseStalled(transferId: UUID) {
+        val session = store.get(transferId) ?: return
+        pauseBody(session, "TARGET", null, stalled = true)
+        notifySenderPause(session, DeviceDefaults.STALL_REASON)
+    }
+
+    /**
+     * Continues a stalled receive. The stall mark stays until data arrives.
+     */
+    fun resumeStalled(transferId: UUID) {
+        val session = store.get(transferId) ?: return
+        if (session.status != ReceiveSession.PAUSED || session.stalledAt == null) {
+            return
+        }
+        val started = session.stalledAt
+        resumeBody(session)
+        session.stalledAt = started
+        persist(session)
+    }
+
+    /**
+     * Why a paused receive is paused, for the answer to the sender.
+     */
+    private fun pauseReason(session: ReceiveSession): String? {
+        return if (session.stalledAt != null) DeviceDefaults.STALL_REASON else session.failureReason
     }
 
     /**
@@ -442,6 +483,7 @@ class ChunkReceiver(
             session.status = ReceiveSession.PAUSED
             session.pausedBy = "TARGET"
             session.failureReason = DiskReserve.CODE
+            session.stalledAt = null
             persist(session)
             onProgress(session)
             throw ProtocolException(DiskReserve.CODE, DiskReserve.DETAIL, 507)
@@ -449,6 +491,7 @@ class ChunkReceiver(
         session.status = ReceiveSession.ACTIVE
         session.pausedBy = null
         session.failureReason = null
+        session.stalledAt = null
         persist(session)
         stallTracker.touch(session.transferId)
         onProgress(session)
@@ -520,6 +563,7 @@ class ChunkReceiver(
         session.status = ReceiveSession.PAUSED
         session.pausedBy = "TARGET"
         session.failureReason = DiskReserve.CODE
+        session.stalledAt = null
         persist(session)
         stallTracker.remove(session.transferId)
         onProgress(session)
@@ -530,7 +574,7 @@ class ChunkReceiver(
     /**
      * Best-effort pause-notify to the sender.
      */
-    private fun notifySenderPause(session: ReceiveSession) {
+    private fun notifySenderPause(session: ReceiveSession, reason: String = DiskReserve.CODE) {
         val tokens = tokenStore.load()
         val ip = session.sourceIp
         val port = session.sourcePort
@@ -546,7 +590,7 @@ class ChunkReceiver(
                 tokens.publicToken,
                 tokens.publicId,
                 "TARGET",
-                DiskReserve.CODE,
+                reason,
                 listed?.tlsFingerprint,
                 listed?.tlsPort,
             )
@@ -571,6 +615,7 @@ class ChunkReceiver(
             .put("mediaUri", session.mediaUri?.toString() ?: JSONObject.NULL)
             .put("pausedBy", session.pausedBy ?: JSONObject.NULL)
             .put("failureReason", session.failureReason ?: JSONObject.NULL)
+            .put("stalledAt", session.stalledAt?.toString() ?: JSONObject.NULL)
         prefs.saveReceive(session.transferId.toString(), json.toString())
     }
 
@@ -612,6 +657,7 @@ class ChunkReceiver(
                 status = json.optString("status", ReceiveSession.ACTIVE),
                 pausedBy = JsonStrings.optional(json, "pausedBy"),
                 failureReason = JsonStrings.optional(json, "failureReason"),
+                stalledAt = JsonStrings.optional(json, "stalledAt")?.let(java.time.Instant::parse),
             )
             store.put(session)
             if (session.status == ReceiveSession.ACTIVE) {
