@@ -30,6 +30,15 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
+     * Asks again for a send that waited for the receiver while the app was closed.
+     */
+    @Override
+    public void onResume() {
+        super.onResume();
+        com.beamlink.peer.send.TransferForegroundService.Companion.checkSaved(this);
+    }
+
+    /**
      * Handles a new share while the activity is already open.
      */
     @Override

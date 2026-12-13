@@ -241,10 +241,11 @@ class ChunkReceiver(
     /**
      * Peer cancel-notify. Requires the caller to be a party.
      */
-    fun cancel(transferId: UUID, callerDeviceId: UUID) {
-        val session = store.get(transferId) ?: return
+    fun cancel(transferId: UUID, callerDeviceId: UUID): Boolean {
+        val session = store.get(transferId) ?: return false
         TransferPartyGuard.requireParty(callerDeviceId, session.sourceDeviceId, null)
         cancelBody(session)
+        return true
     }
 
     /**
@@ -326,10 +327,11 @@ class ChunkReceiver(
     /**
      * Peer resume-notify. Requires the caller to be a party.
      */
-    fun resume(transferId: UUID, callerDeviceId: UUID) {
-        val session = store.get(transferId) ?: return
+    fun resume(transferId: UUID, callerDeviceId: UUID): Boolean {
+        val session = store.get(transferId) ?: return false
         TransferPartyGuard.requireParty(callerDeviceId, session.sourceDeviceId, null)
         resumeBody(session)
+        return true
     }
 
     /**

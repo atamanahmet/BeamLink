@@ -19,6 +19,7 @@ import com.beamlink.peer.register.RegistrationCoordinator
 import com.beamlink.peer.security.DeviceKey
 import com.beamlink.peer.security.PhoneTlsCert
 import com.beamlink.peer.security.TokenStore
+import com.beamlink.peer.send.TransferForegroundService
 
 /**
  * App-wide receive and register pieces. Init once from the plugin.
@@ -67,6 +68,7 @@ object AppGraph {
         val app = context.applicationContext
         prefs = NexusPrefs(app)
         tokenStore = TokenStore(app)
+        TransferForegroundService.restoreAwaiting(app)
         deviceKey = DeviceKey(app)
         phoneTlsCert = PhoneTlsCert()
         phoneTlsCert.loadOrCreate()

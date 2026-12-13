@@ -66,7 +66,7 @@ object TransferDiskNotifier {
     /**
      * Creates channel transfers if missing.
      */
-    private fun ensureChannel(context: Context) {
+    fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(
             CHANNEL_ID,

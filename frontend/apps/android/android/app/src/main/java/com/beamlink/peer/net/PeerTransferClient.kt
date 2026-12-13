@@ -24,7 +24,11 @@ class PeerTransferClient(
     var activeTransferId: UUID? = null
         private set
 
-    class ChunkHttpException(val statusCode: Int, message: String) : Exception(message)
+    class ChunkHttpException(
+        val statusCode: Int,
+        message: String,
+        val code: String? = null,
+    ) : Exception(message)
     class ChunkChecksumException : Exception("CHUNK_CHECKSUM_MISMATCH")
     class CancelledException : Exception("Transfer cancelled")
 
@@ -333,6 +337,7 @@ class PeerTransferClient(
             throw ChunkHttpException(
                 response.status,
                 ProblemBody.userText(response.body, response.status),
+                ProblemBody.parse(response.body, response.status).code,
             )
         }
     }

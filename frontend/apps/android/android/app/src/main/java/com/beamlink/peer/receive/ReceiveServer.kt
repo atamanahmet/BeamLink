@@ -358,7 +358,9 @@ class ReceiveServer(
                     delete("/api/transfers/{transferId}/cancel-notify") {
                         val caller = call.callerDeviceId()
                         val id = parseUuid(call.parameters["transferId"])
-                        receiver.cancel(id, caller)
+                        if (!receiver.cancel(id, caller)) {
+                            TransferForegroundService.applyPeerCancel(id, caller)
+                        }
                         call.respond(HttpStatusCode.OK)
                     }
                     post("/api/transfers/{transferId}/fail-notify") {
@@ -385,7 +387,9 @@ class ReceiveServer(
                     post("/api/transfers/{transferId}/resume-notify") {
                         val caller = call.callerDeviceId()
                         val id = parseUuid(call.parameters["transferId"])
-                        receiver.resume(id, caller)
+                        if (!receiver.resume(id, caller)) {
+                            TransferForegroundService.applyPeerResume(id, caller)
+                        }
                         call.respond(HttpStatusCode.OK)
                     }
                 }

@@ -21,6 +21,8 @@ import com.beamlink.peer.service.TransferPartyGuard
 import com.beamlink.peer.util.WifiIpv4
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -33,6 +35,10 @@ class TransferForegroundService : Service() {
     private val cancelled = AtomicBoolean(false)
     private val paused = AtomicBoolean(false)
     private val pauseReason = AtomicReference<String?>(null)
+    private val peerCancelled = AtomicBoolean(false)
+    private val held = AtomicBoolean(false)
+    private val answered = Semaphore(0)
+    private val awaitingStore by lazy { AwaitingSendStore(this) }
     private val peerClient = PeerTransferClient()
     private var lastName: String? = null
     private var lastPeer: String? = null
@@ -45,14 +51,26 @@ class TransferForegroundService : Service() {
                 cancelled.set(true)
                 peerClient.cancel()
                 pausedJob = null
-                val slot = ProgressBus.snapshot().find { it.direction == "send" }
-                if (slot != null && slot.state != "completed" && slot.state != "cancelled") {
-                    lastName = slot.name
-                    lastPeer = slot.peer
-                    emitProgress(slot.bytes, slot.total, "cancelled", "Cancelled")
+                emitCancelled()
+                val saved = awaitingStore.load()
+                if (saved != null && !sending.get()) {
+                    executor.execute { dropSaved(saved) }
                 }
                 stopSelf()
                 return START_NOT_STICKY
+            }
+            ACTION_CHECK -> {
+                if (sending.get()) {
+                    return START_NOT_STICKY
+                }
+                val saved = awaitingStore.load()
+                if (saved == null) {
+                    startAsForeground(WAITING_TEXT)
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                beginSend(saved, resume = true)
             }
             ACTION_SEND -> {
                 val job = SendJob(
@@ -68,8 +86,11 @@ class TransferForegroundService : Service() {
                 beginSend(job, resume = false)
             }
             ACTION_RESUME -> {
+                if (sending.get()) {
+                    return START_NOT_STICKY
+                }
                 val job = pausedJob
-                if (job == null || sending.get()) {
+                if (job == null) {
                     stopSelf()
                     return START_NOT_STICKY
                 }
@@ -88,16 +109,20 @@ class TransferForegroundService : Service() {
         }
         cancelled.set(false)
         paused.set(false)
+        peerCancelled.set(false)
         pauseReason.set(null)
+        answered.drainPermits()
         pauseHandler = this::onPeerPause
+        resumeHandler = this::onPeerResume
+        cancelHandler = this::onPeerCancel
         liveJob = job
         if (!resume) {
             pausedJob = null
         }
-        startAsForeground()
+        startAsForeground(SENDING_TEXT)
         executor.execute {
             try {
-                runSend(job, resume)
+                sendAndWait(job, resume)
             } finally {
                 liveJob = null
                 sending.set(false)
@@ -120,6 +145,131 @@ class TransferForegroundService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         postTimeoutNotice()
         stopSelf()
+    }
+
+    /**
+     * Runs the send. When the receiver holds the file, saves the job and waits for the answer, then continues.
+     */
+    private fun sendAndWait(job: SendJob, resume: Boolean) {
+        if (!resume) {
+            awaitingStore.load()?.let { dropSaved(it) }
+        }
+        var again = resume
+        var keepSaved = false
+        while (true) {
+            held.set(false)
+            runSend(job, again)
+            if (!held.get()) {
+                break
+            }
+            awaitingJob = job
+            awaitingStore.save(job)
+            startAsForeground(WAITING_TEXT)
+            if (!waitForAnswer()) {
+                keepSaved = paused.get()
+                if (!keepSaved) {
+                    endWaitingSend(job)
+                }
+                break
+            }
+            startAsForeground(SENDING_TEXT)
+            again = true
+        }
+        if (keepSaved) {
+            awaitingJob = job
+        } else {
+            awaitingJob = null
+            awaitingStore.clear()
+        }
+    }
+
+    /**
+     * True when the receiver answered, false when the send was cancelled or Android ended the service.
+     */
+    private fun waitForAnswer(): Boolean {
+        while (!cancelled.get()) {
+            if (answered.tryAcquire(WAIT_SLICE_SECONDS, TimeUnit.SECONDS)) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /**
+     * Ends a waiting send. Tells the receiver unless the receiver itself cancelled.
+     */
+    private fun endWaitingSend(job: SendJob) {
+        if (!peerCancelled.get()) {
+            notifyReceiverCancel(job)
+        }
+        emitCancelled()
+    }
+
+    /**
+     * Forgets a saved waiting send and tells the receiver.
+     */
+    private fun dropSaved(job: SendJob) {
+        notifyReceiverCancel(job)
+        awaitingStore.clear()
+        awaitingJob = null
+        job.transferId?.let { AwaitingSendNotifier.cancel(this, it) }
+    }
+
+    /**
+     * Best effort cancel-notify so the receiver stops waiting.
+     */
+    private fun notifyReceiverCancel(job: SendJob) {
+        val id = job.transferId ?: return
+        val tokens = TokenStore(this).load() ?: return
+        try {
+            peerClient.notifyCancel(
+                job.targetIp,
+                job.targetPort,
+                id,
+                tokens.publicToken,
+                tokens.publicId,
+                job.tlsFingerprint,
+                job.tlsPort,
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Shows the last send as cancelled unless it already ended.
+     */
+    private fun emitCancelled() {
+        val slot = ProgressBus.snapshot().find { it.direction == "send" } ?: return
+        if (slot.state == "completed" || slot.state == "cancelled") {
+            return
+        }
+        lastName = slot.name
+        lastPeer = slot.peer
+        emitProgress(slot.bytes, slot.total, "cancelled", "Cancelled")
+    }
+
+    /**
+     * Wakes the waiting send when the receiver accepts.
+     */
+    private fun onPeerResume(transferId: UUID): Boolean {
+        if (liveJob?.transferId != transferId) {
+            return false
+        }
+        answered.release()
+        return true
+    }
+
+    /**
+     * Stops the send when the receiver cancels or declines.
+     */
+    private fun onPeerCancel(transferId: UUID): Boolean {
+        if (liveJob?.transferId != transferId) {
+            return false
+        }
+        peerCancelled.set(true)
+        cancelled.set(true)
+        peerClient.cancel()
+        return true
     }
 
     /**
@@ -252,7 +402,11 @@ class TransferForegroundService : Service() {
                 emitProgress(sent, total, "cancelled", "Cancelled")
             }
         } catch (e: PeerTransferClient.ChunkHttpException) {
-            if (e.statusCode == 507) {
+            if (AwaitingAcceptRule.isAwaiting(e.statusCode, e.code)) {
+                held.set(true)
+                pausedJob = null
+                emitProgress(sent, total, "awaiting", null)
+            } else if (e.statusCode == 507) {
                 pausedJob = job
                 emitProgress(sent, total, "paused", DiskReserve.DETAIL)
             } else {
@@ -308,11 +462,11 @@ class TransferForegroundService : Service() {
         return 0L
     }
 
-    private fun startAsForeground() {
+    private fun startAsForeground(text: String) {
         ensureChannel()
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("BeamLink")
-            .setContentText("Sending files…")
+            .setContentText(text)
             .setSmallIcon(R.drawable.ic_stat_hex)
             .setOngoing(true)
             .build()
@@ -360,12 +514,19 @@ class TransferForegroundService : Service() {
         const val ACTION_SEND = "com.beamlink.peer.SEND"
         const val ACTION_RESUME = "com.beamlink.peer.RESUME_SEND"
         const val ACTION_CANCEL = "com.beamlink.peer.CANCEL_SEND"
+        const val ACTION_CHECK = "com.beamlink.peer.CHECK_SEND"
 
         @Volatile
         private var pausedJob: SendJob? = null
 
         @Volatile
         private var liveJob: SendJob? = null
+
+        @Volatile
+        private var awaitingJob: SendJob? = null
+
+        @Volatile
+        private var appContext: Context? = null
 
         private val sending = AtomicBoolean(false)
         const val EXTRA_URIS = "uris"
@@ -380,12 +541,77 @@ class TransferForegroundService : Service() {
         private const val CHANNEL_ID = "beamlink_transfers"
         private const val NOTIFICATION_ID = 46
         private const val TIMEOUT_NOTICE_ID = 48
+        private const val SENDING_TEXT = "Sending files…"
+        private const val WAITING_TEXT = "Waiting for the receiver…"
+        private const val WAIT_SLICE_SECONDS = 1L
 
         @Volatile
         var progressListener: ((Long, Long, String, String?) -> Unit)? = null
 
         @Volatile
         var pauseHandler: ((UUID, String?) -> Unit)? = null
+
+        @Volatile
+        var resumeHandler: ((UUID) -> Boolean)? = null
+
+        @Volatile
+        var cancelHandler: ((UUID) -> Boolean)? = null
+
+        /**
+         * Loads the saved waiting send so peer notifies can find it after the app restarted.
+         */
+        fun restoreAwaiting(context: Context) {
+            appContext = context.applicationContext
+            awaitingJob = AwaitingSendStore(context).load()
+        }
+
+        /**
+         * Wakes the live send, or tells the user to open the app when the send is only saved.
+         */
+        fun applyPeerResume(transferId: UUID, callerDeviceId: UUID) {
+            val target = targetDeviceIdFor(transferId) ?: return
+            TransferPartyGuard.requireParty(callerDeviceId, null, target)
+            if (resumeHandler?.invoke(transferId) == true) {
+                return
+            }
+            val saved = awaitingJob ?: return
+            if (saved.transferId == transferId) {
+                appContext?.let {
+                    AwaitingSendNotifier.showAccepted(it, saved.names.firstOrNull() ?: "file", transferId)
+                }
+            }
+        }
+
+        /**
+         * Stops the live send, or drops the saved one, when the receiver cancels.
+         */
+        fun applyPeerCancel(transferId: UUID, callerDeviceId: UUID) {
+            val target = targetDeviceIdFor(transferId) ?: return
+            TransferPartyGuard.requireParty(callerDeviceId, null, target)
+            if (cancelHandler?.invoke(transferId) == true) {
+                return
+            }
+            val context = appContext ?: return
+            AwaitingSendStore(context).clear()
+            awaitingJob = null
+            AwaitingSendNotifier.cancel(context, transferId)
+            ProgressBus.snapshot().find { it.direction == "send" }?.let {
+                ProgressBus.emit(it.bytes, it.total, "cancelled", "Cancelled", "send", it.name, it.peer)
+            }
+        }
+
+        /**
+         * Asks again for a saved waiting send. Call only while the app is in the foreground.
+         */
+        fun checkSaved(context: Context) {
+            if (sending.get() || AwaitingSendStore(context).load() == null) {
+                return
+            }
+            val intent = Intent(context, TransferForegroundService::class.java).apply {
+                action = ACTION_CHECK
+            }
+            context.startForegroundService(intent)
+        }
 
         /**
          * Applies pause-notify to the live send slot when the id matches.
@@ -403,6 +629,10 @@ class TransferForegroundService : Service() {
             val paused = pausedJob
             if (paused != null && paused.transferId == transferId) {
                 return paused.targetDeviceId
+            }
+            val waiting = awaitingJob
+            if (waiting != null && waiting.transferId == transferId) {
+                return waiting.targetDeviceId
             }
             return null
         }
@@ -463,19 +693,3 @@ class TransferForegroundService : Service() {
         }
     }
 }
-
-/**
- * Saved send so a paused job can restart from the receiver offset.
- */
-private data class SendJob(
-    val uris: ArrayList<String>,
-    val names: ArrayList<String>,
-    val sizes: LongArray,
-    val targetIp: String,
-    val targetPort: Int,
-    val targetDeviceId: String,
-    val tlsFingerprint: String?,
-    val tlsPort: Int?,
-    var fileIndex: Int = 0,
-    var transferId: UUID? = null,
-)
