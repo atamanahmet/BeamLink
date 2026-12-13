@@ -1,4 +1,6 @@
-const AWAITING = "AWAITING_CONFIRMATION";
+export const AWAITING_CONFIRMATION = "AWAITING_CONFIRMATION";
+
+export const AWAITING_NOTE = "Waiting for the receiver to accept";
 
 /**
  * True when a paused row waits for the receiver to answer.
@@ -7,7 +9,7 @@ export function isAwaitingAnswer(
   status: string,
   failureReason: string | null,
 ): boolean {
-  return status === "PAUSED" && failureReason === AWAITING;
+  return status === "PAUSED" && failureReason === AWAITING_CONFIRMATION;
 }
 
 /**
@@ -18,7 +20,7 @@ export function transferStatusLabel(
   failureReason: string | null = null,
 ): string {
   if (isAwaitingAnswer(status, failureReason)) return "WAITING";
-  if (status === "CANCELLED" && failureReason === AWAITING) {
+  if (status === "CANCELLED" && failureReason === AWAITING_CONFIRMATION) {
     return "NOT ACCEPTED";
   }
   return status;

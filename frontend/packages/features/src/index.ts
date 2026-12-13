@@ -129,6 +129,11 @@ export {
   type UploadBannerKind,
 } from "./send/UploadBanner.tsx";
 export { dispatchErrorMessage } from "./send/dispatchErrorMessage.ts";
+export {
+  AWAITING_CONFIRMATION,
+  AWAITING_NOTE,
+  isAwaitingAnswer,
+} from "./transfers/awaitingConfirmation.ts";
 export { showTransferActionError } from "./transfers/showTransferActionError.ts";
 export { mapTransferErrorCode } from "./transfers/transferErrors.ts";
 export {

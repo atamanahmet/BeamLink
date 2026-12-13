@@ -1,6 +1,6 @@
 import { Text } from "@mantine/core";
 import type { PauseOwner } from "@beamlink/core";
-import { isAwaitingAnswer } from "./awaitingConfirmation.ts";
+import { AWAITING_NOTE, isAwaitingAnswer } from "./awaitingConfirmation.ts";
 import { resolveTransferPeerId } from "./resolveTransferPeerId.ts";
 
 export type TransferPauseMetaProps = {
@@ -32,7 +32,7 @@ export function TransferPauseMeta({
   if (isAwaitingAnswer(status, failureReason)) {
     return (
       <Text size="xs" c="var(--bl-warning-text)">
-        Waiting for the receiver to accept
+        {AWAITING_NOTE}
       </Text>
     );
   }
