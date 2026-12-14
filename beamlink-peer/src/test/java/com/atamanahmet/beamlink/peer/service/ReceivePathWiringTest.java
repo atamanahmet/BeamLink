@@ -98,7 +98,8 @@ class ReceivePathWiringTest {
                 mock(TransferSenderService.class),
                 mock(TransferManagementService.class),
                 mock(TransferExpiryService.class),
-                mock(IncomingRequestService.class));
+                mock(IncomingRequestService.class),
+                mock(ListedSenderGuard.class));
 
         mvc = PeerPrincipalMvcSupport.withPrincipal(
                         MockMvcBuilders.standaloneSetup(controller)

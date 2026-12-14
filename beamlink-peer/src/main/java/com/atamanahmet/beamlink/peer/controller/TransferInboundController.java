@@ -1,6 +1,7 @@
 package com.atamanahmet.beamlink.peer.controller;
 
 import com.atamanahmet.beamlink.common.constants.TransferConstants;
+import com.atamanahmet.beamlink.peer.service.ListedSenderGuard;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.peer.dto.*;
@@ -39,6 +40,7 @@ public class TransferInboundController {
     private final TransferManagementService managementService;
     private final TransferExpiryService expiryService;
     private final IncomingRequestService incomingRequestService;
+    private final ListedSenderGuard listedSenderGuard;
 
     /**
      * Source registers the transfer before sending any chunks, target prepares partial file on disk
@@ -48,6 +50,7 @@ public class TransferInboundController {
             @RequestBody PrepareReceiveRequest request,
             @AuthenticationPrincipal PeerPrincipal principal) {
 
+        listedSenderGuard.requireListed(callerDeviceId(principal));
         long fileSize = FileSizeRule.requireValid(request.getFileSize());
         FileTransfer transfer = FileTransfer.initiate(
                 request.getTransferId(),
@@ -77,6 +80,7 @@ public class TransferInboundController {
             @RequestBody ReceiveDirectoryRequest request,
             @AuthenticationPrincipal PeerPrincipal principal) {
 
+        listedSenderGuard.requireListed(callerDeviceId(principal));
         receiverService.prepareReceiveDirectory(request, callerDeviceId(principal));
         incomingRequestService.announceChange();
 
@@ -93,6 +97,7 @@ public class TransferInboundController {
             @RequestBody ReceiveBatchRequest request,
             @AuthenticationPrincipal PeerPrincipal principal) {
 
+        listedSenderGuard.requireListed(callerDeviceId(principal));
         receiverService.prepareReceiveBatch(request, callerDeviceId(principal));
         incomingRequestService.announceChange();
 

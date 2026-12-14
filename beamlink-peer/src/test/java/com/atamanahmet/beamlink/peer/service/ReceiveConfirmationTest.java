@@ -69,6 +69,9 @@ class ReceiveConfirmationTest {
     @MockitoBean
     private TransferHttpClient transferHttpClient;
 
+    @MockitoBean
+    private ListedSenderGuard listedSenderGuard;
+
     @DynamicPropertySource
     static void sqliteProps(DynamicPropertyRegistry registry) {
         registry.add("beamlink.runtime.dir", () -> runtimeDir.toAbsolutePath().toString());
