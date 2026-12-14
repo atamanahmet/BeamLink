@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.common.service.FreeFileName;
 import com.atamanahmet.beamlink.nexus.config.StorageConfig;
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
 import com.atamanahmet.beamlink.nexus.domain.enums.SettingKey;
@@ -111,10 +112,22 @@ public class StorageService {
         if (stored != null && !stored.isBlank()) {
             Path candidate = Path.of(stored).toAbsolutePath().normalize();
             Path partialRoot = getPartialDir().toAbsolutePath().normalize();
-            TransferPath.assertUnderRoot(partialRoot, candidate);
+            if (!isPartialFromAnEarlierFolder(candidate, transfer.getTransferId())) {
+                TransferPath.assertUnderRoot(partialRoot, candidate);
+            }
             return candidate;
         }
         return resolvePartialPath(transfer.getTransferId(), transfer.getFileName());
+    }
+
+    /**
+     * True for this transfer's own partial file in a download folder used before.
+     */
+    private static boolean isPartialFromAnEarlierFolder(Path candidate, UUID transferId) {
+        Path folder = candidate.getParent();
+        return folder != null
+                && folder.endsWith(PARTIAL_DIR_NAME)
+                && candidate.endsWith(transferId + ".part");
     }
 
     public void allocatePartialFile(Path path, long size) {
@@ -131,23 +144,23 @@ public class StorageService {
     /**
      * Atomic same-volume rename. Never copies.
      */
-    public void moveToFinalLocation(FileTransfer transfer) {
+    public synchronized void moveToFinalLocation(FileTransfer transfer) {
         Path partialFile = storedPartialPath(transfer);
+
+        Path root = partialFile.getParent().getParent();
 
         Path finalPath;
         if (transfer.getRelativePath() != null && transfer.getDirectoryName() != null) {
-            Path dirRoot = TransferPath.resolveSegment(uploadsDir, transfer.getDirectoryName());
+            Path dirRoot = TransferPath.resolveSegment(root, transfer.getDirectoryName());
             finalPath = TransferPath.resolveRelative(dirRoot, transfer.getRelativePath());
         } else {
-            finalPath = TransferPath.resolveSegment(uploadsDir, transfer.getFileName());
+            finalPath = TransferPath.resolveSegment(root, transfer.getFileName());
         }
 
         try {
             Files.createDirectories(finalPath.getParent());
-            if (Files.exists(finalPath)) {
-                Files.delete(finalPath);
-            }
-            Files.move(partialFile, finalPath, StandardCopyOption.ATOMIC_MOVE);
+            Files.move(
+                    partialFile, FreeFileName.firstFree(finalPath), StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
             throw new IllegalStateException(
                     "Atomic move is not supported on this volume. Keep the upload directory on the same volume as the partial file.",

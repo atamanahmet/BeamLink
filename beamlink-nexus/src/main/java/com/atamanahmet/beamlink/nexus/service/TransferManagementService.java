@@ -144,7 +144,6 @@ public class TransferManagementService {
     /**
      * Stops queue loop, stops active child at next chunk boundary.
      */
-    @Transactional
     public void pauseBatch(UUID id) {
         BatchTransfer bt = batchTransferService.findById(id)
                 .orElseThrow(() -> new FileTransferException("Batch not found: " + id, null));
@@ -163,15 +162,14 @@ public class TransferManagementService {
         }
         batchTransferService.updatePausedBy(id, side);
 
-        fileTransferService.findByBatchTransferId(id).stream()
+        List<FileTransfer> paused = fileTransferService.findByBatchTransferId(id).stream()
                 .filter(ft -> isPausable(ft, side))
                 .filter(ft -> pauseRow(ft.getTransferId(), side, false))
-                .forEach(ft -> {
-                    chunkReceiverService.onReceivePaused(ft.getTransferId());
-                    notifyPeerPause(ft, side, ft.getFailureReason());
-                });
+                .toList();
+        paused.forEach(ft -> chunkReceiverService.onReceivePaused(ft.getTransferId()));
 
         batchTransferService.applyChildStatusRollup(id);
+        paused.forEach(ft -> notifyPeerPause(ft, side, ft.getFailureReason()));
     }
 
     public void resumeBatch(UUID id) {
@@ -220,7 +218,6 @@ public class TransferManagementService {
     /**
      * Stops queue loop, stops active child at next chunk boundary.
      */
-    @Transactional
     public void pauseDirectory(UUID id) {
         DirectoryTransfer dt = directoryTransferService.findById(id)
                 .orElseThrow(() -> new FileTransferException("Directory transfer not found: " + id, null));
@@ -239,15 +236,14 @@ public class TransferManagementService {
         }
         directoryTransferService.updatePausedBy(id, side);
 
-        fileTransferService.findByDirectoryTransferId(id).stream()
+        List<FileTransfer> paused = fileTransferService.findByDirectoryTransferId(id).stream()
                 .filter(ft -> isPausable(ft, side))
                 .filter(ft -> pauseRow(ft.getTransferId(), side, false))
-                .forEach(ft -> {
-                    chunkReceiverService.onReceivePaused(ft.getTransferId());
-                    notifyPeerPause(ft, side, ft.getFailureReason());
-                });
+                .toList();
+        paused.forEach(ft -> chunkReceiverService.onReceivePaused(ft.getTransferId()));
 
         directoryTransferService.applyChildStatusRollup(id);
+        paused.forEach(ft -> notifyPeerPause(ft, side, ft.getFailureReason()));
     }
 
     public void resumeDirectory(UUID id) {

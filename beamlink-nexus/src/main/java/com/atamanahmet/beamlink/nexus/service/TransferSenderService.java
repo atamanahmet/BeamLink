@@ -220,7 +220,6 @@ public class TransferSenderService {
         });
     }
 
-    @Transactional
     public void markFailed(UUID transferId, String reason) {
         fileTransferService.findByTransferId(transferId).ifPresent(transfer -> {
             if (fileTransferService.failIfRunning(

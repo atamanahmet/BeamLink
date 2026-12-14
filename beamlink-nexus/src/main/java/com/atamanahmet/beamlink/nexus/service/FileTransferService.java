@@ -146,6 +146,14 @@ public class FileTransferService {
     }
 
     /**
+     * Fails a completed row whose file could not be saved.
+     */
+    @Transactional
+    public int failIfCompleted(UUID transferId, String reason) {
+        return fileTransferRepository.failIfCompleted(transferId, reason);
+    }
+
+    /**
      * Pauses an ACTIVE or PAUSED row with owner, reason and offset.
      */
     @Transactional
