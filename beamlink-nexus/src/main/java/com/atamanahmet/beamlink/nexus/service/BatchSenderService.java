@@ -1,7 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.nexus.domain.FileTransfer;
-import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferRequest;
 import com.atamanahmet.beamlink.common.dto.InitiateBatchTransferResponse;
 import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
@@ -189,11 +188,7 @@ public class BatchSenderService {
      */
     private void failBatchRegister(
             List<FileTransfer> fileTransfers, UUID batchTransferId, String reason) {
-        for (FileTransfer ft : fileTransfers) {
-            ft.setStatus(TransferStatus.FAILED);
-            ft.setFailureReason(reason);
-        }
-        batchTransferService.saveChildren(fileTransfers);
+        batchTransferService.failChildren(fileTransfers, reason);
         batchTransferService.markFailed(batchTransferId);
     }
 

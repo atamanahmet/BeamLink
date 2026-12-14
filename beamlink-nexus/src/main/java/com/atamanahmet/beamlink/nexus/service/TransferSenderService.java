@@ -5,6 +5,7 @@ import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
 import com.atamanahmet.beamlink.common.dto.InitiateTransferResponse;
 import com.atamanahmet.beamlink.common.exception.FileTransferException;
+import com.atamanahmet.beamlink.common.exception.TransferErrorCodes;
 import com.atamanahmet.beamlink.common.exception.TransferProtocolException;
 import com.atamanahmet.beamlink.nexus.http.TransferHttpClient;
 import com.atamanahmet.beamlink.nexus.security.DeviceTokenService;
@@ -12,6 +13,7 @@ import com.atamanahmet.beamlink.common.util.PathNormalizer;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.atamanahmet.beamlink.common.service.SessionLostRule;
+import com.atamanahmet.beamlink.common.service.SendStopRule;
 import com.atamanahmet.beamlink.common.service.RegisterRejectRule;
 @Slf4j
 @Service
@@ -74,26 +77,24 @@ public class TransferSenderService {
             transferHttpClient.registerTransfer(request, transferId, fileName, fileSize);
         } catch (TransferProtocolException e) {
             if (RegisterRejectRule.keepFailed(e.getCode())) {
-                transfer.setStatus(TransferStatus.FAILED);
-                transfer.setFailureReason(e.getMessage());
-                fileTransferService.save(transfer);
+                fileTransferService.failIfRunning(transferId, e.getMessage(), 0L);
             } else {
                 fileTransferService.delete(transfer);
             }
             throw e;
         } catch (FileTransferException e) {
             if (FileTransferErrorRule.isTargetUnreachable(e)) {
-                transfer.setStatus(TransferStatus.FAILED);
-                transfer.setFailureReason(FileTransferErrorRule.TARGET_UNREACHABLE_MESSAGE);
-                fileTransferService.save(transfer);
+                fileTransferService.failIfRunning(
+                        transferId, FileTransferErrorRule.TARGET_UNREACHABLE_MESSAGE, 0L);
             } else {
                 fileTransferService.delete(transfer);
             }
             throw e;
         }
 
-        transfer.setStatus(TransferStatus.ACTIVE);
-        fileTransferService.save(transfer);
+        if (fileTransferService.activateIfPending(transferId) != 1) {
+            notifyCancelIfCancelled(transferId, request.getTargetDeviceId(), request.getTargetIp());
+        }
         log.info("Transfer initiated: {} → {} ({})", fileName, request.getTargetDeviceId(), transferId);
 
         return new InitiateTransferResponse(transferId);
@@ -128,16 +129,39 @@ public class TransferSenderService {
             throw e;
         }
 
+        if (fileTransferService.resumeIfPaused(transferId) != 1) {
+            requireNotFinished(transferId);
+        }
+
         if (targetOffset != transfer.getConfirmedOffset()) {
             log.info("Correcting offset for {} from {} to {} (target state)",
                     transferId, transfer.getConfirmedOffset(), targetOffset);
-            transfer.setConfirmedOffset(targetOffset);
+            fileTransferService.updateProgress(
+                    transferId, targetOffset,
+                    transfer.getLastChunkAt(), transfer.getActiveTransferMs());
         }
+    }
 
-        transfer.setPausedBy(null);
-        transfer.setStatus(TransferStatus.ACTIVE);
-        fileTransferService.save(transfer);
-        fileTransferService.resetIdle(transferId);
+    /**
+     * The target registered the transfer after the user cancelled it here.
+     */
+    private void notifyCancelIfCancelled(UUID transferId, UUID targetDeviceId, String targetIp) {
+        if (getStatus(transferId) == TransferStatus.CANCELLED) {
+            transferHttpClient.notifyCancelToPeer(targetDeviceId, targetIp, transferId);
+        }
+    }
+
+    /**
+     * A finished row answers 409 TRANSFER_NOT_ACTIVE.
+     */
+    private void requireNotFinished(UUID transferId) {
+        TransferStatus status = getStatus(transferId);
+        if (status == TransferStatus.COMPLETED || SendStopRule.shouldStop(status)) {
+            throw new TransferProtocolException(
+                    TransferErrorCodes.TRANSFER_NOT_ACTIVE,
+                    "Transfer is not active",
+                    HttpStatus.CONFLICT);
+        }
     }
 
     public FileTransfer getTransfer(UUID transferId) {
@@ -199,10 +223,9 @@ public class TransferSenderService {
     @Transactional
     public void markFailed(UUID transferId, String reason) {
         fileTransferService.findByTransferId(transferId).ifPresent(transfer -> {
-            transfer.setStatus(TransferStatus.FAILED);
-            transfer.setFailureReason(reason);
-            fileTransferService.save(transfer);
-            if (transfer.getTargetDeviceId() != null && transfer.getTargetIp() != null) {
+            if (fileTransferService.failIfRunning(
+                    transferId, reason, transfer.getConfirmedOffset()) == 1
+                    && transfer.getTargetDeviceId() != null && transfer.getTargetIp() != null) {
                 transferHttpClient.notifyFailToPeer(
                         transfer.getTargetDeviceId(), transfer.getTargetIp(), transferId, reason);
             }
@@ -217,13 +240,8 @@ public class TransferSenderService {
         fileTransferService.findByTransferId(transferId).ifPresent(transfer -> {
             TransferPartyGuard.requireParty(
                     principal, transfer.getSourceDeviceId(), transfer.getTargetDeviceId());
-            TransferStatus s = transfer.getStatus();
-            if (s == TransferStatus.ACTIVE
-                    || s == TransferStatus.PAUSED
-                    || s == TransferStatus.PENDING) {
-                transfer.setStatus(TransferStatus.FAILED);
-                transfer.setFailureReason(reason);
-                fileTransferService.save(transfer);
+            if (fileTransferService.failIfRunning(
+                    transferId, reason, transfer.getConfirmedOffset()) == 1) {
                 log.info("Transfer failed via peer notify: {} ({})", transferId, reason);
             }
         });

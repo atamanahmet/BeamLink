@@ -164,4 +164,12 @@ public class DirectoryTransferService implements GroupTransferService {
     public void saveChildren(List<FileTransfer> fileTransfers) {
         fileTransferService.saveAll(fileTransfers);
     }
+
+    /**
+     * Fails the children that are not finished yet.
+     */
+    public void failChildren(List<FileTransfer> fileTransfers, String reason) {
+        fileTransfers.forEach(ft ->
+                fileTransferService.failIfRunning(ft.getTransferId(), reason, 0L));
+    }
 }

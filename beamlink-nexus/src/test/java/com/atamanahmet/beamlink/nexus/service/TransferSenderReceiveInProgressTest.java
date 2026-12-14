@@ -16,11 +16,11 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TransferSenderReceiveInProgressTest {
@@ -77,7 +77,6 @@ class TransferSenderReceiveInProgressTest {
 
         sender.sendBlocking(transferId, "10.0.0.2", 9000);
 
-        assertThat(transfer.getStatus()).isEqualTo(TransferStatus.PAUSED);
-        assertThat(transfer.getPausedBy()).isEqualTo(PauseOwner.SOURCE);
+        verify(fileTransferService).pauseIfUnfinished(transferId, PauseOwner.SOURCE, null);
     }
 }

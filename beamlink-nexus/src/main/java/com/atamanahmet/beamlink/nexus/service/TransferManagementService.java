@@ -1,7 +1,6 @@
 package com.atamanahmet.beamlink.nexus.service;
 
 import com.atamanahmet.beamlink.common.constants.TransferConstants;
-import java.time.Instant;
 import com.atamanahmet.beamlink.common.service.ConfirmationRule;
 import com.atamanahmet.beamlink.nexus.domain.BatchTransfer;
 import com.atamanahmet.beamlink.nexus.domain.DirectoryTransfer;
@@ -98,8 +97,7 @@ public class TransferManagementService {
         }
         FileTransfer ft = fileTransferService.findByTransferId(id)
                 .orElseThrow(() -> new FileTransferException("Transfer not found: " + id, null));
-        ft.setSpeedLimitMbps(limitMbps);
-        fileTransferService.save(ft);
+        fileTransferService.updateSpeedLimit(ft.getTransferId(), limitMbps);
         transferSpeedLimiter.clearTransfer(id);
     }
 
@@ -174,11 +172,8 @@ public class TransferManagementService {
 
         fileTransferService.findByBatchTransferId(id).stream()
                 .filter(ft -> isPausable(ft, side))
+                .filter(ft -> pauseRow(ft.getTransferId(), side, false))
                 .forEach(ft -> {
-                    ft.setStatus(TransferStatus.PAUSED);
-                    ft.setPausedBy(side);
-                    ft.setStalledAt(null);
-                    fileTransferService.save(ft);
                     chunkReceiverService.onReceivePaused(ft.getTransferId());
                     notifyPeerPause(ft, side, ft.getFailureReason());
                 });
@@ -204,8 +199,8 @@ public class TransferManagementService {
                 fileTransferService.findByBatchTransferIdAndStatus(id, TransferStatus.PAUSED);
         if (side == PauseOwner.TARGET) {
             receiveAcceptanceService.createFiles(paused);
-            paused.forEach(ft -> ft.setStalledAt(null));
             paused.forEach(this::resumeReceive);
+            paused.forEach(ft -> fileTransferService.clearStalled(ft.getTransferId()));
             bt.setPausedBy(null);
             bt.setStatus(GroupTransferStatus.ACTIVE);
             batchTransferService.save(bt);
@@ -258,11 +253,8 @@ public class TransferManagementService {
 
         fileTransferService.findByDirectoryTransferId(id).stream()
                 .filter(ft -> isPausable(ft, side))
+                .filter(ft -> pauseRow(ft.getTransferId(), side, false))
                 .forEach(ft -> {
-                    ft.setStatus(TransferStatus.PAUSED);
-                    ft.setPausedBy(side);
-                    ft.setStalledAt(null);
-                    fileTransferService.save(ft);
                     chunkReceiverService.onReceivePaused(ft.getTransferId());
                     notifyPeerPause(ft, side, ft.getFailureReason());
                 });
@@ -289,8 +281,8 @@ public class TransferManagementService {
                 fileTransferService.findByDirectoryTransferIdAndStatus(id, TransferStatus.PAUSED);
         if (side == PauseOwner.TARGET) {
             receiveAcceptanceService.createFiles(paused);
-            paused.forEach(ft -> ft.setStalledAt(null));
             paused.forEach(this::resumeReceive);
+            paused.forEach(ft -> fileTransferService.clearStalled(ft.getTransferId()));
             dt.setPausedBy(null);
             dt.setStatus(GroupTransferStatus.ACTIVE);
             directoryTransferService.save(dt);
@@ -430,8 +422,9 @@ public class TransferManagementService {
 
     /**
      * Asks the sender first, so the local row stays paused when the peer fails.
+     * Returns false when the row is no longer paused.
      */
-    private void resumeReceive(FileTransfer ft) {
+    private boolean resumeReceive(FileTransfer ft) {
         if (DiskReserveRule.CODE.equals(ft.getFailureReason())) {
             long remaining = Math.max(0L, ft.getFileSize() - ft.getConfirmedOffset());
             if (!DiskReserveRule.allowed(
@@ -444,8 +437,7 @@ public class TransferManagementService {
         if (ft.getFileSize() > 0L) {
             requestPeerResume(ft);
         }
-        ft.setFailureReason(null);
-        resumeReceiveRow(ft);
+        return resumeReceiveRow(ft);
     }
 
     private List<FileTransfer> cancelAllLocally(List<FileTransfer> transfers) {
@@ -488,16 +480,33 @@ public class TransferManagementService {
 
     /**
      * A group file with no bytes goes back to PENDING so the stall check ignores it.
+     * Returns false when the row is no longer paused.
      */
-    private void resumeReceiveRow(FileTransfer ft) {
+    private boolean resumeReceiveRow(FileTransfer ft) {
         boolean queued = isQueuedReceive(ft);
-        ft.setPausedBy(null);
-        ft.setStatus(queued ? TransferStatus.PENDING : TransferStatus.ACTIVE);
-        fileTransferService.save(ft);
-        fileTransferService.resetIdle(ft.getTransferId());
+        TransferStatus next = queued ? TransferStatus.PENDING : TransferStatus.ACTIVE;
+        if (fileTransferService.reopenIfPaused(ft.getTransferId(), next) != 1) {
+            return false;
+        }
         if (!queued) {
             receiveStallTracker.touch(ft.getTransferId());
         }
+        return true;
+    }
+
+    /**
+     * Pauses an unfinished row and sets or clears its stall mark. False when the row is finished.
+     */
+    private boolean pauseRow(UUID transferId, PauseOwner side, boolean stalled) {
+        if (fileTransferService.pauseIfUnfinished(transferId, side, null) != 1) {
+            return false;
+        }
+        if (stalled) {
+            fileTransferService.markStalled(transferId);
+        } else {
+            fileTransferService.clearStalled(transferId);
+        }
+        return true;
     }
 
     private void pauseFileTransfer(FileTransfer ft, boolean stalled) {
@@ -513,14 +522,10 @@ public class TransferManagementService {
         if (side == null) {
             throw new IllegalArgumentException("pausedBy required");
         }
-        ft.setStatus(TransferStatus.PAUSED);
-        ft.setPausedBy(side);
-        if (!stalled) {
-            ft.setStalledAt(null);
-        } else if (ft.getStalledAt() == null) {
-            ft.setStalledAt(Instant.now());
+        if (!pauseRow(ft.getTransferId(), side, stalled)) {
+            unfinishedStatus(ft.getTransferId());
+            return;
         }
-        fileTransferService.save(ft);
         chunkReceiverService.onReceivePaused(ft.getTransferId());
         notifyPeerPause(ft, side, stalled ? TransferConstants.STALL_REASON : ft.getFailureReason());
     }
@@ -535,15 +540,16 @@ public class TransferManagementService {
         if (!ResumePolicy.canResume(resumePolicyStore.getMode(), side, ft.getPausedBy())) {
             throw resumeForbidden();
         }
-        ft.setStalledAt(null);
         if (side == PauseOwner.TARGET) {
             receiveAcceptanceService.createFiles(List.of(ft));
-            resumeReceive(ft);
+            if (!resumeReceive(ft)) {
+                unfinishedStatus(ft.getTransferId());
+                return;
+            }
+            fileTransferService.clearStalled(ft.getTransferId());
             chunkReceiverService.completeReceiveIfEmpty(ft);
             return;
         }
-        ft.setPausedBy(null);
-        fileTransferService.save(ft);
         transferSenderService.resume(ft.getTransferId());
         notifyPeerResume(ft);
         if (ft.getTargetIp() != null && ft.getTargetPort() != null) {

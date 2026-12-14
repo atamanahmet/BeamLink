@@ -205,6 +205,25 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             @Param("reason") String reason);
 
     /**
+     * Reopens a PAUSED receive as ACTIVE or PENDING and clears the pause owner and reason.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = :status,
+                ft.pausedBy = null,
+                ft.failureReason = null,
+                ft.idleMinutes = 0
+            WHERE ft.transferId = :transferId
+              AND ft.status = PAUSED
+            """)
+    int reopenIfPaused(@Param("transferId") UUID transferId, @Param("status") TransferStatus status);
+
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE FileTransfer ft SET ft.speedLimitMbps = :limit WHERE ft.transferId = :transferId")
+    int updateSpeedLimit(@Param("transferId") UUID transferId, @Param("limit") Double limit);
+
+    /**
      * Marks the start of a stall. An earlier mark stays.
      */
     @Modifying(clearAutomatically = true)
@@ -221,10 +240,6 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
     int clearStalled(@Param("transferId") UUID transferId);
 
     List<FileTransfer> findByStatusAndStalledAtIsNotNull(TransferStatus status);
-
-    @Modifying(clearAutomatically = true)
-    @Query("UPDATE FileTransfer ft SET ft.idleMinutes = 0 WHERE ft.transferId = :transferId")
-    int resetIdle(@Param("transferId") UUID transferId);
 
     /**
      * Adds idle time to unfinished rows and to completed files of groups that are still running.
