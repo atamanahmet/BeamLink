@@ -80,6 +80,14 @@ public class BatchTransferService implements GroupTransferService {
         fileTransferService.saveAll(fileTransfers);
     }
 
+    /**
+     * Fails the children that are not finished yet.
+     */
+    public void failChildren(List<FileTransfer> fileTransfers, String reason) {
+        fileTransfers.forEach(ft ->
+                fileTransferService.failIfRunning(ft.getTransferId(), reason, 0L));
+    }
+
     @Override
     public UUID getGroupId() {
         throw new UnsupportedOperationException(

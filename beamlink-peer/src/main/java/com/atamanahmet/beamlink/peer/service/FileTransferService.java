@@ -165,6 +165,19 @@ public class FileTransferService {
         return fileTransferRepository.pauseIfUnfinished(transferId, pausedBy, reason);
     }
 
+    /**
+     * Reopens a PAUSED receive with the given status.
+     */
+    @Transactional
+    public int reopenIfPaused(UUID transferId, TransferStatus status) {
+        return fileTransferRepository.reopenIfPaused(transferId, status);
+    }
+
+    @Transactional
+    public int updateSpeedLimit(UUID transferId, Double limitMbps) {
+        return fileTransferRepository.updateSpeedLimit(transferId, limitMbps);
+    }
+
     @Transactional
     public int markStalled(UUID transferId) {
         return fileTransferRepository.markStalled(transferId, Instant.now());
@@ -177,11 +190,6 @@ public class FileTransferService {
 
     public List<FileTransfer> findStalledPaused() {
         return fileTransferRepository.findByStatusAndStalledAtIsNotNull(TransferStatus.PAUSED);
-    }
-
-    @Transactional
-    public int resetIdle(UUID transferId) {
-        return fileTransferRepository.resetIdle(transferId);
     }
 
     @Transactional

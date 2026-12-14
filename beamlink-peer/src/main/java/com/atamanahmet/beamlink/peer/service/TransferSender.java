@@ -108,7 +108,9 @@ public class TransferSender {
                 log.info("Correcting start offset for {} from {} to {}",
                         transferId, transfer.getConfirmedOffset(), startOffset);
                 transfer.setConfirmedOffset(startOffset);
-                fileTransferService.save(transfer);
+                fileTransferService.updateProgress(
+                        transferId, transfer.getConfirmedOffset(),
+                        transfer.getLastChunkAt(), transfer.getActiveTransferMs());
             }
             maxConfirmed.set(startOffset);
 
@@ -198,7 +200,9 @@ public class TransferSender {
                     log.info("Correcting resume offset for {} from {} to {}",
                             transferId, resumed.getConfirmedOffset(), offset);
                     resumed.setConfirmedOffset(offset);
-                    fileTransferService.save(resumed);
+                    fileTransferService.updateProgress(
+                            transferId, resumed.getConfirmedOffset(),
+                            resumed.getLastChunkAt(), resumed.getActiveTransferMs());
                 }
                 maxConfirmed.set(offset);
                 raf.seek(offset);
@@ -233,7 +237,9 @@ public class TransferSender {
                     offset = expectedOffset;
                     maxConfirmed.set(expectedOffset);
                     current.setConfirmedOffset(expectedOffset);
-                    fileTransferService.save(current);
+                    fileTransferService.updateProgress(
+                            transferId, current.getConfirmedOffset(),
+                            current.getLastChunkAt(), current.getActiveTransferMs());
                     raf.seek(expectedOffset);
                     continue;
                 }
@@ -303,11 +309,9 @@ public class TransferSender {
                 PauseOwner pausedBy = e.getPausedBy() != null
                         ? e.getPausedBy()
                         : PauseOwner.TARGET;
-                holdForPeerPause(transfer, pausedBy, e.getPauseReason());
-                if (DiskReserveRule.CODE.equals(e.getCode())) {
-                    transfer.setFailureReason(DiskReserveRule.CODE);
-                    fileTransferService.save(transfer);
-                }
+                holdForPeerPause(
+                        transfer.getTransferId(), pausedBy, e.getPauseReason(),
+                        DiskReserveRule.CODE.equals(e.getCode()) ? DiskReserveRule.CODE : null);
             } else if ("TRANSFER_ABORTED".equals(e.getCode())) {
                 flushProgress(
                         transfer.getTransferId(), maxConfirmed, lastProgressSaveAt);
@@ -566,19 +570,25 @@ public class TransferSender {
     }
 
     /**
-     * Holds local send when the peer reports TRANSFER_PAUSED.
+     * Holds local send when the peer reports TRANSFER_PAUSED. A finished row stays as it is.
+     * A null failure reason keeps the old one.
      */
-    private void holdForPeerPause(FileTransfer transfer, PauseOwner pausedBy, String reason) {
-        if (pausedBy == null) {
-            throw new IllegalArgumentException("pausedBy required");
+    private void holdForPeerPause(
+            UUID transferId, PauseOwner pausedBy, String pauseReason, String failureReason) {
+        FileTransfer current = fileTransferService.findByTransferId(transferId).orElse(null);
+        if (current == null) {
+            return;
         }
-        PauseOwner resolved = PausedByResolver.resolvePausedBy(transfer.getPausedBy(), pausedBy);
-        transfer.setStatus(TransferStatus.PAUSED);
-        transfer.setPausedBy(resolved);
-        transfer.setStalledAt(TransferConstants.STALL_REASON.equals(reason) ? Instant.now() : null);
-        fileTransferService.save(transfer);
-        log.info("Holding send for peer pause transferId={} pausedBy={}",
-                transfer.getTransferId(), resolved);
+        PauseOwner resolved = PausedByResolver.resolvePausedBy(current.getPausedBy(), pausedBy);
+        if (fileTransferService.pauseIfUnfinished(transferId, resolved, failureReason) != 1) {
+            return;
+        }
+        if (TransferConstants.STALL_REASON.equals(pauseReason)) {
+            fileTransferService.markStalled(transferId);
+        } else {
+            fileTransferService.clearStalled(transferId);
+        }
+        log.info("Holding send for peer pause transferId={} pausedBy={}", transferId, resolved);
     }
 
     /**
@@ -623,10 +633,10 @@ public class TransferSender {
     private void markPausedSource(FileTransfer transfer, String reason) {
         PauseOwner resolved = PausedByResolver.resolvePausedBy(
                 transfer.getPausedBy(), PauseOwner.SOURCE);
-        transfer.setStatus(TransferStatus.PAUSED);
-        transfer.setPausedBy(resolved);
-        fileTransferService.save(transfer);
         transferLocks.remove(transfer.getTransferId());
+        if (fileTransferService.pauseIfUnfinished(transfer.getTransferId(), resolved, null) != 1) {
+            return;
+        }
         if (transfer.getTargetIp() != null && transfer.getTargetPort() != null) {
             transferHttpClient.notifyPauseToPeer(
                     transfer.getTargetIp(),
@@ -644,10 +654,10 @@ public class TransferSender {
         PauseOwner local = sideResolver.resolve(
                 transfer.getSourceDeviceId(), transfer.getTargetDeviceId(), transfer.getTargetIp());
         PauseOwner offline = TransferSideResolver.opposite(local);
-        transfer.setStatus(TransferStatus.PAUSED);
-        transfer.setPausedBy(offline);
-        fileTransferService.save(transfer);
         transferLocks.remove(transfer.getTransferId());
+        if (fileTransferService.pauseIfUnfinished(transfer.getTransferId(), offline, null) != 1) {
+            return;
+        }
         log.info("Paused unreachable peer transferId={} pausedBy={}",
                 transfer.getTransferId(), offline);
     }

@@ -4,6 +4,7 @@ import com.atamanahmet.beamlink.common.exception.ForbiddenException;
 import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
+import com.atamanahmet.beamlink.common.dto.InitiateTransferRequest;
 import com.atamanahmet.beamlink.peer.config.NexusMdnsDiscovery;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
@@ -31,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +40,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.times;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -103,6 +108,12 @@ class FileTransferStatusSafeWriteTest {
 
     @Autowired
     private TransferExpiryJob expiryJob;
+
+    @Autowired
+    private TransferSenderService transferSenderService;
+
+    @MockitoBean
+    private DeviceService deviceService;
 
     @Autowired
     private TransferExpiryService expiryService;
@@ -437,6 +448,128 @@ class FileTransferStatusSafeWriteTest {
         assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
                 .contains(terminal);
         verifyNoInteractions(groupTransferAsyncSender);
+    }
+
+    /**
+     * The sender holds its own copy of the row while the chunk is in flight.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void cancelDuringPausedAnswerStaysCancelled(@TempDir Path tempDir) throws Exception {
+        Path source = Files.write(tempDir.resolve("a.bin"), new byte[] {1});
+        FileTransfer row = runningRow(TransferStatus.ACTIVE, source.toString());
+        fileTransferService.save(row);
+        when(transferHttpClient.baseUrl(eq("10.0.0.2"), eq(9000))).thenReturn("https://10.0.0.2:9000");
+        HttpResponse<String> paused = mock(HttpResponse.class);
+        when(paused.statusCode()).thenReturn(409);
+        when(paused.body()).thenReturn("{\"code\":\"TRANSFER_PAUSED\",\"pausedBy\":\"TARGET\"}");
+        when(transferHttpClient.exchange(any(), eq("10.0.0.2"), eq(9000))).thenAnswer(inv -> {
+            cancel(row);
+            return paused;
+        });
+
+        transferSender.sendBlocking(row.getTransferId(), "10.0.0.2", 9000);
+
+        assertCancelled(row);
+    }
+
+    @Test
+    void cancelDuringPauseStaysCancelled() {
+        FileTransfer row = runningRow(TransferStatus.ACTIVE, null);
+        fileTransferService.save(row);
+        when(sideResolver.resolve(any(), any(), any())).thenAnswer(inv -> {
+            cancel(row);
+            return PauseOwner.SOURCE;
+        });
+
+        assertThatThrownBy(() -> transferManagementService.pauseSingle(row.getTransferId()))
+                .isInstanceOfSatisfying(TransferProtocolException.class, e ->
+                        assertThat(e.getCode()).isEqualTo(TransferErrorCodes.TRANSFER_NOT_ACTIVE));
+
+        assertCancelled(row);
+    }
+
+    @Test
+    void cancelDuringGroupPauseStaysCancelled() {
+        UUID batchId = UUID.randomUUID();
+        batchTransferService.create(
+                batchId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000, 2, 2L, null);
+        batchTransferService.markActive(batchId);
+        List<FileTransfer> rows = List.of(
+                runningRow(TransferStatus.ACTIVE, null), runningRow(TransferStatus.ACTIVE, null));
+        rows.forEach(row -> {
+            row.setBatchTransferId(batchId);
+            row.setTargetIp("10.0.0.2");
+            row.setTargetPort(9000);
+        });
+        fileTransferService.saveAll(rows);
+        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+        List<UUID> notified = new ArrayList<>();
+        doAnswer(inv -> {
+            UUID pausedId = inv.getArgument(2);
+            notified.add(pausedId);
+            rows.stream()
+                    .filter(row -> !notified.contains(row.getTransferId()))
+                    .forEach(this::cancel);
+            return null;
+        }).when(transferHttpClient).notifyPauseToPeer(any(), anyInt(), any(), any(), any());
+
+        transferManagementService.pauseBatch(batchId);
+
+        assertThat(rows)
+                .extracting(row -> fileTransferService
+                        .findStatusByTransferId(row.getTransferId()).orElseThrow())
+                .containsExactlyInAnyOrder(TransferStatus.PAUSED, TransferStatus.CANCELLED);
+    }
+
+    @Test
+    void cancelWhileAskingSenderToResumeStaysCancelled() {
+        FileTransfer row = runningRow(TransferStatus.PAUSED, null);
+        row.setPausedBy(PauseOwner.TARGET);
+        row.setSourceIp("10.0.0.2");
+        row.setSourcePort(9000);
+        fileTransferService.save(row);
+        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.TARGET);
+        doAnswer(inv -> {
+            cancel(row);
+            return null;
+        }).when(transferHttpClient).requestResumeFromPeer(any(), anyInt(), any());
+
+        assertThatThrownBy(() -> transferManagementService.resumeSingle(row.getTransferId()))
+                .isInstanceOfSatisfying(TransferProtocolException.class, e ->
+                        assertThat(e.getCode()).isEqualTo(TransferErrorCodes.TRANSFER_NOT_ACTIVE));
+
+        assertCancelled(row);
+    }
+
+    @Test
+    void cancelDuringRegisterStaysCancelled(@TempDir Path tempDir) throws Exception {
+        Path source = Files.write(tempDir.resolve("a.bin"), new byte[] {1});
+        InitiateTransferRequest request = new InitiateTransferRequest();
+        request.setFilePath(source.toString());
+        request.setTargetDeviceId(UUID.randomUUID());
+        request.setTargetIp("10.0.0.2");
+        request.setTargetPort(9000);
+        when(deviceService.getDeviceId()).thenReturn(UUID.randomUUID());
+        doAnswer(inv -> {
+            fileTransferService.cancelIfRunning(inv.getArgument(1), 0L);
+            return null;
+        }).when(transferHttpClient).registerTransfer(any(), any(), any(), any(), anyLong());
+
+        UUID transferId = transferSenderService.initiate(request).getTransferId();
+
+        assertThat(fileTransferService.findStatusByTransferId(transferId))
+                .contains(TransferStatus.CANCELLED);
+        verify(transferHttpClient).notifyCancelToPeer("10.0.0.2", 9000, transferId);
+    }
+
+    private void cancel(FileTransfer row) {
+        fileTransferService.cancelIfRunning(row.getTransferId(), 0L);
+    }
+
+    private void assertCancelled(FileTransfer row) {
+        assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
+                .contains(TransferStatus.CANCELLED);
     }
 
     @ParameterizedTest

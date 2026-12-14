@@ -271,7 +271,7 @@ class TransferPartyServiceGuardTest {
 
         sender.applyFailNotify(id, "x", target);
 
-        assertThat(ft.getStatus()).isEqualTo(TransferStatus.FAILED);
+        verify(fileTransferService).failIfRunning(id, "x", 0L);
     }
 
     @Test
