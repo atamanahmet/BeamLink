@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.UUID;
 
 import com.atamanahmet.beamlink.peer.service.GroupTransferContext;
-import com.atamanahmet.beamlink.common.service.GroupStatusRollup;
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -137,12 +136,8 @@ public class TransferStartupJob implements ApplicationRunner {
             if (side == null) {
                 throw new IllegalArgumentException("pausedBy required");
             }
-            dt.setPausedBy(side);
-            List<FileTransfer> children = fileTransferService
-                    .findByDirectoryTransferId(dt.getDirectoryTransferId());
-            dt.setStatus(GroupStatusRollup.fromChildren(
-                    children.stream().map(FileTransfer::getStatus).toList()));
-            directoryTransferService.save(dt);
+            directoryTransferService.updatePausedBy(dt.getDirectoryTransferId(), side);
+            directoryTransferService.applyChildStatusRollup(dt.getDirectoryTransferId());
             log.info("Paused interrupted directory transfer on startup: {} ({})",
                     dt.getDirectoryName(), dt.getDirectoryTransferId());
 
@@ -180,12 +175,8 @@ public class TransferStartupJob implements ApplicationRunner {
             if (side == null) {
                 throw new IllegalArgumentException("pausedBy required");
             }
-            bt.setPausedBy(side);
-            List<FileTransfer> children = fileTransferService
-                    .findByBatchTransferId(bt.getBatchTransferId());
-            bt.setStatus(GroupStatusRollup.fromChildren(
-                    children.stream().map(FileTransfer::getStatus).toList()));
-            batchTransferService.save(bt);
+            batchTransferService.updatePausedBy(bt.getBatchTransferId(), side);
+            batchTransferService.applyChildStatusRollup(bt.getBatchTransferId());
             log.info("Paused interrupted batch transfer on startup: {}", bt.getBatchTransferId());
 
             if (deviceConfig.isAutoResumeGroupTransfers()) {

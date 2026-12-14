@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.UUID;
 
 import com.atamanahmet.beamlink.common.service.DiskReserveRule;
-import com.atamanahmet.beamlink.common.service.GroupStatusRollup;
 import com.atamanahmet.beamlink.common.service.PausedByResolver;
 import com.atamanahmet.beamlink.common.service.ResumePolicy;
 import com.atamanahmet.beamlink.common.service.SendStopRule;
@@ -116,15 +115,12 @@ public class TransferManagementService {
      * Cancels every unfinished child, then tells the peer about those.
      */
     public void cancelBatch(UUID id) {
-        BatchTransfer bt = batchTransferService.findById(id)
+        batchTransferService.findById(id)
                 .orElseThrow(() -> new FileTransferException("Batch not found: " + id, null));
 
         List<FileTransfer> cancelled = cancelAllLocally(fileTransferService.findByBatchTransferId(id));
 
-        List<FileTransfer> children = fileTransferService.findByBatchTransferId(id);
-        bt.setStatus(GroupStatusRollup.fromChildren(
-                children.stream().map(FileTransfer::getStatus).toList()));
-        batchTransferService.save(bt);
+        batchTransferService.applyChildStatusRollup(id);
         cancelled.forEach(this::notifyPeerCancel);
     }
 
@@ -132,15 +128,12 @@ public class TransferManagementService {
      * Cancels every unfinished child, then tells the peer about those.
      */
     public void cancelDirectory(UUID id) {
-        DirectoryTransfer dt = directoryTransferService.findById(id)
+        directoryTransferService.findById(id)
                 .orElseThrow(() -> new FileTransferException("Directory transfer not found: " + id, null));
 
         List<FileTransfer> cancelled = cancelAllLocally(fileTransferService.findByDirectoryTransferId(id));
 
-        List<FileTransfer> children = fileTransferService.findByDirectoryTransferId(id);
-        dt.setStatus(GroupStatusRollup.fromChildren(
-                children.stream().map(FileTransfer::getStatus).toList()));
-        directoryTransferService.save(dt);
+        directoryTransferService.applyChildStatusRollup(id);
         cancelled.forEach(this::notifyPeerCancel);
     }
 
@@ -168,7 +161,7 @@ public class TransferManagementService {
         if (side == null) {
             throw new IllegalArgumentException("pausedBy required");
         }
-        bt.setPausedBy(side);
+        batchTransferService.updatePausedBy(id, side);
 
         fileTransferService.findByBatchTransferId(id).stream()
                 .filter(ft -> isPausable(ft, side))
@@ -178,10 +171,7 @@ public class TransferManagementService {
                     notifyPeerPause(ft, side, ft.getFailureReason());
                 });
 
-        List<FileTransfer> children = fileTransferService.findByBatchTransferId(id);
-        bt.setStatus(GroupStatusRollup.fromChildren(
-                children.stream().map(FileTransfer::getStatus).toList()));
-        batchTransferService.save(bt);
+        batchTransferService.applyChildStatusRollup(id);
     }
 
     public void resumeBatch(UUID id) {
@@ -201,14 +191,12 @@ public class TransferManagementService {
             receiveAcceptanceService.createFiles(paused);
             paused.forEach(this::resumeReceive);
             paused.forEach(ft -> fileTransferService.clearStalled(ft.getTransferId()));
-            bt.setPausedBy(null);
-            bt.setStatus(GroupTransferStatus.ACTIVE);
-            batchTransferService.save(bt);
+            batchTransferService.updatePausedBy(id, null);
+            batchTransferService.updateStatus(id, GroupTransferStatus.ACTIVE);
             paused.forEach(chunkReceiverService::completeReceiveIfEmpty);
             return;
         }
-        bt.setPausedBy(null);
-        batchTransferService.save(bt);
+        batchTransferService.updatePausedBy(id, null);
         paused.forEach(ft -> {
             fileTransferService.resumeIfPaused(ft.getTransferId());
             notifyPeerResume(ft);
@@ -249,7 +237,7 @@ public class TransferManagementService {
         if (side == null) {
             throw new IllegalArgumentException("pausedBy required");
         }
-        dt.setPausedBy(side);
+        directoryTransferService.updatePausedBy(id, side);
 
         fileTransferService.findByDirectoryTransferId(id).stream()
                 .filter(ft -> isPausable(ft, side))
@@ -259,10 +247,7 @@ public class TransferManagementService {
                     notifyPeerPause(ft, side, ft.getFailureReason());
                 });
 
-        List<FileTransfer> children = fileTransferService.findByDirectoryTransferId(id);
-        dt.setStatus(GroupStatusRollup.fromChildren(
-                children.stream().map(FileTransfer::getStatus).toList()));
-        directoryTransferService.save(dt);
+        directoryTransferService.applyChildStatusRollup(id);
     }
 
     public void resumeDirectory(UUID id) {
@@ -283,14 +268,12 @@ public class TransferManagementService {
             receiveAcceptanceService.createFiles(paused);
             paused.forEach(this::resumeReceive);
             paused.forEach(ft -> fileTransferService.clearStalled(ft.getTransferId()));
-            dt.setPausedBy(null);
-            dt.setStatus(GroupTransferStatus.ACTIVE);
-            directoryTransferService.save(dt);
+            directoryTransferService.updatePausedBy(id, null);
+            directoryTransferService.updateStatus(id, GroupTransferStatus.ACTIVE);
             paused.forEach(chunkReceiverService::completeReceiveIfEmpty);
             return;
         }
-        dt.setPausedBy(null);
-        directoryTransferService.save(dt);
+        directoryTransferService.updatePausedBy(id, null);
         paused.forEach(ft -> {
             fileTransferService.resumeIfPaused(ft.getTransferId());
             notifyPeerResume(ft);

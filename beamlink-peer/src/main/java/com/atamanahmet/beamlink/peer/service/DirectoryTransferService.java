@@ -1,5 +1,7 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import org.springframework.transaction.annotation.Transactional;
 import com.atamanahmet.beamlink.peer.domain.DirectoryTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
@@ -114,51 +116,39 @@ public class DirectoryTransferService implements GroupTransferService {
     }
 
     @Override
+    @Transactional
     public void markActive(UUID groupId) {
-        DirectoryTransfer dt = get(groupId);
-        dt.setStatus(GroupTransferStatus.ACTIVE);
-        directoryTransferRepository.save(dt);
+        updateStatus(groupId, GroupTransferStatus.ACTIVE);
     }
 
     @Override
-    public void markCompleted(UUID groupId) {
-        DirectoryTransfer dt = get(groupId);
-        dt.setStatus(GroupTransferStatus.COMPLETED);
-        dt.setCompletedAt(Instant.now());
-        directoryTransferRepository.save(dt);
-    }
-
-    @Override
-    public void markPartial(UUID groupId) {
-        DirectoryTransfer dt = get(groupId);
-        dt.setStatus(GroupTransferStatus.PARTIAL);
-        directoryTransferRepository.save(dt);
-    }
-
-    @Override
+    @Transactional
     public void markFailed(UUID groupId) {
-        DirectoryTransfer dt = get(groupId);
-        dt.setStatus(GroupTransferStatus.FAILED);
-        directoryTransferRepository.save(dt);
+        updateStatus(groupId, GroupTransferStatus.FAILED);
     }
 
     @Override
-    public void markCancelled(UUID groupId) {
-        DirectoryTransfer dt = get(groupId);
-        dt.setStatus(GroupTransferStatus.CANCELLED);
-        directoryTransferRepository.save(dt);
-    }
-
-    @Override
+    @Transactional
     public void applyChildStatusRollup(UUID groupId) {
-        DirectoryTransfer dt = get(groupId);
-        GroupTransferStatus status = GroupStatusRollup.fromChildren(
-                getAllChildren(groupId).stream().map(FileTransfer::getStatus).toList());
-        dt.setStatus(status);
-        if (status == GroupTransferStatus.COMPLETED) {
-            dt.setCompletedAt(Instant.now());
-        }
-        directoryTransferRepository.save(dt);
+        updateStatus(groupId, GroupStatusRollup.fromChildren(
+                getAllChildren(groupId).stream().map(FileTransfer::getStatus).toList()));
+    }
+
+    /**
+     * Sets the group status. A finished group keeps its status.
+     */
+    @Transactional
+    public void updateStatus(UUID groupId, GroupTransferStatus status) {
+        directoryTransferRepository.updateStatusIfUnfinished(
+                groupId, status, status == GroupTransferStatus.COMPLETED ? Instant.now() : null);
+    }
+
+    /**
+     * Sets or clears the pause owner of an unfinished group.
+     */
+    @Transactional
+    public void updatePausedBy(UUID groupId, PauseOwner pausedBy) {
+        directoryTransferRepository.updatePausedByIfUnfinished(groupId, pausedBy);
     }
 
     public void saveChildren(List<FileTransfer> fileTransfers) {

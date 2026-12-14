@@ -563,6 +563,79 @@ class FileTransferStatusSafeWriteTest {
         verify(transferHttpClient).notifyCancelToPeer("10.0.0.2", 9000, transferId);
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void cancelWhileResumingGroupStaysCancelled(boolean directory) {
+        UUID groupId = UUID.randomUUID();
+        createGroup(groupId, directory);
+        setGroupStatus(groupId, directory, GroupTransferStatus.PAUSED);
+        FileTransfer row = runningRow(TransferStatus.PAUSED, null);
+        row.setPausedBy(PauseOwner.TARGET);
+        row.setSourceIp("10.0.0.2");
+        row.setSourcePort(9000);
+        if (directory) {
+            row.setDirectoryTransferId(groupId);
+        } else {
+            row.setBatchTransferId(groupId);
+        }
+        fileTransferService.save(row);
+        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.TARGET);
+        doAnswer(inv -> {
+            cancel(row);
+            groupService(directory).applyChildStatusRollup(groupId);
+            return null;
+        }).when(transferHttpClient).requestResumeFromPeer(any(), anyInt(), any());
+
+        if (directory) {
+            transferManagementService.resumeDirectory(groupId);
+        } else {
+            transferManagementService.resumeBatch(groupId);
+        }
+
+        assertThat(groupService(directory).getStatus(groupId))
+                .isEqualTo(GroupTransferStatus.CANCELLED);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, CANCELLED", "false, COMPLETED", "true, CANCELLED", "true, COMPLETED"})
+    void finishedGroupIsNotReopened(boolean directory, GroupTransferStatus finished) {
+        UUID groupId = UUID.randomUUID();
+        createGroup(groupId, directory);
+        setGroupStatus(groupId, directory, finished);
+
+        groupService(directory).markActive(groupId);
+        groupService(directory).markFailed(groupId);
+
+        assertThat(groupService(directory).getStatus(groupId)).isEqualTo(finished);
+    }
+
+    private void createGroup(UUID groupId, boolean directory) {
+        if (directory) {
+            directoryTransferService.create(
+                    groupId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000,
+                    "dir", "dir", 1, 1L, List.of(), null);
+        } else {
+            batchTransferService.create(
+                    groupId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000, 1, 1L, null);
+        }
+    }
+
+    private void setGroupStatus(UUID groupId, boolean directory, GroupTransferStatus status) {
+        if (directory) {
+            DirectoryTransfer group = directoryTransferService.findById(groupId).orElseThrow();
+            group.setStatus(status);
+            directoryTransferService.save(group);
+        } else {
+            BatchTransfer group = batchTransferService.findById(groupId).orElseThrow();
+            group.setStatus(status);
+            batchTransferService.save(group);
+        }
+    }
+
+    private GroupTransferService groupService(boolean directory) {
+        return directory ? directoryTransferService : batchTransferService;
+    }
+
     private void cancel(FileTransfer row) {
         fileTransferService.cancelIfRunning(row.getTransferId(), 0L);
     }

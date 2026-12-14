@@ -1,5 +1,7 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
+import org.springframework.transaction.annotation.Transactional;
 import com.atamanahmet.beamlink.peer.domain.BatchTransfer;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
 import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
@@ -121,50 +123,38 @@ public class BatchTransferService implements GroupTransferService {
     }
 
     @Override
+    @Transactional
     public void markActive(UUID groupId) {
-        BatchTransfer bt = get(groupId);
-        bt.setStatus(GroupTransferStatus.ACTIVE);
-        batchTransferRepository.save(bt);
+        updateStatus(groupId, GroupTransferStatus.ACTIVE);
     }
 
     @Override
-    public void markCompleted(UUID groupId) {
-        BatchTransfer bt = get(groupId);
-        bt.setStatus(GroupTransferStatus.COMPLETED);
-        bt.setCompletedAt(Instant.now());
-        batchTransferRepository.save(bt);
-    }
-
-    @Override
-    public void markPartial(UUID groupId) {
-        BatchTransfer bt = get(groupId);
-        bt.setStatus(GroupTransferStatus.PARTIAL);
-        batchTransferRepository.save(bt);
-    }
-
-    @Override
+    @Transactional
     public void markFailed(UUID groupId) {
-        BatchTransfer bt = get(groupId);
-        bt.setStatus(GroupTransferStatus.FAILED);
-        batchTransferRepository.save(bt);
+        updateStatus(groupId, GroupTransferStatus.FAILED);
     }
 
     @Override
-    public void markCancelled(UUID groupId) {
-        BatchTransfer bt = get(groupId);
-        bt.setStatus(GroupTransferStatus.CANCELLED);
-        batchTransferRepository.save(bt);
-    }
-
-    @Override
+    @Transactional
     public void applyChildStatusRollup(UUID groupId) {
-        BatchTransfer bt = get(groupId);
-        GroupTransferStatus status = GroupStatusRollup.fromChildren(
-                getAllChildren(groupId).stream().map(FileTransfer::getStatus).toList());
-        bt.setStatus(status);
-        if (status == GroupTransferStatus.COMPLETED) {
-            bt.setCompletedAt(Instant.now());
-        }
-        batchTransferRepository.save(bt);
+        updateStatus(groupId, GroupStatusRollup.fromChildren(
+                getAllChildren(groupId).stream().map(FileTransfer::getStatus).toList()));
+    }
+
+    /**
+     * Sets the group status. A finished group keeps its status.
+     */
+    @Transactional
+    public void updateStatus(UUID groupId, GroupTransferStatus status) {
+        batchTransferRepository.updateStatusIfUnfinished(
+                groupId, status, status == GroupTransferStatus.COMPLETED ? Instant.now() : null);
+    }
+
+    /**
+     * Sets or clears the pause owner of an unfinished group.
+     */
+    @Transactional
+    public void updatePausedBy(UUID groupId, PauseOwner pausedBy) {
+        batchTransferRepository.updatePausedByIfUnfinished(groupId, pausedBy);
     }
 }

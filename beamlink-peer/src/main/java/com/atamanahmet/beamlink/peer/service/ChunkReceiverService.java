@@ -600,18 +600,9 @@ public class ChunkReceiverService {
                 return;
             }
 
-            BatchTransfer bt = batchTransferService.findById(batchId).orElse(null);
-            if (bt == null) {
-                return;
-            }
-
             GroupTransferStatus status = GroupStatusRollup.fromChildren(
                     siblings.stream().map(FileTransfer::getStatus).toList());
-            bt.setStatus(status);
-            if (status == GroupTransferStatus.COMPLETED) {
-                bt.setCompletedAt(Instant.now());
-            }
-            batchTransferService.save(bt);
+            batchTransferService.updateStatus(batchId, status);
             log.info("Batch rollup on receiver: {} -> {}", batchId, status);
         }
 
@@ -622,18 +613,9 @@ public class ChunkReceiverService {
                 return;
             }
 
-            DirectoryTransfer dt = directoryTransferService.findById(dirId).orElse(null);
-            if (dt == null) {
-                return;
-            }
-
             GroupTransferStatus status = GroupStatusRollup.fromChildren(
                     siblings.stream().map(FileTransfer::getStatus).toList());
-            dt.setStatus(status);
-            if (status == GroupTransferStatus.COMPLETED) {
-                dt.setCompletedAt(Instant.now());
-            }
-            directoryTransferService.save(dt);
+            directoryTransferService.updateStatus(dirId, status);
             log.info("Directory rollup on receiver: {} -> {}", dirId, status);
         }
     }
