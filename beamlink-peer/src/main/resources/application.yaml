@@ -6,6 +6,10 @@ server:
     max-swallow-size: -1
 
 spring:
+  task:
+    execution:
+      pool:
+        core-size: 64
   application:
     name: beamlink-peer
   servlet:

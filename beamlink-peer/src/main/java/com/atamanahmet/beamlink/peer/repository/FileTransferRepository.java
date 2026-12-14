@@ -152,6 +152,19 @@ public interface FileTransferRepository extends JpaRepository<FileTransfer, UUID
             @Param("offset") long offset);
 
     /**
+     * Marks FAILED a row that was completed but whose file could not be saved.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("""
+            UPDATE FileTransfer ft
+            SET ft.status = FAILED,
+                ft.failureReason = :reason
+            WHERE ft.transferId = :transferId
+              AND ft.status = COMPLETED
+            """)
+    int failIfCompleted(@Param("transferId") UUID transferId, @Param("reason") String reason);
+
+    /**
      * Marks PAUSED with owner, reason and offset when the row is still ACTIVE or PAUSED.
      */
     @Modifying(clearAutomatically = true)

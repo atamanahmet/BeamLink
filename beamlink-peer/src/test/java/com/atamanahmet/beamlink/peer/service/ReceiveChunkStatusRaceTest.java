@@ -117,6 +117,27 @@ class ReceiveChunkStatusRaceTest {
     }
 
     @Test
+    void shouldFailTheRowAndKeepThePartialWhenTheFileCannotBeMoved() throws Exception {
+        UUID id = UUID.randomUUID();
+        FileTransfer ft = row(id, TransferStatus.ACTIVE, 1L);
+        ft.setDirectoryName("blocked");
+        ft.setRelativePath("a.bin");
+        Files.writeString(temp.resolve("uploads/blocked"), "a file, not a folder");
+        when(fileTransferService.findByTransferId(id)).thenReturn(Optional.of(ft));
+        when(fileTransferService.completeIfRunning(eq(id), anyLong(), any(), anyLong())).thenReturn(1);
+        when(receiveFileChannels.write(eq(id), any(), eq(0L), any())).thenReturn(1L);
+
+        assertThatThrownBy(() -> sendChunk(ft))
+                .isInstanceOf(TransferProtocolException.class)
+                .extracting(ReceiveChunkStatusRaceTest::codeOf)
+                .isEqualTo(TransferErrorCodes.TRANSFER_NOT_ACTIVE);
+
+        verify(fileTransferService).failIfCompleted(
+                id, "Could not save the file to the download folder");
+        assertThat(Path.of(ft.getFilePath())).exists();
+    }
+
+    @Test
     void shouldRejectChunkWhenRowCancelledAfterFirstLoadAndWriteNothing() throws Exception {
         UUID id = UUID.randomUUID();
         FileTransfer active = row(id, TransferStatus.ACTIVE, 10L);

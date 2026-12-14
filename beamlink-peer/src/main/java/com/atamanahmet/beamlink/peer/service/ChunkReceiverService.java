@@ -54,6 +54,7 @@ import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 public class ChunkReceiverService {
 
     private static final long RECEIVER_SAVE_INTERVAL_MS = 1000L;
+    private static final String MOVE_FAILED_REASON = "Could not save the file to the download folder";
 
     private final FileTransferService fileTransferService;
     private final DirectoryTransferService directoryTransferService;
@@ -406,11 +407,11 @@ public class ChunkReceiverService {
                         HttpStatus.CONFLICT);
             }
             if (fileTransferService.completeIfRunning(
-                    transferId, newOffset, now, transfer.getActiveTransferMs()) != 1) {
+                    transferId, newOffset, now, transfer.getActiveTransferMs()) != 1
+                    || !moveOrFail(transfer)) {
                 dropLiveState(transferId);
                 throw notActive();
             }
-            storageService.moveToFinalLocation(transfer);
             logCompletedTransfer(transfer);
             log.info("Transfer completed: {}", transfer.getFileName());
             dropLiveState(transferId);
@@ -513,11 +514,31 @@ public class ChunkReceiverService {
                 transfer.getActiveTransferMs()) != 1) {
             return;
         }
-        storageService.moveToFinalLocation(transfer);
+        if (!moveOrFail(transfer)) {
+            return;
+        }
         logCompletedTransfer(transfer);
         log.info("Transfer completed: {}", transfer.getFileName());
         receiveStallTracker.remove(transfer.getTransferId());
         checkAndCompleteParent(transfer);
+    }
+
+    /**
+     * Moves a completed receive into place. A failed move marks the row FAILED and keeps the partial.
+     */
+    private boolean moveOrFail(FileTransfer transfer) {
+        try {
+            storageService.moveToFinalLocation(transfer);
+            return true;
+        } catch (IllegalStateException e) {
+            log.error("Could not save received file transferId={}", transfer.getTransferId(), e);
+            if (fileTransferService.failIfCompleted(
+                    transfer.getTransferId(), MOVE_FAILED_REASON) == 1) {
+                checkAndCompleteParent(transfer);
+            }
+            dropLiveState(transfer.getTransferId());
+            return false;
+        }
     }
 
     /**

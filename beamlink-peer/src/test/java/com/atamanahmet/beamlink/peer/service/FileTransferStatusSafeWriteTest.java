@@ -25,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.io.IOException;
 import java.net.http.HttpResponse;
@@ -490,7 +491,7 @@ class FileTransferStatusSafeWriteTest {
     }
 
     @Test
-    void cancelDuringGroupPauseStaysCancelled() {
+    void groupPauseTellsThePeerAfterSavingAndOutsideATransaction() {
         UUID batchId = UUID.randomUUID();
         batchTransferService.create(
                 batchId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000, 2, 2L, null);
@@ -504,22 +505,17 @@ class FileTransferStatusSafeWriteTest {
         });
         fileTransferService.saveAll(rows);
         when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
-        List<UUID> notified = new ArrayList<>();
+        List<Boolean> readyWhenTold = new ArrayList<>();
         doAnswer(inv -> {
-            UUID pausedId = inv.getArgument(2);
-            notified.add(pausedId);
-            rows.stream()
-                    .filter(row -> !notified.contains(row.getTransferId()))
-                    .forEach(this::cancel);
+            readyWhenTold.add(!TransactionSynchronizationManager.isActualTransactionActive()
+                    && fileTransferService
+                    .findByBatchTransferIdAndStatus(batchId, TransferStatus.PAUSED).size() == 2);
             return null;
         }).when(transferHttpClient).notifyPauseToPeer(any(), anyInt(), any(), any(), any());
 
         transferManagementService.pauseBatch(batchId);
 
-        assertThat(rows)
-                .extracting(row -> fileTransferService
-                        .findStatusByTransferId(row.getTransferId()).orElseThrow())
-                .containsExactlyInAnyOrder(TransferStatus.PAUSED, TransferStatus.CANCELLED);
+        assertThat(readyWhenTold).containsExactly(true, true);
     }
 
     @Test
