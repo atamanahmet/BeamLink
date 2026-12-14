@@ -18,13 +18,7 @@ public interface GroupTransferService {
 
     void markActive(UUID groupId);
 
-    void markCompleted(UUID groupId);
-
-    void markPartial(UUID groupId);
-
     void markFailed(UUID groupId);
-
-    void markCancelled(UUID groupId);
 
     /**
      * Sets group status from the child file statuses.
