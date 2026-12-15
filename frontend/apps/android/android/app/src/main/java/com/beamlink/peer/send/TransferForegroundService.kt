@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.IBinder
+import android.util.Log
 import android.provider.OpenableColumns
 import androidx.core.app.NotificationCompat
 import com.beamlink.peer.R
@@ -46,6 +47,11 @@ class TransferForegroundService : Service() {
     private var lastPeer: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        executor.shutdown()
+        super.onDestroy()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -349,7 +355,8 @@ class TransferForegroundService : Service() {
                         )
                     } catch (e: PeerTransferClient.ChunkHttpException) {
                         throw e
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        Log.w("TransferService", "Resume notify failed", e)
                     }
                 }
                 val input = try {

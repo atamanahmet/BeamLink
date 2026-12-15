@@ -415,7 +415,8 @@ class ReceiveServer(
         } catch (e: Exception) {
             try {
                 server.stop(0L, 0L)
-            } catch (_: Exception) {
+            } catch (stopError: Exception) {
+                Log.w("ReceiveServer", "Stop after failed start failed", stopError)
             }
             engine = null
             throw e

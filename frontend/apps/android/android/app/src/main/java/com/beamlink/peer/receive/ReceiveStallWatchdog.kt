@@ -17,6 +17,7 @@ class ReceiveStallWatchdog(
     /**
      * Checks tracked receives for idle stalls.
      * Re-checks last touch right before pause so a late chunk cancels it.
+     * A failed pause is skipped so the other transfers are still checked.
      */
     fun checkStalls() {
         val now = clock()

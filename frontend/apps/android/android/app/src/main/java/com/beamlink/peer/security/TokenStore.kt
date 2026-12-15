@@ -1,10 +1,13 @@
 package com.beamlink.peer.security
 
 import android.content.Context
+import android.util.Log
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -30,7 +33,7 @@ class TokenStore(context: Context) {
     )
 
     /**
-     * Writes tokens under Keystore AES-GCM.
+     * Writes tokens under Keystore AES-GCM. Writes a temp file then renames it.
      */
     fun save(tokens: Tokens) {
         val json = JSONObject()
@@ -53,11 +56,13 @@ class TokenStore(context: Context) {
         out[3] = (iv.size and 0xff).toByte()
         System.arraycopy(iv, 0, out, 4, iv.size)
         System.arraycopy(encrypted, 0, out, 4 + iv.size, encrypted.size)
-        file.writeBytes(out)
+        val temp = File(appContext.filesDir, "$FILE_NAME.tmp")
+        temp.writeBytes(out)
+        Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
     }
 
     /**
-     * Reads tokens or null when missing or corrupt. Failed decrypt clears the file.
+     * Reads tokens or null when missing or unreadable. Only a broken file is deleted.
      */
     fun load(): Tokens? {
         if (!file.exists()) return null
@@ -88,8 +93,11 @@ class TokenStore(context: Context) {
                 deviceName = json.optString("deviceName", ""),
                 nexusPublicKey = json.optString("nexusPublicKey", "").takeIf { it.isNotBlank() },
             )
-        } catch (_: Exception) {
-            clear()
+        } catch (e: Exception) {
+            Log.w(TAG, "Token load failed: ${e.javaClass.simpleName}")
+            if (TokenLoadFailure.isPermanent(e)) {
+                clear()
+            }
             null
         }
     }
@@ -128,6 +136,7 @@ class TokenStore(context: Context) {
     }
 
     companion object {
+        private const val TAG = "TokenStore"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val KEY_ALIAS = "beamlink_agent_tokens"
         private const val FILE_NAME = "peer_tokens.enc"

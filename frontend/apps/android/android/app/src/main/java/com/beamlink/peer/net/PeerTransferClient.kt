@@ -7,6 +7,7 @@ import com.beamlink.peer.security.PeerTransport
 import com.beamlink.peer.send.ConnectTimeoutText
 import com.beamlink.peer.util.ChunkOffsets
 import com.beamlink.peer.util.FileChecksum
+import com.beamlink.peer.util.SentSizeRule
 import org.json.JSONObject
 import java.io.IOException
 import java.util.UUID
@@ -121,6 +122,7 @@ class PeerTransferClient(
                 offset = ChunkOffsets.nextOffset(offset, bytesRead)
                 onProgress(offset)
             }
+            SentSizeRule.requireComplete(offset, fileSize)
             return transferId
         } finally {
             if (activeTransferId == transferId) {

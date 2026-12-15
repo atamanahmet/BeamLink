@@ -17,6 +17,7 @@ class StallResume(
 
     /**
      * Retries stalled receives. A sender that cannot be reached leaves the row paused.
+     * A resume refused by the receiver, for example no disk room, also leaves it paused.
      */
     fun retryStalled() {
         for (session in store.all().toList()) {

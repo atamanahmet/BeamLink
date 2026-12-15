@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.beamlink.peer.AppGraph
 import com.beamlink.peer.R
@@ -88,11 +89,13 @@ class ReceiveForegroundService : Service() {
             if (AppGraph.ready) {
                 AppGraph.chunkReceiver.abortAll()
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Abort all receives failed", e)
         }
         try {
             AppGraph.receiveServer.stop()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Receive server stop failed", e)
         }
         stopStallWatchdog()
         webSocket?.stop()
@@ -121,7 +124,8 @@ class ReceiveForegroundService : Service() {
                     if (AppGraph.ready) {
                         AppGraph.receiveStallWatchdog.checkStalls()
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.w(TAG, "Stall check failed", e)
                 }
             },
             ReceiveStallWatchdog.CHECK_INTERVAL_MS,
@@ -134,7 +138,8 @@ class ReceiveForegroundService : Service() {
                     if (AppGraph.ready) {
                         AppGraph.stallResume.retryStalled()
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.w(TAG, "Stall retry failed", e)
                 }
             },
             DeviceDefaults.STALL_RETRY_INTERVAL_MS,
@@ -217,6 +222,7 @@ class ReceiveForegroundService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.beamlink.peer.STOP_RECEIVE"
+        private const val TAG = "ReceiveService"
         private const val CHANNEL_ID = "beamlink_receive"
         private const val NOTIFICATION_ID = 47
         private const val TIMEOUT_NOTICE_ID = 49

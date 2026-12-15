@@ -1,6 +1,7 @@
 package com.beamlink.peer.register
 
 import android.content.Context
+import android.util.Log
 import com.beamlink.peer.receive.ChunkReceiver
 import com.beamlink.peer.receive.ReceiveForegroundService
 import com.beamlink.peer.receive.ReceiveServer
@@ -29,11 +30,13 @@ class DeviceReset(
         coordinator.stopEnrollmentPoll()
         try {
             receiveServer.stop()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Receive server stop failed", e)
         }
         try {
             chunkReceiver.abortAll()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Abort all receives failed", e)
         }
         val receiveWasOn = ReceiveForegroundService.running
         ReceiveForegroundService.running = false
@@ -46,5 +49,9 @@ class DeviceReset(
         deviceKey.delete()
         phoneTlsCert.delete()
         coordinator.emitFirstRun()
+    }
+
+    private companion object {
+        const val TAG = "DeviceReset"
     }
 }

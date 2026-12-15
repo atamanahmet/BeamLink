@@ -49,13 +49,16 @@ class MediaStorePublisher(context: Context) {
     }
 
     /**
-     * Clears IS_PENDING so the file is visible.
+     * Clears IS_PENDING so the file is visible. Throws when the row no longer exists.
      */
     fun complete(uri: Uri) {
         val done = ContentValues().apply {
             put(MediaStore.Downloads.IS_PENDING, 0)
         }
-        resolver.update(uri, done, null, null)
+        val rows = resolver.update(uri, done, null, null)
+        if (rows < 1) {
+            throw java.io.IOException("Downloads row is gone")
+        }
     }
 
     /**

@@ -194,11 +194,24 @@ class ChunkReceiver(
     private fun completeIfEmpty(session: ReceiveSession) {
         val uri = session.mediaUri ?: return
         if (SendCompleteRule.shouldMarkComplete(session.status, session.confirmedOffset, session.fileSize)) {
-            publisher.complete(uri)
+            publish(session, uri)
             session.status = ReceiveSession.COMPLETED
             store.remove(session.transferId)
             prefs.clearReceive(session.transferId.toString())
             stallTracker.remove(session.transferId)
+        }
+    }
+
+    /**
+     * Makes the file visible. A missing Downloads row fails the receive.
+     */
+    private fun publish(session: ReceiveSession, uri: Uri) {
+        try {
+            publisher.complete(uri)
+        } catch (e: IOException) {
+            abort(session, ReceiveSession.FAILED, "FINALIZE_FAILED")
+            onProgress(session)
+            throw ProtocolException("FINALIZE_FAILED", "Could not finish the file", 500)
         }
     }
 
@@ -296,7 +309,7 @@ class ChunkReceiver(
                     409,
                 )
             }
-            publisher.complete(uri)
+            publish(session, uri)
             session.status = ReceiveSession.COMPLETED
             store.remove(transferId)
             prefs.clearReceive(transferId.toString())
