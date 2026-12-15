@@ -493,10 +493,14 @@ private class DynamicPeerVerifier(
     private val tokenStore: TokenStore,
 ) : JWTVerifier {
 
+    @Volatile
+    private var parsed: Pair<String, RSAPublicKey>? = null
+
     override fun verify(token: String): DecodedJWT {
         val keyB64 = tokenStore.load()?.nexusPublicKey
             ?: throw JWTVerificationException("Nexus public key missing")
-        val key = loadRsa(keyB64)
+        val key = parsed?.takeIf { it.first == keyB64 }?.second
+            ?: loadRsa(keyB64).also { parsed = keyB64 to it }
         val decoded = JWT.require(Algorithm.RSA256(key, null))
             .withIssuer("beamlink-nexus")
             .build()

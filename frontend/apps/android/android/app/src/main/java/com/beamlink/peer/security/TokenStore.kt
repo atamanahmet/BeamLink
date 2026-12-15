@@ -17,6 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 /**
  * Stores device tokens encrypted with an Android Keystore AES key.
  * Ciphertext lives in a private app file, not SharedPreferences.
+ * One process-wide copy is kept in memory, so every TokenStore instance sees the same tokens.
  */
 class TokenStore(context: Context) {
 
@@ -35,7 +36,7 @@ class TokenStore(context: Context) {
     /**
      * Writes tokens under Keystore AES-GCM. Writes a temp file then renames it.
      */
-    fun save(tokens: Tokens) {
+    fun save(tokens: Tokens) = synchronized(LOCK) {
         val json = JSONObject()
             .put("deviceId", tokens.deviceId)
             .put("publicId", tokens.publicId)
@@ -59,12 +60,26 @@ class TokenStore(context: Context) {
         val temp = File(appContext.filesDir, "$FILE_NAME.tmp")
         temp.writeBytes(out)
         Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        cached = tokens
+    }
+
+    /**
+     * Returns the tokens from memory, reading the file only once per process.
+     */
+    fun load(): Tokens? {
+        cached?.let { return it }
+        synchronized(LOCK) {
+            cached?.let { return it }
+            val loaded = readFile()
+            cached = loaded
+            return loaded
+        }
     }
 
     /**
      * Reads tokens or null when missing or unreadable. Only a broken file is deleted.
      */
-    fun load(): Tokens? {
+    private fun readFile(): Tokens? {
         if (!file.exists()) return null
         return try {
             val raw = file.readBytes()
@@ -105,7 +120,8 @@ class TokenStore(context: Context) {
     /**
      * Deletes the encrypted token file.
      */
-    fun clear() {
+    fun clear() = synchronized(LOCK) {
+        cached = null
         if (file.exists()) {
             file.delete()
         }
@@ -136,6 +152,11 @@ class TokenStore(context: Context) {
     }
 
     companion object {
+        private val LOCK = Any()
+
+        @Volatile
+        private var cached: Tokens? = null
+
         private const val TAG = "TokenStore"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val KEY_ALIAS = "beamlink_agent_tokens"
