@@ -33,6 +33,8 @@ class ChunkReceiver(
     private val onProgress: (ReceiveSession) -> Unit,
 ) {
 
+    private val lock = Any()
+
     init {
         restorePersisted()
     }
@@ -50,46 +52,50 @@ class ChunkReceiver(
         batchTransferId: UUID?,
         callerDeviceId: UUID,
     ) {
-        TransferPartyGuard.requireSource(callerDeviceId, sourceDeviceId)
-        requireUnused(listOf(transferId))
-        prepareBody(
-            transferId,
-            fileName,
-            fileSize,
-            sourceDeviceId,
-            sourceIp,
-            sourcePort,
-            batchTransferId,
-            skipDiskCheck = false,
-        )
-        announceIfHeld()
+        synchronized(lock) {
+            TransferPartyGuard.requireSource(callerDeviceId, sourceDeviceId)
+            requireUnused(listOf(transferId))
+            prepareBody(
+                transferId,
+                fileName,
+                fileSize,
+                sourceDeviceId,
+                sourceIp,
+                sourcePort,
+                batchTransferId,
+                skipDiskCheck = false,
+            )
+            announceIfHeld()
+        }
     }
 
     /**
      * One disk check for the real file-size sum, then prepare each file.
      */
     fun prepareBatch(totalSize: Long, files: List<BatchFile>, callerDeviceId: UUID) {
-        val batchSource = files.firstOrNull()?.sourceDeviceId
-        TransferPartyGuard.requireSource(callerDeviceId, batchSource)
-        val required = BatchDiskNeed.requiredBytes(files.map { it.fileSize }, totalSize)
-        if (!hasRoom(required)) {
-            throw ProtocolException(DiskReserve.CODE, DiskReserve.DETAIL, 507)
+        synchronized(lock) {
+            val batchSource = files.firstOrNull()?.sourceDeviceId
+            TransferPartyGuard.requireSource(callerDeviceId, batchSource)
+            val required = BatchDiskNeed.requiredBytes(files.map { it.fileSize }, totalSize)
+            if (!hasRoom(required)) {
+                throw ProtocolException(DiskReserve.CODE, DiskReserve.DETAIL, 507)
+            }
+            requireUnused(files.map { it.transferId })
+            rejectIfBusy(files.map { it.transferId }.toSet())
+            for (file in files) {
+                prepareBody(
+                    transferId = file.transferId,
+                    fileName = file.fileName,
+                    fileSize = file.fileSize,
+                    sourceDeviceId = file.sourceDeviceId,
+                    sourceIp = file.sourceIp,
+                    sourcePort = file.sourcePort,
+                    batchTransferId = file.batchTransferId,
+                    skipDiskCheck = true,
+                )
+            }
+            announceIfHeld()
         }
-        requireUnused(files.map { it.transferId })
-        rejectIfBusy(files.map { it.transferId }.toSet())
-        for (file in files) {
-            prepareBody(
-                transferId = file.transferId,
-                fileName = file.fileName,
-                fileSize = file.fileSize,
-                sourceDeviceId = file.sourceDeviceId,
-                sourceIp = file.sourceIp,
-                sourcePort = file.sourcePort,
-                batchTransferId = file.batchTransferId,
-                skipDiskCheck = true,
-            )
-        }
-        announceIfHeld()
     }
 
     private fun announceIfHeld() {
@@ -156,27 +162,28 @@ class ChunkReceiver(
     /**
      * Creates the Downloads rows for waiting files. Throws when there is no room.
      */
-    @Synchronized
     fun accept(transferIds: List<UUID>): List<ReceiveSession> {
-        val waiting = transferIds.mapNotNull(store::get).filter(AwaitingReceiveRule::isAwaiting)
-        if (waiting.isEmpty()) {
+        synchronized(lock) {
+            val waiting = transferIds.mapNotNull(store::get).filter(AwaitingReceiveRule::isAwaiting)
+            if (waiting.isEmpty()) {
+                return waiting
+            }
+            if (!hasRoom(waiting.sumOf { it.fileSize })) {
+                throw ProtocolException(DiskReserve.CODE, DiskReserve.DETAIL, 507)
+            }
+            for (session in waiting) {
+                session.mediaUri = publisher.createPending(session.fileName)
+                session.status = ReceiveSession.ACTIVE
+                session.pausedBy = null
+                session.failureReason = null
+                persist(session)
+                trackStall(session)
+                completeIfEmpty(session)
+                onProgress(session)
+            }
+            onOffersChanged()
             return waiting
         }
-        if (!hasRoom(waiting.sumOf { it.fileSize })) {
-            throw ProtocolException(DiskReserve.CODE, DiskReserve.DETAIL, 507)
-        }
-        for (session in waiting) {
-            session.mediaUri = publisher.createPending(session.fileName)
-            session.status = ReceiveSession.ACTIVE
-            session.pausedBy = null
-            session.failureReason = null
-            persist(session)
-            trackStall(session)
-            completeIfEmpty(session)
-            onProgress(session)
-        }
-        onOffersChanged()
-        return waiting
     }
 
     /**
@@ -296,33 +303,49 @@ class ChunkReceiver(
             }
             throw e
         }
-        val newOffset = offset + chunkBytes.size
-        session.confirmedOffset = newOffset
-        persist(session)
-        val complete = newOffset >= session.fileSize
-        if (complete) {
-            if (newOffset != session.fileSize) {
-                abort(session, ReceiveSession.FAILED, "SIZE_MISMATCH")
-                throw ProtocolException(
-                    "SIZE_MISMATCH",
-                    "Confirmed size does not match expected size",
+        return synchronized(lock) {
+            when (ChunkCommitRule.check(session.status, session.confirmedOffset, expected)) {
+                ChunkCommitRule.Result.OK -> Unit
+                ChunkCommitRule.Result.NOT_ACTIVE -> throw ProtocolException(
+                    "NOT_ACTIVE",
+                    "Transfer is not active: ${session.status}",
                     409,
                 )
+                ChunkCommitRule.Result.OFFSET_CHANGED -> throw ProtocolException(
+                    "OFFSET_MISMATCH",
+                    "Unexpected offset. Expected: ${session.confirmedOffset}",
+                    409,
+                    expectedOffset = session.confirmedOffset,
+                )
             }
-            publish(session, uri)
-            session.status = ReceiveSession.COMPLETED
-            store.remove(transferId)
-            prefs.clearReceive(transferId.toString())
-            stallTracker.remove(transferId)
-        } else {
-            stallTracker.touch(transferId)
-            if (session.stalledAt != null) {
-                session.stalledAt = null
-                persist(session)
+            val newOffset = offset + chunkBytes.size
+            session.confirmedOffset = newOffset
+            persist(session)
+            val complete = newOffset >= session.fileSize
+            if (complete) {
+                if (newOffset != session.fileSize) {
+                    abort(session, ReceiveSession.FAILED, "SIZE_MISMATCH")
+                    throw ProtocolException(
+                        "SIZE_MISMATCH",
+                        "Confirmed size does not match expected size",
+                        409,
+                    )
+                }
+                publish(session, uri)
+                session.status = ReceiveSession.COMPLETED
+                store.remove(transferId)
+                prefs.clearReceive(transferId.toString())
+                stallTracker.remove(transferId)
+            } else {
+                stallTracker.touch(transferId)
+                if (session.stalledAt != null) {
+                    session.stalledAt = null
+                    persist(session)
+                }
             }
+            onProgress(session)
+            ChunkAck(newOffset, complete)
         }
-        onProgress(session)
-        return ChunkAck(newOffset, complete)
     }
 
     /**
@@ -353,11 +376,13 @@ class ChunkReceiver(
     }
 
     private fun cancelBody(session: ReceiveSession) {
-        if (session.status == ReceiveSession.ACTIVE || session.status == ReceiveSession.PAUSED) {
-            val waiting = AwaitingReceiveRule.isAwaiting(session)
-            abort(session, ReceiveSession.CANCELLED, null)
-            if (!waiting) {
-                onProgress(session)
+        synchronized(lock) {
+            if (session.status == ReceiveSession.ACTIVE || session.status == ReceiveSession.PAUSED) {
+                val waiting = AwaitingReceiveRule.isAwaiting(session)
+                abort(session, ReceiveSession.CANCELLED, null)
+                if (!waiting) {
+                    onProgress(session)
+                }
             }
         }
     }
@@ -372,14 +397,16 @@ class ChunkReceiver(
     }
 
     private fun failBody(session: ReceiveSession, reason: String?) {
-        if (session.status == ReceiveSession.ACTIVE
-            || session.status == ReceiveSession.PAUSED
-            || session.status == ReceiveSession.PENDING
-        ) {
-            val waiting = AwaitingReceiveRule.isAwaiting(session)
-            abort(session, ReceiveSession.FAILED, reason)
-            if (!waiting) {
-                onProgress(session)
+        synchronized(lock) {
+            if (session.status == ReceiveSession.ACTIVE
+                || session.status == ReceiveSession.PAUSED
+                || session.status == ReceiveSession.PENDING
+            ) {
+                val waiting = AwaitingReceiveRule.isAwaiting(session)
+                abort(session, ReceiveSession.FAILED, reason)
+                if (!waiting) {
+                    onProgress(session)
+                }
             }
         }
     }
@@ -415,22 +442,24 @@ class ChunkReceiver(
         if (AwaitingReceiveRule.isAwaiting(session)) {
             return true
         }
-        session.status = ReceiveSession.PAUSED
-        session.pausedBy = pausedBy
-        session.stalledAt = if (stalled) session.stalledAt ?: java.time.Instant.now() else null
-        if (!reason.isNullOrBlank()) {
-            session.failureReason = reason
-        }
-        persist(session)
-        stallTracker.remove(session.transferId)
-        onProgress(session)
-        if (DiskPauseRule.isReceiverDiskPause(
-                session.status,
-                session.pausedBy,
-                session.failureReason,
-            )
-        ) {
-            TransferDiskNotifier.show(context, session.transferId)
+        synchronized(lock) {
+            session.status = ReceiveSession.PAUSED
+            session.pausedBy = pausedBy
+            session.stalledAt = if (stalled) session.stalledAt ?: java.time.Instant.now() else null
+            if (!reason.isNullOrBlank()) {
+                session.failureReason = reason
+            }
+            persist(session)
+            stallTracker.remove(session.transferId)
+            onProgress(session)
+            if (DiskPauseRule.isReceiverDiskPause(
+                    session.status,
+                    session.pausedBy,
+                    session.failureReason,
+                )
+            ) {
+                TransferDiskNotifier.show(context, session.transferId)
+            }
         }
         return true
     }
@@ -490,34 +519,58 @@ class ChunkReceiver(
     }
 
     private fun resumeBody(session: ReceiveSession) {
-        val remaining = session.fileSize - session.confirmedOffset
-        val needed = if (remaining < 0L) 0L else remaining
-        if (DiskPauseRule.resumeStayPaused(hasRoom(needed))) {
-            session.status = ReceiveSession.PAUSED
-            session.pausedBy = "TARGET"
-            session.failureReason = DiskReserve.CODE
+        synchronized(lock) {
+            val remaining = session.fileSize - session.confirmedOffset
+            val needed = if (remaining < 0L) 0L else remaining
+            if (DiskPauseRule.resumeStayPaused(hasRoom(needed))) {
+                session.status = ReceiveSession.PAUSED
+                session.pausedBy = "TARGET"
+                session.failureReason = DiskReserve.CODE
+                session.stalledAt = null
+                persist(session)
+                onProgress(session)
+                throw ProtocolException(DiskReserve.CODE, DiskReserve.DETAIL, 507)
+            }
+            session.status = ReceiveSession.ACTIVE
+            session.pausedBy = null
+            session.failureReason = null
             session.stalledAt = null
             persist(session)
+            stallTracker.touch(session.transferId)
             onProgress(session)
-            throw ProtocolException(DiskReserve.CODE, DiskReserve.DETAIL, 507)
+            TransferDiskNotifier.cancel(context, session.transferId)
         }
-        session.status = ReceiveSession.ACTIVE
-        session.pausedBy = null
-        session.failureReason = null
-        session.stalledAt = null
-        persist(session)
-        stallTracker.touch(session.transferId)
-        onProgress(session)
-        TransferDiskNotifier.cancel(context, session.transferId)
+    }
+
+    /**
+     * Pauses every active receive and keeps its partial file. Returns the paused sessions.
+     */
+    fun pauseAll(): List<ReceiveSession> = synchronized(lock) {
+        val active = store.all().filter { it.status == ReceiveSession.ACTIVE }
+        for (session in active) {
+            pauseBody(session, "TARGET", DeviceDefaults.STOP_REASON)
+        }
+        active
+    }
+
+    /**
+     * Tells the senders of paused receives. Makes network calls, so never on the main thread.
+     */
+    fun notifyPaused(sessions: List<ReceiveSession>) {
+        for (session in sessions) {
+            notifySenderPause(session, DeviceDefaults.STOP_REASON)
+        }
     }
 
     /**
      * Cancels every live session and deletes its pending entry.
      */
     fun abortAll() {
-        for (session in store.all().toList()) {
-            abort(session, ReceiveSession.CANCELLED, "stopped")
-            onProgress(session)
+        synchronized(lock) {
+            for (session in store.all().toList()) {
+                abort(session, ReceiveSession.CANCELLED, "stopped")
+                onProgress(session)
+            }
         }
     }
 
@@ -573,14 +626,16 @@ class ChunkReceiver(
      * Pauses TARGET, keeps the pending row, tells the sender.
      */
     private fun pauseForDisk(session: ReceiveSession) {
-        session.status = ReceiveSession.PAUSED
-        session.pausedBy = "TARGET"
-        session.failureReason = DiskReserve.CODE
-        session.stalledAt = null
-        persist(session)
-        stallTracker.remove(session.transferId)
-        onProgress(session)
-        TransferDiskNotifier.show(context, session.transferId)
+        synchronized(lock) {
+            session.status = ReceiveSession.PAUSED
+            session.pausedBy = "TARGET"
+            session.failureReason = DiskReserve.CODE
+            session.stalledAt = null
+            persist(session)
+            stallTracker.remove(session.transferId)
+            onProgress(session)
+            TransferDiskNotifier.show(context, session.transferId)
+        }
         notifySenderPause(session)
     }
 

@@ -27,12 +27,14 @@ class ReceiveForegroundService : Service() {
     private var wifiLock: WifiManager.WifiLock? = null
     private var webSocket: NexusWebSocket? = null
     private var stallExecutor: ScheduledExecutorService? = null
+    private var receivesHandled = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        receivesHandled = false
         if (intent?.action == ACTION_STOP) {
-            stopInternal()
+            stopInternal(cancelReceives = true)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -81,16 +83,31 @@ class ReceiveForegroundService : Service() {
     }
 
     /**
+     * The user switching receive off cancels and tells the senders. Any other stop pauses and keeps the partial files.
+     * Runs once per start. The sender calls run on their own thread.
+     */
+    private fun stopReceives(cancel: Boolean) {
+        if (receivesHandled || !AppGraph.ready) {
+            return
+        }
+        receivesHandled = true
+        if (cancel) {
+            Thread({ AppGraph.receiveCancel.cancelFromPhone() }, "receive-cancel").start()
+        } else {
+            val paused = AppGraph.chunkReceiver.pauseAll()
+            Thread({ AppGraph.chunkReceiver.notifyPaused(paused) }, "receive-pause-notify").start()
+        }
+    }
+
+    /**
      * Stops the server, WS, and WifiLock.
      */
-    private fun stopInternal() {
+    private fun stopInternal(cancelReceives: Boolean = false) {
         running = false
         try {
-            if (AppGraph.ready) {
-                AppGraph.chunkReceiver.abortAll()
-            }
+            stopReceives(cancelReceives)
         } catch (e: Exception) {
-            Log.w(TAG, "Abort all receives failed", e)
+            Log.w(TAG, "Stopping receives failed", e)
         }
         try {
             AppGraph.receiveServer.stop()
