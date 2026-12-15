@@ -194,6 +194,7 @@ export {
   parseSpeedInput,
 } from "./transfers/speedUnits.ts";
 export { useUnitPreference } from "./transfers/useUnitPreference.ts";
+export { formatSpeed } from "./transfers/transferGrouping.ts";
 export {
   filterTransfers,
   countByState,

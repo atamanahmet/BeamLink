@@ -119,9 +119,7 @@ export function TransferRow({ transfer: t, actions }: TransferRowProps) {
             status={t.status}
             progress={progress}
             bytesLabel={`${formatBytes(t.confirmedBytes)} / ${formatBytes(t.totalSize)}`}
-            speedLabel={
-              t.status === "ACTIVE" ? speedLabel || undefined : undefined
-            }
+            speedLabel={speedLabel || undefined}
           />
         </Box>
       ) : null}

@@ -77,11 +77,13 @@ export function formatElapsedMs(ms: number): string {
   return `${minutes}m ${seconds}s`;
 }
 
+const SPEED_STATUSES = new Set(["ACTIVE", "COMPLETED"]);
+
 /**
- * Speed label for an active transfer in the chosen unit.
+ * Average speed since the transfer began, in the chosen unit. Shown while active and kept after completion.
  */
 export function formatSpeed(t: TransferSummary, unit: SpeedUnit): string {
-  if (t.status !== "ACTIVE" || t.confirmedBytes === 0) return "";
+  if (!SPEED_STATUSES.has(t.status) || t.confirmedBytes === 0) return "";
   const elapsedSec = t.activeTransferMs / 1000;
   if (elapsedSec < 1) return "";
   const mbps = (t.confirmedBytes * 8) / elapsedSec / 1_000_000;
