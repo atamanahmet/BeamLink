@@ -2,6 +2,7 @@ import type { TransferSummary } from "@beamlink/core";
 import type { SendProgressEvent } from "../native/beamlinkPlugin.ts";
 import { AWAITING_CONFIRMATION, STALL_REASON } from "@beamlink/features";
 import { toTransferStatus } from "./phoneTransferMap.ts";
+import { nextActiveMs, startsNewTransfer } from "./phoneActiveTime.ts";
 
 type SendMeta = {
   name: string;
@@ -10,6 +11,7 @@ type SendMeta = {
 
 const jobs = new Map<string, TransferSummary>();
 const listeners = new Set<() => void>();
+const lastEventAt = new Map<string, number>();
 let sendMeta: SendMeta = { name: "Send", peer: "Peer" };
 
 /**
@@ -65,8 +67,18 @@ export function rememberSendMeta(name: string, peer: string): void {
  */
 export function applyProgress(event: SendProgressEvent): void {
   const id = event.direction === "receive" ? "receive" : "send";
-  const prev = jobs.get(id) ?? blank(id);
   const status = toTransferStatus(event.state);
+  const existing = jobs.get(id);
+  const fresh = existing === undefined || startsNewTransfer(existing.status, status);
+  const prev = fresh ? blank(id) : existing;
+  const now = Date.now();
+  const activeTransferMs = nextActiveMs(
+    prev.status,
+    prev.activeTransferMs,
+    fresh ? undefined : lastEventAt.get(id),
+    now,
+  );
+  lastEventAt.set(id, now);
   const stalled = status === "PAUSED" && event.error === STALL_REASON;
   const reason =
     event.state === "awaiting" && event.error !== AWAITING_CONFIRMATION
@@ -86,6 +98,7 @@ export function applyProgress(event: SendProgressEvent): void {
     status,
     totalSize: event.total,
     confirmedBytes: event.bytes,
+    activeTransferMs,
     failureReason: stalled ? null : reason,
     stalled,
     canResume: status === "PAUSED" && event.state !== "awaiting",

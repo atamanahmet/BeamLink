@@ -4,9 +4,11 @@ import {
   TransferProgressBar,
   TransfersEmpty,
   formatBytes,
+  formatSpeed,
   isAwaitingAnswer,
   useTransferActions,
   useTransfersQuery,
+  useUnitPreference,
 } from "@beamlink/features";
 import { transferApi } from "../api/transferApi";
 import {
@@ -22,6 +24,7 @@ import {
 export function PhoneTransferList() {
   const { data } = useTransfersQuery(transferApi);
   const { cancel, resume } = useTransferActions(transferApi);
+  const { unit } = useUnitPreference();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const list = orderPhoneTransfers(data ?? []);
 
@@ -63,6 +66,7 @@ export function PhoneTransferList() {
                     status={t.status}
                     progress={progress}
                     bytesLabel={`${formatBytes(t.confirmedBytes)} / ${formatBytes(total)}`}
+                    speedLabel={formatSpeed(t, unit) || undefined}
                     compact
                   />
                   {t.status === "FAILED" && t.failureReason ? (
