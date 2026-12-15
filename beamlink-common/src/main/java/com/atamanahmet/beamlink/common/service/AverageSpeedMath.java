@@ -11,19 +11,22 @@ public final class AverageSpeedMath {
     public record Sample(long bytes, long activeMs) {}
 
     /**
-     * Mean of each file's own average speed in Mb/s.
-     * Files with no bytes or under one active second are skipped. Returns null when no file counts.
+     * Mean speed of a group in Mb/s: total bytes over total active time.
+     * Files need both bytes and active time to count. Returns null under one active second in total.
      */
     public static Double meanMbps(List<Sample> samples) {
-        double total = 0.0;
-        int counted = 0;
+        long totalBytes = 0L;
+        long totalMs = 0L;
         for (Sample sample : samples) {
-            if (sample.bytes() <= 0 || sample.activeMs() < MIN_ACTIVE_MS) {
+            if (sample.bytes() <= 0 || sample.activeMs() <= 0) {
                 continue;
             }
-            total += sample.bytes() * 8.0 / sample.activeMs() / 1000.0;
-            counted++;
+            totalBytes += sample.bytes();
+            totalMs += sample.activeMs();
         }
-        return counted == 0 ? null : total / counted;
+        if (totalMs < MIN_ACTIVE_MS) {
+            return null;
+        }
+        return totalBytes * 8.0 / totalMs / 1000.0;
     }
 }
