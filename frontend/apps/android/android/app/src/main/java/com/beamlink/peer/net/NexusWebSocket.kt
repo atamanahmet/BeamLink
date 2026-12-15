@@ -55,6 +55,7 @@ class NexusWebSocket(
         reconnect = null
         socket?.cancel()
         socket = null
+        scheduler.shutdownNow()
     }
 
     private fun connect() {
@@ -88,7 +89,7 @@ class NexusWebSocket(
             if (!running.get()) return@scheduleAtFixedRate
             val body = JSONObject()
                 .put("type", "HEARTBEAT")
-                .put("payload", JSONObject().put("peerVersion", 0))
+                .put("payload", JSONObject().put("peerVersion", DeviceDefaults.NEVER_OUTDATED_VERSION))
             ws.send(body.toString())
         }, 15, 15, TimeUnit.SECONDS)
         status = scheduler.scheduleAtFixedRate({
@@ -116,7 +117,7 @@ class NexusWebSocket(
                 JSONObject()
                     .put("ipAddress", ip)
                     .put("port", DeviceDefaults.DEVICE_PORT)
-                    .put("peerVersion", 0),
+                    .put("peerVersion", DeviceDefaults.NEVER_OUTDATED_VERSION),
             )
         ws.send(body.toString())
     }

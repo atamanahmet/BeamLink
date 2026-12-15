@@ -694,6 +694,11 @@ class TransferForegroundService : Service() {
         }
 
         /**
+         * True while a send is running.
+         */
+        fun isSending(): Boolean = sending.get()
+
+        /**
          * True when a paused send can restart from the saved job.
          */
         fun hasPausedJob(): Boolean {

@@ -39,6 +39,9 @@ object DeviceDefaults {
 
     const val STALL_REASON = "STALLED"
 
+    /** The phone keeps no peer list, so it tells nexus its list is never outdated. */
+    const val NEVER_OUTDATED_VERSION = Long.MAX_VALUE
+
     const val STOP_REASON = "Receiving stopped on the phone"
     const val STALL_RETRY_INTERVAL_MS = 30_000L
     const val STALL_RETRY_WINDOW_SECONDS = 600L

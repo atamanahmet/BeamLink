@@ -387,6 +387,10 @@ class BeamlinkPlugin : Plugin() {
             call.reject("Waiting for approval. Tokens not available.")
             return
         }
+        if (TransferForegroundService.isSending()) {
+            call.reject("A send is already running")
+            return
+        }
         val files = call.getArray("files")
         if (files == null || files.length() == 0) {
             call.reject("No files to send")
