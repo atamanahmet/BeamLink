@@ -27,7 +27,7 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_ASSETS = {
             "/", "/index.html", "/assets/**",
-            "/*.js", "/*.css", "/*.svg", "/vite.svg", "/h2-console/**"
+            "/*.js", "/*.css", "/*.svg", "/vite.svg"
     };
 
     private static final String[] PUBLIC_ENDPOINTS = {
@@ -43,19 +43,19 @@ public class SecurityConfig {
             "/api/devices/register",
             "/api/devices/challenge",
             "/api/devices/token",
-            "/api/devices/status",
             "/api/devices/ping",
             "/api/devices/*/exists",
             "/ws/devices"
     };
 
     private static final String[] DEVICE_ONLY = {
-            "/api/devices/me"
+            "/api/devices/me",
+            "/api/devices/status",
+            "/api/nexus/device/**"
     };
 
     private static final String[] DEVICE_PUBLIC_AND_ADMIN = {
             "/api/nexus/peers/**",
-            "/api/nexus/device/**",
             "/api/transfers/**"
     };
 

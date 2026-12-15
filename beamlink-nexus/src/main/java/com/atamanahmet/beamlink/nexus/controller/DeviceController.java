@@ -22,6 +22,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import com.atamanahmet.beamlink.nexus.security.SelfCallerRule;
+
 import java.util.UUID;
 
 @Slf4j
@@ -135,8 +137,10 @@ public class DeviceController {
          */
         @PostMapping("/status")
         public ResponseEntity<DeviceStatusResponse> updateStatus(
-                        @RequestBody DeviceStatusRequest request) {
+                        @RequestBody DeviceStatusRequest request,
+                        Authentication authentication) {
 
+                SelfCallerRule.require(authentication, request.getDeviceId());
                 return ResponseEntity.ok(deviceService.updateDeviceStatus(request));
         }
 
