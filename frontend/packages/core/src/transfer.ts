@@ -24,4 +24,6 @@ export type TransferSummary = {
   canResume: boolean;
   speedLimitMbps: number | null;
   effectiveLimitMbps: number | null;
+  /** Mean of the files own average speeds. Only batch and folder rows carry it. */
+  averageSpeedMbps?: number | null;
 };
