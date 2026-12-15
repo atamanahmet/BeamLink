@@ -66,6 +66,7 @@ class ReceiveServer(
     private val receiver: ChunkReceiver,
     private val tokenStore: TokenStore,
     private val phoneTlsCert: PhoneTlsCert,
+    private val listedSenderGuard: ListedSenderGuard,
 ) {
 
     private var engine: EmbeddedServer<*, *>? = null
@@ -268,6 +269,7 @@ class ReceiveServer(
                 authenticate("peer") {
                     post("/api/transfers/receive") {
                         val caller = call.callerDeviceId()
+                        listedSenderGuard.requireListed(caller)
                         val json = JSONObject(call.receiveText())
                         receiver.prepare(
                             transferId = parseUuid(json.getString("transferId")),
@@ -287,6 +289,7 @@ class ReceiveServer(
                     }
                     post("/api/transfers/receive-batch") {
                         val caller = call.callerDeviceId()
+                        listedSenderGuard.requireListed(caller)
                         val json = JSONObject(call.receiveText())
                         val filesJson = json.getJSONArray("files")
                         val files = ArrayList<ChunkReceiver.BatchFile>()

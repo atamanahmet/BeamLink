@@ -1,6 +1,7 @@
 package com.beamlink.peer
 
 import com.beamlink.peer.config.DeviceDefaults
+import com.beamlink.peer.net.NexusClient
 import com.beamlink.peer.receive.StallResume
 import com.beamlink.peer.receive.SenderCall
 import android.content.Context
@@ -14,6 +15,7 @@ import com.beamlink.peer.receive.DiskReserve
 import com.beamlink.peer.receive.DiskReserveProvider
 import com.beamlink.peer.receive.MediaStorePublisher
 import com.beamlink.peer.receive.ReceiveCancel
+import com.beamlink.peer.receive.ListedSenderGuard
 import com.beamlink.peer.receive.ReceiveServer
 import com.beamlink.peer.receive.ReceiveSession
 import com.beamlink.peer.receive.ReceiveSessionStore
@@ -106,7 +108,13 @@ object AppGraph {
         receiveStallWatchdog = ReceiveStallWatchdog(sessions, stallTracker) { id ->
             chunkReceiver.pauseStalled(id)
         }
-        receiveServer = ReceiveServer(chunkReceiver, tokenStore, phoneTlsCert)
+        val nexusClient = NexusClient()
+        val listedSenderGuard = ListedSenderGuard(
+            nexusUrl = { prefs.nexusUrl },
+            publicToken = { tokenStore.load()?.publicToken },
+            fetchPeerIds = { url, token -> nexusClient.fetchPeerSummaries(url, token).map { it.id } },
+        )
+        receiveServer = ReceiveServer(chunkReceiver, tokenStore, phoneTlsCert, listedSenderGuard)
         receiveCancel = ReceiveCancel(sessions, chunkReceiver, tokenStore)
         val senderCall = SenderCall(tokenStore)
         receiveAnswer = ReceiveAnswer(sessions, chunkReceiver, senderCall)
