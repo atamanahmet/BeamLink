@@ -80,10 +80,11 @@ export function formatElapsedMs(ms: number): string {
 const SPEED_STATUSES = new Set(["ACTIVE", "COMPLETED"]);
 
 /**
- * Average speed since the transfer began, in the chosen unit. Shown while active and kept after completion.
+ * Average speed in the chosen unit. A batch or folder uses the mean of its files. Shown while active and kept after completion.
  */
 export function formatSpeed(t: TransferSummary, unit: SpeedUnit): string {
   if (!SPEED_STATUSES.has(t.status) || t.confirmedBytes === 0) return "";
+  if (t.averageSpeedMbps != null) return formatMbps(t.averageSpeedMbps, unit);
   const elapsedSec = t.activeTransferMs / 1000;
   if (elapsedSec < 1) return "";
   const mbps = (t.confirmedBytes * 8) / elapsedSec / 1_000_000;

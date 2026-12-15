@@ -35,6 +35,13 @@ describe("formatSpeed", () => {
     expect(formatSpeed(row({ status: "COMPLETED" }), "Mb/s")).toBe("100 Mb/s");
   });
 
+  test("a batch or folder shows the mean of its files, not bytes over time", () => {
+    const group = row({ type: "BATCH", activeTransferMs: 0, averageSpeedMbps: 55 });
+    expect(formatSpeed(group, "Mb/s")).toBe("55.0 Mb/s");
+    expect(formatSpeed({ ...group, status: "COMPLETED" }, "Mb/s")).toBe("55.0 Mb/s");
+    expect(formatSpeed({ ...group, status: "PAUSED" }, "Mb/s")).toBe("");
+  });
+
   test("shows nothing for other states, no bytes, or under one second", () => {
     expect(formatSpeed(row({ status: "PAUSED" }), "Mb/s")).toBe("");
     expect(formatSpeed(row({ status: "FAILED" }), "Mb/s")).toBe("");
