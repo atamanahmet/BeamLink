@@ -141,7 +141,7 @@ public class TransferQueryService {
     }
 
     /**
-     * Mean of the files' own average speeds, or null when no file has a speed yet.
+     * Total bytes over total active time of the files, or null when there is not enough yet.
      */
     private Double averageSpeedMbps(List<FileTransfer> children) {
         return AverageSpeedMath.meanMbps(children.stream()
