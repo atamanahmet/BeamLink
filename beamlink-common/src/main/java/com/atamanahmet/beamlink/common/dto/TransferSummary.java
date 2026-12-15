@@ -32,4 +32,5 @@ public class TransferSummary {
     private boolean canResume;
     private Double speedLimitMbps;
     private Double effectiveLimitMbps;
+    private Double averageSpeedMbps;
 }
