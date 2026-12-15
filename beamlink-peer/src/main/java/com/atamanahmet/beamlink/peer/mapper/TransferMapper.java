@@ -45,10 +45,11 @@ public class TransferMapper {
     }
 
     /**
-     * confirmedBytes summed from children, passed in to avoid repo dependency in mapper
+     * confirmedBytes summed from children and averageSpeedMbps from the children, passed in to avoid repo dependency in mapper
      */
     public TransferSummary fromBatch(
-            BatchTransfer bt, long confirmedBytes, String firstName, boolean canResume) {
+            BatchTransfer bt, long confirmedBytes, String firstName, boolean canResume,
+            Double averageSpeedMbps) {
         return TransferSummary.builder()
                 .id(bt.getBatchTransferId())
                 .dispatchId(bt.getDispatchId())
@@ -67,6 +68,7 @@ public class TransferMapper {
                 .failureReason(bt.getFailureReason())
                 .pausedBy(bt.getPausedBy() == null ? null : bt.getPausedBy().name())
                 .canResume(canResume)
+                .averageSpeedMbps(averageSpeedMbps)
                 .build();
     }
 
@@ -74,7 +76,7 @@ public class TransferMapper {
      * confirmedBytes summed from children, passed in to avoid repo dependency in mapper
      */
     public TransferSummary fromDirectory(
-            DirectoryTransfer dt, long confirmedBytes, boolean canResume) {
+            DirectoryTransfer dt, long confirmedBytes, boolean canResume, Double averageSpeedMbps) {
         return TransferSummary.builder()
                 .id(dt.getDirectoryTransferId())
                 .dispatchId(dt.getDispatchId())
@@ -93,6 +95,7 @@ public class TransferMapper {
                 .failureReason(dt.getFailureReason())
                 .pausedBy(dt.getPausedBy() == null ? null : dt.getPausedBy().name())
                 .canResume(canResume)
+                .averageSpeedMbps(averageSpeedMbps)
                 .build();
     }
 }
