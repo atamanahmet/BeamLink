@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import com.atamanahmet.beamlink.common.service.AverageSpeedMath;
 import com.atamanahmet.beamlink.common.service.ResumePolicy;
 
 @Service
@@ -121,22 +122,31 @@ public class TransferQueryService {
                 bt.getPausedBy(),
                 bt.getSourceDeviceId(),
                 bt.getTargetDeviceId(),
-                bt.getTargetIp()));
+                bt.getTargetIp()),
+                averageSpeedMbps(children));
     }
 
     private TransferSummary mapDirectory(DirectoryTransfer dt) {
-        long confirmedBytes = fileTransferService
-                .findByDirectoryTransferId(dt.getDirectoryTransferId())
-                .stream()
-                .mapToLong(FileTransfer::getConfirmedOffset)
-                .sum();
+        List<FileTransfer> children = fileTransferService.findByDirectoryTransferId(dt.getDirectoryTransferId());
+
+        long confirmedBytes = children.stream().mapToLong(FileTransfer::getConfirmedOffset).sum();
 
         return transferMapper.fromDirectory(dt, confirmedBytes, canResumeGroup(
                 dt.getStatus().name(),
                 dt.getPausedBy(),
                 dt.getSourceDeviceId(),
                 dt.getTargetDeviceId(),
-                dt.getTargetIp()));
+                dt.getTargetIp()),
+                averageSpeedMbps(children));
+    }
+
+    /**
+     * Mean of the files' own average speeds, or null when no file has a speed yet.
+     */
+    private Double averageSpeedMbps(List<FileTransfer> children) {
+        return AverageSpeedMath.meanMbps(children.stream()
+                .map(ft -> new AverageSpeedMath.Sample(ft.getConfirmedOffset(), ft.getActiveTransferMs()))
+                .toList());
     }
 
     private boolean canResumeSingle(FileTransfer ft) {
