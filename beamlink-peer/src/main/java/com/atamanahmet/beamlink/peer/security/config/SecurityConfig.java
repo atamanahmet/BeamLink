@@ -73,7 +73,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.addAllowedOrigin("null");
+        config.addAllowedOrigin("app://bundle");
         config.addAllowedOrigin("http://localhost:5174");
         config.addAllowedOrigin("http://127.0.0.1:5174");
         config.addAllowedMethod("*");
@@ -82,6 +82,7 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/device/**", config);
         source.registerCorsConfiguration("/api/transfers/**", config);
+        source.registerCorsConfiguration("/actuator/health", config);
         return source;
     }
 }
