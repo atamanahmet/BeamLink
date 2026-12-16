@@ -28,6 +28,7 @@ import {
   ThemeSettingsContext,
   type ThemeSettingsContextValue,
 } from "./themeSettingsContext.tsx";
+import { getStyleNonce } from "./styleNonce.ts";
 
 type ThemeWindowColors = {
   background: string;
@@ -184,6 +185,7 @@ export function ThemeController({
         theme={theme}
         cssVariablesResolver={cssVariablesResolver}
         defaultColorScheme="auto"
+        getStyleNonce={getStyleNonce}
       >
         <WindowThemeSync
           themes={themes}
