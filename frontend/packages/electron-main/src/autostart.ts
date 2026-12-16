@@ -46,6 +46,20 @@ function linuxDesktopPath(
 }
 
 /**
+ * Reads a text file, or returns null when it does not exist.
+ */
+async function readIfExists(file: string): Promise<string | null> {
+  try {
+    return await fs.promises.readFile(file, "utf-8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
  * Creates an autostart controller for one Electron app.
  */
 export function createAutostart(
@@ -76,22 +90,19 @@ export function createAutostart(
   /**
    * Rewrites the Linux desktop file when Exec is stale.
    */
-  function syncLinuxDesktopExec(): void {
+  async function syncLinuxDesktopExec(): Promise<void> {
     if (!isSupported() || env.platform !== "linux" || !env.appImage) {
       return;
     }
     const file = linuxDesktopPath(opts.desktopFileName, env.homedir);
-    if (!fs.existsSync(file)) {
-      return;
-    }
-    const content = fs.readFileSync(file, "utf-8");
-    if (!isDesktopAutostartEnabled(content)) {
+    const content = await readIfExists(file);
+    if (content === null || !isDesktopAutostartEnabled(content)) {
       return;
     }
     if (desktopExecMatches(content, env.appImage)) {
       return;
     }
-    fs.writeFileSync(
+    await fs.promises.writeFile(
       file,
       buildDesktopFileText({
         name: opts.displayName,
@@ -104,7 +115,7 @@ export function createAutostart(
   /**
    * Reads whether autostart is supported and enabled.
    */
-  function getAutostart(): AutostartStatus {
+  async function getAutostart(): Promise<AutostartStatus> {
     if (!isSupported()) {
       return { supported: false, enabled: false };
     }
@@ -113,20 +124,17 @@ export function createAutostart(
       return { supported: true, enabled: settings.openAtLogin };
     }
     const file = linuxDesktopPath(opts.desktopFileName, env.homedir);
-    if (!fs.existsSync(file)) {
-      return { supported: true, enabled: false };
-    }
-    const content = fs.readFileSync(file, "utf-8");
+    const content = await readIfExists(file);
     return {
       supported: true,
-      enabled: isDesktopAutostartEnabled(content),
+      enabled: content !== null && isDesktopAutostartEnabled(content),
     };
   }
 
   /**
    * Enables or disables autostart for this app.
    */
-  function setAutostart(enabled: boolean): AutostartStatus {
+  async function setAutostart(enabled: boolean): Promise<AutostartStatus> {
     if (!isSupported()) {
       return { supported: false, enabled: false };
     }
@@ -139,16 +147,14 @@ export function createAutostart(
     }
     const file = linuxDesktopPath(opts.desktopFileName, env.homedir);
     if (!enabled) {
-      if (fs.existsSync(file)) {
-        fs.unlinkSync(file);
-      }
+      await fs.promises.rm(file, { force: true });
       return { supported: true, enabled: false };
     }
     if (!env.appImage) {
       return { supported: false, enabled: false };
     }
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(
+    await fs.promises.mkdir(path.dirname(file), { recursive: true });
+    await fs.promises.writeFile(
       file,
       buildDesktopFileText({
         name: opts.displayName,

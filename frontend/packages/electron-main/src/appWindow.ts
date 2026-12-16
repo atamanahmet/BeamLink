@@ -6,6 +6,7 @@ import {
   rejectNonAppSender,
   type AppSenderGuardOptions,
 } from "./appSender.ts";
+import { APP_INDEX_URL } from "./appPage.ts";
 import { raiseWindow } from "./raiseWindow.ts";
 import {
   isHexColor,
@@ -20,7 +21,6 @@ const DEFAULT_WINDOW_THEME = {
 
 export type AppWindowOptions = {
   mainDir: string;
-  devOrigin: string;
   appSender: AppSenderGuardOptions;
   isQuitting: () => boolean;
   onSessionEnd: () => void;
@@ -86,11 +86,9 @@ export function createAppWindow(options: AppWindowOptions): BrowserWindow {
     }
   });
 
-  if (process.env.NODE_ENV === "development") {
-    window.loadURL(options.devOrigin);
-  } else {
-    window.loadFile(path.join(options.mainDir, "../dist/index.html"));
-  }
+  window.loadURL(
+    options.appSender.packaged ? APP_INDEX_URL : options.appSender.devOrigin,
+  );
   window.on("close", (e) => {
     if (!options.isQuitting()) {
       e.preventDefault();
@@ -148,7 +146,7 @@ export function registerWindowHandlers(
           console.error("[theme] setTitleBarOverlay failed:", error);
         }
       }
-      saveWindowTheme(windowThemePath(), next);
+      await saveWindowTheme(windowThemePath(), next);
     },
   );
 

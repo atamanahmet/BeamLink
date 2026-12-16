@@ -67,10 +67,10 @@ describe("readSavedWindowTheme", () => {
 });
 
 describe("saveWindowTheme and readSavedWindowTheme", () => {
-  test("round trips valid colors in a temp directory", () => {
+  test("round trips valid colors in a temp directory", async () => {
     const filePath = path.join(makeTempDir(), "window-theme.json");
     const colors = { background: "#1a0f0a", foreground: "#f5f5f5" };
-    saveWindowTheme(filePath, colors);
+    await saveWindowTheme(filePath, colors);
     expect(readSavedWindowTheme(filePath, fallback)).toEqual(colors);
   });
 });

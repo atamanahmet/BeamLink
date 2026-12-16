@@ -12,6 +12,11 @@ export {
 } from "./appSender.ts";
 export { isAbsolutePathArg } from "./pathArg.ts";
 export {
+  registerAdminTokenHandlers,
+  type AdminTokenOptions,
+  type TokenEncryption,
+} from "./adminToken.ts";
+export {
   runDesktopApp,
   type DesktopApp,
   type DesktopAppOptions,

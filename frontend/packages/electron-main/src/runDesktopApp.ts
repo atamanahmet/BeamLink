@@ -2,13 +2,13 @@ import { app, dialog, ipcMain, session, type BrowserWindow } from "electron";
 import { randomBytes } from "crypto";
 import fs from "fs";
 import path from "path";
-import { pathToFileURL } from "url";
 import { createAppTray } from "./appTray.ts";
 import {
   appIconPath,
   createAppWindow,
   registerWindowHandlers,
 } from "./appWindow.ts";
+import { registerAppScheme, serveAppBundle } from "./appProtocol.ts";
 import {
   rejectNonAppSender,
   type AppSenderGuardOptions,
@@ -20,6 +20,7 @@ import {
   waitForRuntimePort,
   type BackendStatus,
 } from "./backendProcess.ts";
+import { restrictPermissions } from "./permissions.ts";
 import { registerFileHandlers } from "./registerFileHandlers.ts";
 
 export type DesktopAppOptions = {
@@ -61,12 +62,9 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
   const devOrigin = `http://localhost:${options.devPort}`;
   const appSender: AppSenderGuardOptions = {
     packaged: process.env.NODE_ENV !== "development",
-    appIndexUrl: pathToFileURL(
-      path.join(options.mainDir, "../dist/index.html"),
-    ).href,
     devOrigin,
-    caseInsensitivePath: process.platform === "win32",
   };
+  registerAppScheme();
 
   /**
    * Per-launch UI secret for local backend API calls.
@@ -129,6 +127,13 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
         [options.backendPort, options.devPort],
         uiSecret,
       );
+      restrictPermissions(session.defaultSession, appSender);
+      if (appSender.packaged) {
+        serveAppBundle(
+          path.join(options.mainDir, "../dist"),
+          `http://localhost:${options.backendPort}`,
+        );
+      }
 
       const development = process.env.NODE_ENV === "development";
       const devResources = path.resolve(options.mainDir, "../../../../resources");
@@ -153,7 +158,6 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
 
       mainWindow = createAppWindow({
         mainDir: options.mainDir,
-        devOrigin,
         appSender,
         isQuitting: () => isQuitting,
         onSessionEnd: () => {
@@ -169,7 +173,9 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
           app.quit();
         },
       });
-      autostart.syncLinuxDesktopExec();
+      autostart.syncLinuxDesktopExec().catch((error) => {
+        console.error("[autostart] desktop file sync failed:", error);
+      });
 
       // Show window immediately so StartupScreen is visible while backend starts
       mainWindow.once("ready-to-show", () => {

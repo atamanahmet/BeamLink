@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
+import type { ElectronApi } from "@beamlink/platform/electron-api";
 
 type FsResult<T> = { ok: true; data: T } | { ok: false; code: string };
 
@@ -13,7 +14,7 @@ async function unwrapFs<T>(resultPromise: Promise<FsResult<T>>): Promise<T> {
   return result.data;
 }
 
-contextBridge.exposeInMainWorld("electronAPI", {
+const api: ElectronApi = {
   selectFilesAndDirectories: () =>
     ipcRenderer.invoke("select-files-and-directories"),
 
@@ -42,19 +43,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
     }
   },
 
-  onBackendStatus: (
-    cb: (data: {
-      status: string;
-      backendUrl?: string;
-      message?: string;
-      attempt?: number;
-      max?: number;
-    }) => void,
-  ) => {
+  onBackendStatus: (cb) => {
     ipcRenderer.on("backend-status", (_e, data) => cb(data));
   },
 
-  onBackendLog: (cb: (line: string) => void) => {
+  onBackendLog: (cb) => {
     ipcRenderer.on("backend-log", (_e, line) => cb(line));
   },
 
@@ -71,4 +64,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   setAutostart: (enabled: boolean) =>
     ipcRenderer.invoke("autostart:set", enabled),
-});
+};
+
+contextBridge.exposeInMainWorld("electronAPI", api);

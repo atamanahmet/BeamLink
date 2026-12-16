@@ -1,40 +1,13 @@
+import { APP_INDEX_URL } from "./appPage.ts";
+
 export type AppSenderGuardOptions = {
   packaged: boolean;
-  appIndexUrl: string;
   devOrigin: string;
-  caseInsensitivePath: boolean;
 };
 
 export type ExactAppSenderInput = AppSenderGuardOptions & {
   senderUrl: string;
 };
-
-/**
- * Normalizes a file URL path for exact comparison.
- */
-function normalizeFilePathname(
-  pathname: string,
-  caseInsensitivePath: boolean,
-): string | null {
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(pathname);
-  } catch {
-    return null;
-  }
-  const unified = decoded.replace(/\\/g, "/");
-  const parts = unified.split("/");
-  for (const part of parts) {
-    if (part === "..") {
-      return null;
-    }
-  }
-  const collapsed = parts
-    .filter((part) => part !== "" && part !== ".")
-    .join("/");
-  const normalized = `/${collapsed}`;
-  return caseInsensitivePath ? normalized.toLowerCase() : normalized;
-}
 
 /**
  * Returns true when the sender URL is exactly the app page.
@@ -44,34 +17,19 @@ export function isExactAppSenderUrl(input: ExactAppSenderInput): boolean {
   let expected: URL;
   try {
     sender = new URL(input.senderUrl);
-    expected = new URL(
-      input.packaged ? input.appIndexUrl : input.devOrigin,
-    );
+    expected = new URL(input.packaged ? APP_INDEX_URL : input.devOrigin);
   } catch {
     return false;
   }
 
   if (input.packaged) {
-    if (sender.protocol !== "file:" || expected.protocol !== "file:") {
-      return false;
-    }
-    const senderPath = normalizeFilePathname(
-      sender.pathname,
-      input.caseInsensitivePath,
+    return (
+      sender.protocol === expected.protocol &&
+      sender.host === expected.host &&
+      sender.pathname === expected.pathname
     );
-    const expectedPath = normalizeFilePathname(
-      expected.pathname,
-      input.caseInsensitivePath,
-    );
-    if (senderPath == null || expectedPath == null) {
-      return false;
-    }
-    return senderPath === expectedPath;
   }
 
-  if (sender.protocol === "file:") {
-    return false;
-  }
   if (sender.origin !== expected.origin) {
     return false;
   }
@@ -95,15 +53,7 @@ export function rejectNonAppSender(
   if (!frame || frame !== event.sender?.mainFrame) {
     return { ok: false, code: "INVALID_SENDER" };
   }
-  if (
-    !isExactAppSenderUrl({
-      senderUrl: frame.url,
-      packaged: options.packaged,
-      appIndexUrl: options.appIndexUrl,
-      devOrigin: options.devOrigin,
-      caseInsensitivePath: options.caseInsensitivePath,
-    })
-  ) {
+  if (!isExactAppSenderUrl({ ...options, senderUrl: frame.url })) {
     return { ok: false, code: "INVALID_SENDER" };
   }
   return null;

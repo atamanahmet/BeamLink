@@ -51,6 +51,13 @@
       "buildResources": "assets"
     },
     "icon": "assets/icon.png",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": true
+    },
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico"

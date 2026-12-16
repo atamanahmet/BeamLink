@@ -47,15 +47,15 @@ export function readSavedWindowTheme(
 /**
  * Writes window theme colors to disk. Ignores write failures.
  */
-export function saveWindowTheme(
+export async function saveWindowTheme(
   filePath: string,
   colors: WindowThemeColors,
-): void {
+): Promise<void> {
   try {
     if (!isHexColor(colors.background) || !isHexColor(colors.foreground)) {
       return;
     }
-    fs.writeFileSync(
+    await fs.promises.writeFile(
       filePath,
       JSON.stringify({
         background: colors.background,
