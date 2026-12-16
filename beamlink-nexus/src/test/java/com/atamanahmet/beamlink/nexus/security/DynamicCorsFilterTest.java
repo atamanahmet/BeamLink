@@ -26,23 +26,23 @@ class DynamicCorsFilterTest {
     }
 
     @Test
-    void nullOriginFromLoopbackAllowed() throws Exception {
+    void appOriginFromLoopbackAllowed() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("Origin", "null");
+        request.addHeader("Origin", "app://bundle");
         request.setRemoteAddr("127.0.0.1");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         filter.doFilter(request, response, chain);
 
-        assertEquals("null", response.getHeader("Access-Control-Allow-Origin"));
+        assertEquals("app://bundle", response.getHeader("Access-Control-Allow-Origin"));
         assertNull(response.getHeader("Access-Control-Allow-Credentials"));
         assertEquals("Origin", response.getHeader("Vary"));
     }
 
     @Test
-    void nullOriginFromNonLoopbackGetsNoAcaoHeader() throws Exception {
+    void appOriginFromNonLoopbackGetsNoAcaoHeader() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("Origin", "null");
+        request.addHeader("Origin", "app://bundle");
         request.setRemoteAddr("8.8.8.8");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -69,16 +69,16 @@ class DynamicCorsFilterTest {
     }
 
     @Test
-    void nullOriginLoopbackExposesRetryAfter() throws Exception {
+    void appOriginLoopbackExposesRetryAfter() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/nexus/auth/login");
-        request.addHeader("Origin", "null");
+        request.addHeader("Origin", "app://bundle");
         request.setRemoteAddr("127.0.0.1");
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain live = new MockFilterChain();
 
         filter.doFilter(request, response, live);
 
-        assertEquals("null", response.getHeader("Access-Control-Allow-Origin"));
+        assertEquals("app://bundle", response.getHeader("Access-Control-Allow-Origin"));
         assertEquals("Retry-After", response.getHeader("Access-Control-Expose-Headers"));
         assertEquals(request, live.getRequest());
     }
@@ -96,6 +96,18 @@ class DynamicCorsFilterTest {
         assertNull(response.getHeader("Access-Control-Allow-Origin"));
         assertNull(response.getHeader("Access-Control-Expose-Headers"));
         assertEquals(request, live.getRequest());
+    }
+
+    @Test
+    void nullOriginFromLoopbackGetsNoAcaoHeader() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Origin", "null");
+        request.setRemoteAddr("127.0.0.1");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, chain);
+
+        assertNull(response.getHeader("Access-Control-Allow-Origin"));
     }
 
     @Test

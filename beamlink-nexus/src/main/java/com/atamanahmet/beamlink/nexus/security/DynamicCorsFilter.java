@@ -12,6 +12,8 @@ import java.io.IOException;
 @Component
 public class DynamicCorsFilter extends OncePerRequestFilter {
 
+    private static final String APP_ORIGIN = "app://bundle";
+
     private final DynamicCorsRegistry corsRegistry;
 
     public DynamicCorsFilter(DynamicCorsRegistry corsRegistry) {
@@ -27,8 +29,7 @@ public class DynamicCorsFilter extends OncePerRequestFilter {
         response.setHeader("Vary", "Origin");
 
         if (isAllowedOrigin(origin, request.getRemoteAddr())) {
-            String allowOrigin = (origin == null || origin.isBlank()) ? "null" : origin;
-            response.setHeader("Access-Control-Allow-Origin", allowOrigin);
+            response.setHeader("Access-Control-Allow-Origin", origin);
             response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
             response.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Auth-Token, Authorization");
             response.setHeader("Access-Control-Expose-Headers", "Retry-After");
@@ -44,10 +45,13 @@ public class DynamicCorsFilter extends OncePerRequestFilter {
     }
 
     /**
-     * Allows null origin on loopback only. Other origins use exact match.
+     * Allows the desktop app origin on loopback only. Other origins use exact match.
      */
     private boolean isAllowedOrigin(String origin, String remoteAddr) {
-        if (origin == null || origin.isBlank() || "null".equals(origin)) {
+        if (origin == null || origin.isBlank()) {
+            return false;
+        }
+        if (APP_ORIGIN.equals(origin)) {
             return LoopbackAddresses.isLoopback(remoteAddr);
         }
         return corsRegistry.isAllowed(origin);
