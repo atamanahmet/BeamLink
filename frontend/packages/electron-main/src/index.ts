@@ -11,6 +11,11 @@ export {
   type ExactAppSenderInput,
 } from "./appSender.ts";
 export { isAbsolutePathArg } from "./pathArg.ts";
+export {
+  runDesktopApp,
+  type DesktopApp,
+  type DesktopAppOptions,
+} from "./runDesktopApp.ts";
 export { raiseWindow, type RaisableWindow } from "./raiseWindow.ts";
 export type {
   FsEntryResult,

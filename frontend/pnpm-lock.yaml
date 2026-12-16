@@ -450,6 +450,9 @@ importers:
       '@types/node':
         specifier: ^24.10.1
         version: 24.19.1
+      electron:
+        specifier: ^42.0.0
+        version: 42.11.12(supports-color@8.1.1)
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
