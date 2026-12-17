@@ -36,6 +36,33 @@ describe("file handlers", () => {
     });
   });
 
+  test("lists a linked folder as a folder", async () => {
+    const real = path.join(dir, "real");
+    fs.mkdirSync(real);
+    fs.symlinkSync(real, path.join(dir, "link"), "junction");
+
+    const result = (await ipc.invoke("fs:read-dir", dir)) as {
+      data: { name: string; isDirectory: boolean; locked: boolean }[];
+    };
+    const link = result.data.find((entry) => entry.name === "link");
+
+    expect(link).toMatchObject({ isDirectory: true, locked: false });
+  });
+
+  test("lists a link to a missing folder as locked, not a folder", async () => {
+    const real = path.join(dir, "gone");
+    fs.mkdirSync(real);
+    fs.symlinkSync(real, path.join(dir, "broken"), "junction");
+    fs.rmdirSync(real);
+
+    const result = (await ipc.invoke("fs:read-dir", dir)) as {
+      data: { name: string; isDirectory: boolean; locked: boolean }[];
+    };
+    const broken = result.data.find((entry) => entry.name === "broken");
+
+    expect(broken).toMatchObject({ isDirectory: false, locked: true });
+  });
+
   test("creates a folder once and reports it", async () => {
     const target = path.join(dir, "made");
 

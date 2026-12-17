@@ -68,7 +68,12 @@ async function describeEntry(
   entry: fs.Dirent,
 ): Promise<FsEntryResult> {
   const fullPath = path.join(dirPath, entry.name);
-  const isDirectory = entry.isDirectory();
+  const isDirectory = entry.isSymbolicLink()
+    ? await fs.promises.stat(fullPath).then(
+        (stats) => stats.isDirectory(),
+        () => false,
+      )
+    : entry.isDirectory();
   const hidden = entry.name.startsWith(".");
 
   let locked = false;
