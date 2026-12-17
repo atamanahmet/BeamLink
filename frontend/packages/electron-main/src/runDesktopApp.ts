@@ -77,6 +77,7 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
   let backendState: BackendStatus = { status: "starting" };
   const getWindow = () => mainWindow;
   const sendStatus = (status: BackendStatus) => {
+    backendState = status;
     mainWindow?.webContents.send("backend-status", status);
   };
   const autostart = createAutostart(app, options.autostart);
@@ -187,7 +188,7 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
         if (process.platform === "darwin") app.dock?.show();
       });
 
-      backend = createBackendProcess({
+      const backendProcess = createBackendProcess({
         jreDir,
         jarPath: path.join(
           resourcesDir,
@@ -200,7 +201,8 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
         onStatus: sendStatus,
         isQuitting: () => isQuitting,
       });
-      backend.start();
+      backend = backendProcess;
+      backendProcess.start();
 
       const port = await waitForRuntimePort(
         path.join(runtimeDir, `${options.name}-runtime.json`),
@@ -212,15 +214,16 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
           `http://localhost:${port}/actuator/health`,
           { "X-UI-Secret": uiSecret },
           sendStatus,
+          backendProcess.isRunning,
         );
-        backendState = ok
-          ? { status: "ready", backendUrl: `http://localhost:${port}` }
-          : {
-              status: "error",
-              message: "Backend did not respond after 60 seconds.",
-            };
-
-        sendStatus(backendState);
+        if (ok) {
+          sendStatus({ status: "ready", backendUrl: `http://localhost:${port}` });
+        } else if (backendProcess.isRunning()) {
+          sendStatus({
+            status: "error",
+            message: "Backend did not respond after 60 seconds.",
+          });
+        }
       } catch (error) {
         dialog.showErrorBox("Backend Startup Failed", String(error));
         app.quit();

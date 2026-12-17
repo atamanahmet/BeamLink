@@ -25,6 +25,7 @@ export type BackendProcessOptions = {
  */
 export function createBackendProcess(options: BackendProcessOptions) {
   let child: ChildProcess | null = null;
+  let running = false;
 
   function start(): void {
     const javaBinary = process.platform === "win32" ? "java.exe" : "java";
@@ -52,15 +53,17 @@ export function createBackendProcess(options: BackendProcessOptions) {
       javaPath,
       [
         `-Dbeamlink.runtime.dir=${options.runtimeDir}`,
+        "-Dbeamlink.exit-on-stdin-close=true",
         "-jar",
         options.jarPath,
       ],
       {
         cwd: options.workingDir,
-        stdio: ["ignore", "pipe", "pipe"],
+        stdio: ["pipe", "pipe", "pipe"],
         env: options.env,
       },
     );
+    running = true;
 
     child.stdout?.on("data", (d) =>
       console.log("[backend]", d.toString().trimEnd()),
@@ -70,6 +73,7 @@ export function createBackendProcess(options: BackendProcessOptions) {
     );
     child.on("exit", (code) => {
       console.log(`[backend] exited with code ${code}`);
+      running = false;
       if (!options.isQuitting()) {
         options.onStatus({
           status: "error",
@@ -86,7 +90,11 @@ export function createBackendProcess(options: BackendProcessOptions) {
     }
   }
 
-  return { start, kill };
+  function isRunning(): boolean {
+    return running;
+  }
+
+  return { start, kill, isRunning };
 }
 
 /**
@@ -131,19 +139,27 @@ export async function waitForRuntimePort(
 
 /**
  * Polls the backend until it answers, or gives up after all retries.
+ * Stops at once when the backend process is no longer running.
  */
 export async function waitForBackend(
   url: string,
   headers: Record<string, string>,
   onStatus: (status: BackendStatus) => void,
+  isRunning: () => boolean,
   retries = 60,
   intervalMs = 1000,
 ): Promise<boolean> {
   for (let i = 0; i < retries; i++) {
+    if (!isRunning()) {
+      return false;
+    }
     try {
       await fetch(url, { headers });
       return true;
     } catch {
+      if (!isRunning()) {
+        return false;
+      }
       onStatus({ status: "starting", attempt: i + 1, max: retries });
       await new Promise((res) => setTimeout(res, intervalMs));
     }
