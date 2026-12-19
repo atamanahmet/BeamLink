@@ -51,22 +51,33 @@ export function useNexusTlsPin(adapter: NexusTlsPinAdapter): NexusTlsPinControls
   }, [adapter]);
 
   useEffect(() => {
-    let cancelled = false;
-    void adapter
-      .getStatus()
-      .then((next) => {
-        if (cancelled) return;
-        setStatus(next);
-        setDraft((prev) => draftFromStatus(prev, next.url, next.suggestedUrl));
-        if (next.pendingFingerprint) {
-          setPendingFingerprint(next.pendingFingerprint);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [adapter]);
+    refresh().catch(() => {});
+  }, [refresh]);
+
+  /**
+   * Runs one action with busy and error state. Returns true when it succeeded.
+   */
+  const guarded = useCallback(
+    async (fallback: string, action: () => Promise<void>): Promise<boolean> => {
+      setBusy(true);
+      setError("");
+      setCorrelationId(null);
+      try {
+        await action();
+        return true;
+      } catch (err: unknown) {
+        const problem = problemFromUnknown(err);
+        setError(
+          problem.detail ?? (err instanceof Error ? err.message : fallback),
+        );
+        setCorrelationId(problem.correlationId);
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (status.pinSet) return;
@@ -77,27 +88,15 @@ export function useNexusTlsPin(adapter: NexusTlsPinAdapter): NexusTlsPinControls
   }, [status.pinSet, refresh]);
 
   const probe = useCallback(async () => {
-    setBusy(true);
-    setError("");
-    setCorrelationId(null);
-    try {
+    const ok = await guarded(CONNECT_FAILED, async () => {
       const { ip, port } = parseNexusTlsUrl(draft || status.suggestedUrl);
       const result = await adapter.probe(ip, port);
       setPendingFingerprint(result.fingerprint);
       setDraft(result.url);
       await refresh();
-    } catch (err: unknown) {
-      const problem = problemFromUnknown(err);
-      setError(
-        problem.detail ??
-          (err instanceof Error ? err.message : CONNECT_FAILED),
-      );
-      setCorrelationId(problem.correlationId);
-      autoProbedRef.current = "";
-    } finally {
-      setBusy(false);
-    }
-  }, [adapter, draft, status.suggestedUrl, refresh]);
+    });
+    if (!ok) autoProbedRef.current = "";
+  }, [adapter, draft, status.suggestedUrl, refresh, guarded]);
 
   useEffect(() => {
     if (busy) return;
@@ -110,52 +109,29 @@ export function useNexusTlsPin(adapter: NexusTlsPinAdapter): NexusTlsPinControls
   }, [busy, status.pinSet, status.suggestedUrl, pendingFingerprint, probe]);
 
   const confirm = async () => {
-    setBusy(true);
-    setError("");
-    setCorrelationId(null);
-    try {
+    await guarded("Nexus TLS confirm failed", async () => {
       const { ip, port } = parseNexusTlsUrl(draft);
       await adapter.confirm(ip, port, pendingFingerprint);
       setPendingFingerprint("");
       await refresh();
-    } catch (err: unknown) {
-      const problem = problemFromUnknown(err);
-      setError(
-        problem.detail ??
-          (err instanceof Error ? err.message : "Nexus TLS confirm failed"),
-      );
-      setCorrelationId(problem.correlationId);
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   const cancel = async () => {
-    setPendingFingerprint("");
-    setError("");
-    setCorrelationId(null);
-    await adapter.cancel();
+    await guarded("Cancel failed", async () => {
+      await adapter.cancel();
+      setPendingFingerprint("");
+      await refresh();
+    });
   };
 
   const rePin = async () => {
-    setBusy(true);
-    setError("");
-    setCorrelationId(null);
-    try {
+    await guarded("Clear pin failed", async () => {
       await adapter.clearPin();
       setPendingFingerprint("");
       autoProbedRef.current = "";
       await refresh();
-    } catch (err: unknown) {
-      const problem = problemFromUnknown(err);
-      setError(
-        problem.detail ??
-          (err instanceof Error ? err.message : "Clear pin failed"),
-      );
-      setCorrelationId(problem.correlationId);
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   return {

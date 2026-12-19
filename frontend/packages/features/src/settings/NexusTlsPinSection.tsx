@@ -28,8 +28,6 @@ export function NexusTlsPinSection({ controls }: NexusTlsPinSectionProps) {
     rePin,
   } = controls;
 
-  const autoConfirm = Boolean(status.suggestedUrl) && !status.pinSet;
-
   return (
     <SettingsCard>
       <Stack gap="sm">
@@ -63,36 +61,24 @@ export function NexusTlsPinSection({ controls }: NexusTlsPinSectionProps) {
           />
         ) : null}
         <Group gap="sm">
-          {autoConfirm ? (
-            <Button
-              loading={busy}
-              disabled={!pendingFingerprint}
-              onClick={() => void confirm()}
-            >
-              Confirm
+          <Button loading={busy} onClick={() => void probe()}>
+            Connect
+          </Button>
+          <Button
+            loading={busy}
+            disabled={!pendingFingerprint}
+            onClick={() => void confirm()}
+          >
+            Confirm
+          </Button>
+          <Button variant="default" disabled={busy} onClick={() => void cancel()}>
+            Cancel
+          </Button>
+          {status.pinSet ? (
+            <Button variant="default" loading={busy} onClick={() => void rePin()}>
+              Re-pin
             </Button>
-          ) : (
-            <>
-              <Button loading={busy} onClick={() => void probe()}>
-                Connect
-              </Button>
-              <Button
-                loading={busy}
-                disabled={!pendingFingerprint}
-                onClick={() => void confirm()}
-              >
-                Confirm
-              </Button>
-              <Button variant="default" disabled={busy} onClick={() => void cancel()}>
-                Cancel
-              </Button>
-              {status.pinSet ? (
-                <Button variant="default" loading={busy} onClick={() => void rePin()}>
-                  Re-pin
-                </Button>
-              ) : null}
-            </>
-          )}
+          ) : null}
         </Group>
         {error ? (
           <Alert color="danger" variant="light">
