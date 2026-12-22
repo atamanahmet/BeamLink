@@ -4,6 +4,7 @@ import com.atamanahmet.beamlink.nexus.domain.Device;
 import com.atamanahmet.beamlink.nexus.service.DeviceService;
 import com.atamanahmet.beamlink.nexus.service.NexusService;
 import com.atamanahmet.beamlink.common.http.HttpSender;
+import com.atamanahmet.beamlink.common.security.PeerTransport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.Flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -42,6 +44,7 @@ class TransferHttpClientGroupRegisterTest {
         device.setTlsFingerprint("aaaa bbbb");
         device.setTlsPort(9000);
         device.setPort(9000);
+        device.setIpAddress("10.0.0.2");
         when(deviceService.findOptional(targetId)).thenReturn(Optional.of(device));
         return new TransferHttpClient(httpSender, new ObjectMapper(), nexusService, deviceService);
     }
@@ -57,7 +60,7 @@ class TransferHttpClientGroupRegisterTest {
     @Test
     void batchRegistrationSendsSourceAddress() throws Exception {
         client().registerBatch(
-                targetId, "10.0.0.2", UUID.randomUUID(), UUID.randomUUID(), null, 0, 0L, List.of());
+                targetId, UUID.randomUUID(), UUID.randomUUID(), null, 0, 0L, List.of());
 
         assertSourceAddressSent();
     }
@@ -65,10 +68,27 @@ class TransferHttpClientGroupRegisterTest {
     @Test
     void directoryRegistrationSendsSourceAddress() throws Exception {
         client().registerDirectory(
-                targetId, "10.0.0.2", UUID.randomUUID(), null, UUID.randomUUID(), "dir", 0, 0L,
+                targetId, UUID.randomUUID(), null, UUID.randomUUID(), "dir", 0, 0L,
                 List.of(), List.of());
 
         assertSourceAddressSent();
+    }
+
+    @Test
+    void targetUrlComesFromTheStoredDevice() throws Exception {
+        client().registerBatch(
+                targetId, UUID.randomUUID(), UUID.randomUUID(), null, 0, 0L, List.of());
+
+        ArgumentCaptor<HttpRequest> request = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(httpSender).sendPinned(request.capture(), any());
+        assertThat(request.getValue().uri().toString())
+                .startsWith("https://10.0.0.2:9000/");
+    }
+
+    @Test
+    void unknownTargetIsRefused() {
+        assertThatThrownBy(() -> client().baseUrl(UUID.randomUUID()))
+                .isInstanceOf(PeerTransport.MissingPinException.class);
     }
 
     private void assertSourceAddressSent() throws Exception {

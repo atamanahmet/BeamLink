@@ -92,7 +92,6 @@ public class BatchSenderService {
         try {
             transferHttpClient.registerBatch(
                     request.getTargetDeviceId(),
-                    request.getTargetIp(),
                     batchTransferId,
                     sourceDeviceId,
                     request.getDispatchId(),
@@ -115,8 +114,7 @@ public class BatchSenderService {
 
         GroupTransferContext ctx = new GroupTransferContext(
                 batchTransferId,
-                request.getTargetIp(),
-                request.getTargetPort(),
+                request.getTargetDeviceId(),
                 batchTransferService
         );
         groupTransferAsyncSender.sendAsync(ctx);
@@ -145,8 +143,7 @@ public class BatchSenderService {
 
         GroupTransferContext ctx = new GroupTransferContext(
                 batchTransferId,
-                bt.getTargetIp(),
-                bt.getTargetPort(),
+                bt.getTargetDeviceId(),
                 batchTransferService
         );
         groupTransferAsyncSender.sendAsync(ctx);

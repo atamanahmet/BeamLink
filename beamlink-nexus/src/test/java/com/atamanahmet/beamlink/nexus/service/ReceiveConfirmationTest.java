@@ -125,7 +125,7 @@ class ReceiveConfirmationTest {
         assertThat(partial(id)).hasSize(5L);
         assertThat(row(id).getStatus()).isEqualTo(TransferStatus.ACTIVE);
         assertThat(row(id).getFailureReason()).isNull();
-        verify(transferHttpClient).requestResumeFromPeer(any(), any(), eq(id));
+        verify(transferHttpClient).requestResumeFromPeer(any(), eq(id));
     }
 
     @Test
@@ -136,7 +136,7 @@ class ReceiveConfirmationTest {
 
         assertThat(row(id).getStatus()).isEqualTo(TransferStatus.CANCELLED);
         assertThat(partial(id)).doesNotExist();
-        verify(transferHttpClient).notifyCancelToPeer(any(), any(), eq(id));
+        verify(transferHttpClient).notifyCancelToPeer(any(), eq(id));
     }
 
     @Test

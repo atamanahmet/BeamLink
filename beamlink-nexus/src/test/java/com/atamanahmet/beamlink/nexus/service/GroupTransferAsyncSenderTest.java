@@ -24,7 +24,7 @@ class GroupTransferAsyncSenderTest {
     private final GroupTransferAsyncSender sender = new GroupTransferAsyncSender(transferSender);
     private final UUID groupId = UUID.randomUUID();
     private final GroupTransferContext ctx =
-            new GroupTransferContext(groupId, "10.0.0.2", 9000, groupService);
+            new GroupTransferContext(groupId, UUID.randomUUID(), groupService);
 
     @Test
     void shouldIgnoreSecondLoopWhileFirstIsSending() {
@@ -32,11 +32,11 @@ class GroupTransferAsyncSenderTest {
         doAnswer(invocation -> {
             sender.sendAsync(ctx);
             return null;
-        }).doReturn(null).when(transferSender).sendBlocking(any(), any(), anyInt());
+        }).doReturn(null).when(transferSender).sendBlocking(any(), any());
 
         sender.sendAsync(ctx);
 
-        verify(transferSender, times(1)).sendBlocking(any(), any(), anyInt());
+        verify(transferSender, times(1)).sendBlocking(any(), any());
     }
 
     @Test
@@ -49,7 +49,7 @@ class GroupTransferAsyncSenderTest {
         assertThatThrownBy(() -> sender.sendAsync(ctx)).isInstanceOf(IllegalStateException.class);
         sender.sendAsync(ctx);
 
-        verify(transferSender, times(2)).sendBlocking(any(), any(), anyInt());
+        verify(transferSender, times(2)).sendBlocking(any(), any());
     }
 
     private void givenOneQueuedFile() {

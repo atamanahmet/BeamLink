@@ -112,7 +112,7 @@ class ReceiveCancelCleanupTest {
 
         assertCancelledAndCleaned(row);
         verify(transferHttpClient).notifyCancelToPeer(
-                row.getSourceDeviceId(), SOURCE_IP, row.getTransferId());
+                row.getSourceDeviceId(), row.getTransferId());
     }
 
     @ParameterizedTest
@@ -179,16 +179,16 @@ class ReceiveCancelCleanupTest {
             seenAtNotify.add(statusOf(active));
             seenAtNotify.add(statusOf(paused));
             return null;
-        }).when(transferHttpClient).notifyCancelToPeer(any(), any(), any());
+        }).when(transferHttpClient).notifyCancelToPeer(any(), any());
 
         cancelGroup(groupId, directory);
 
         assertCancelledAndCleaned(active);
         assertCancelledAndCleaned(paused);
         assertUntouched(done, TransferStatus.COMPLETED);
-        verify(transferHttpClient).notifyCancelToPeer(any(), any(), eq(active.getTransferId()));
-        verify(transferHttpClient).notifyCancelToPeer(any(), any(), eq(paused.getTransferId()));
-        verify(transferHttpClient, never()).notifyCancelToPeer(any(), any(), eq(done.getTransferId()));
+        verify(transferHttpClient).notifyCancelToPeer(any(), eq(active.getTransferId()));
+        verify(transferHttpClient).notifyCancelToPeer(any(), eq(paused.getTransferId()));
+        verify(transferHttpClient, never()).notifyCancelToPeer(any(), eq(done.getTransferId()));
         assertThat(seenAtNotify).containsOnly(TransferStatus.CANCELLED);
         assertThat(groupStatus(groupId, directory)).isEqualTo(GroupTransferStatus.PARTIAL);
     }

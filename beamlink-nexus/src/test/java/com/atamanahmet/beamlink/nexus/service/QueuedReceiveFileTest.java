@@ -133,7 +133,7 @@ class QueuedReceiveFileTest {
         assertThat(statusOf(started)).isEqualTo(TransferStatus.PAUSED);
         assertThat(statusOf(queued)).isEqualTo(TransferStatus.PAUSED);
         verify(transferHttpClient).notifyPauseToPeer(
-                SOURCE, "10.0.0.5", started, PauseOwner.TARGET, null);
+                SOURCE, started, PauseOwner.TARGET, null);
 
         managementService.applyResumeNotify(started, SOURCE);
         managementService.applyResumeNotify(queued, SOURCE);
@@ -178,8 +178,8 @@ class QueuedReceiveFileTest {
 
         resume(group.id(), directory);
 
-        verify(transferHttpClient).requestResumeFromPeer(any(), any(), eq(group.files().get(0)));
-        verify(transferHttpClient).requestResumeFromPeer(any(), any(), eq(group.files().get(1)));
+        verify(transferHttpClient).requestResumeFromPeer(any(), eq(group.files().get(0)));
+        verify(transferHttpClient).requestResumeFromPeer(any(), eq(group.files().get(1)));
         assertThat(statusOf(group.files().get(0))).isEqualTo(TransferStatus.ACTIVE);
         assertThat(statusOf(group.files().get(1))).isEqualTo(TransferStatus.PENDING);
         assertThat(groupStatus(group.id(), directory)).isEqualTo(GroupTransferStatus.ACTIVE);
@@ -193,7 +193,7 @@ class QueuedReceiveFileTest {
         sendByte(group.files().get(0));
         pause(group.id(), directory);
         doThrow(new IllegalStateException("unreachable"))
-                .when(transferHttpClient).requestResumeFromPeer(any(), any(), any());
+                .when(transferHttpClient).requestResumeFromPeer(any(), any());
 
         assertThatThrownBy(() -> resume(group.id(), directory))
                 .isInstanceOf(IllegalStateException.class);

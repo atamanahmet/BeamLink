@@ -346,7 +346,7 @@ public class TransferManagementService {
         } else if (ft.getDirectoryTransferId() != null) {
             directorySenderService.continueQueue(ft.getDirectoryTransferId());
         } else {
-            asyncSender.sendAsync(ft.getTransferId(), ft.getTargetIp(), ft.getTargetPort());
+            asyncSender.sendAsync(ft.getTransferId(), ft.getTargetDeviceId());
         }
     }
 
@@ -531,8 +531,8 @@ public class TransferManagementService {
         }
         transferSenderService.resume(ft.getTransferId());
         notifyPeerResume(ft);
-        if (ft.getTargetIp() != null && ft.getTargetPort() != null) {
-            asyncSender.sendAsync(ft.getTransferId(), ft.getTargetIp(), ft.getTargetPort());
+        if (ft.getTargetDeviceId() != null) {
+            asyncSender.sendAsync(ft.getTransferId(), ft.getTargetDeviceId());
         }
     }
 
@@ -540,14 +540,14 @@ public class TransferManagementService {
      * Asks the sender to continue. Leaves local row unchanged when the peer fails.
      */
     private void requestPeerResume(FileTransfer ft) {
-        PeerAddress peer = PeerAddress.from(ft);
-        if (peer == null) {
+        UUID peerId = Counterpart.of(ft);
+        if (peerId == null) {
             throw new TransferProtocolException(
                     "PEER_UNREACHABLE",
                     "No peer address stored for resume",
                     HttpStatus.SERVICE_UNAVAILABLE);
         }
-        transferHttpClient.requestResumeFromPeer(peer.deviceId(), peer.ip(), ft.getTransferId());
+        transferHttpClient.requestResumeFromPeer(peerId, ft.getTransferId());
     }
 
     private TransferProtocolException alreadyPaused() {
@@ -568,39 +568,39 @@ public class TransferManagementService {
      * Notifies peer node to pause their side. Http client already swallows failures.
      */
     private void notifyPeerPause(FileTransfer ft, PauseOwner pausedBy, String reason) {
-        PeerAddress peer = PeerAddress.from(ft);
-        if (peer == null) {
+        UUID peerId = Counterpart.of(ft);
+        if (peerId == null) {
             log.warn("No peer address stored for transfer {}, skipping pause notify",
                     ft.getTransferId());
             return;
         }
         transferHttpClient.notifyPauseToPeer(
-                peer.deviceId(), peer.ip(), ft.getTransferId(), pausedBy, reason);
+                peerId, ft.getTransferId(), pausedBy, reason);
     }
 
     /**
      * Notifies peer node to resume their side. Http client already swallows failures.
      */
     private void notifyPeerResume(FileTransfer ft) {
-        PeerAddress peer = PeerAddress.from(ft);
-        if (peer == null) {
+        UUID peerId = Counterpart.of(ft);
+        if (peerId == null) {
             log.warn("No peer address stored for transfer {}, skipping resume notify",
                     ft.getTransferId());
             return;
         }
-        transferHttpClient.notifyResumeToPeer(peer.deviceId(), peer.ip(), ft.getTransferId());
+        transferHttpClient.notifyResumeToPeer(peerId, ft.getTransferId());
     }
 
     /**
      * Notifies peer node to cancel their side. Fire-and-forget, local cancel already done.
      */
     private void notifyPeerCancel(FileTransfer ft) {
-        PeerAddress peer = PeerAddress.from(ft);
-        if (peer == null) {
+        UUID peerId = Counterpart.of(ft);
+        if (peerId == null) {
             log.warn("No peer address stored for transfer {}, skipping cancel notify",
                     ft.getTransferId());
             return;
         }
-        transferHttpClient.notifyCancelToPeer(peer.deviceId(), peer.ip(), ft.getTransferId());
+        transferHttpClient.notifyCancelToPeer(peerId, ft.getTransferId());
     }
 }

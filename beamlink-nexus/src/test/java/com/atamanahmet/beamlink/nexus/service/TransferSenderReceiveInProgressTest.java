@@ -54,8 +54,8 @@ class TransferSenderReceiveInProgressTest {
         when(fileTransferService.findByTransferId(transferId)).thenReturn(Optional.of(transfer));
 
         TransferHttpClient http = mock(TransferHttpClient.class);
-        when(http.baseUrl(targetDeviceId, "10.0.0.2")).thenReturn("https://10.0.0.2:9000");
-        when(http.resolveStartOffset(eq(targetDeviceId), eq("10.0.0.2"), eq(transferId), eq(0L)))
+        when(http.baseUrl(targetDeviceId)).thenReturn("https://10.0.0.2:9000");
+        when(http.resolveStartOffset(eq(targetDeviceId), eq(transferId), eq(0L)))
                 .thenReturn(0L);
 
         HttpResponse<String> response = mock(HttpResponse.class);
@@ -75,7 +75,7 @@ class TransferSenderReceiveInProgressTest {
                 limiter,
                 new TransferProperties());
 
-        sender.sendBlocking(transferId, "10.0.0.2", 9000);
+        sender.sendBlocking(transferId, targetDeviceId);
 
         verify(fileTransferService).pauseIfUnfinished(transferId, PauseOwner.SOURCE, null);
     }

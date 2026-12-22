@@ -93,7 +93,7 @@ public class TransferSenderService {
         }
 
         if (fileTransferService.activateIfPending(transferId) != 1) {
-            notifyCancelIfCancelled(transferId, request.getTargetDeviceId(), request.getTargetIp());
+            notifyCancelIfCancelled(transferId, request.getTargetDeviceId());
         }
         log.info("Transfer initiated: {} → {} ({})", fileName, request.getTargetDeviceId(), transferId);
 
@@ -120,7 +120,7 @@ public class TransferSenderService {
         long targetOffset;
         try {
             targetOffset = transferHttpClient.resolveStartOffset(
-                    transfer.getTargetDeviceId(), transfer.getTargetIp(), transferId,
+                    transfer.getTargetDeviceId(), transferId,
                     transfer.getConfirmedOffset());
         } catch (TransferProtocolException e) {
             if (SessionLostRule.isLost(e.getCode())) {
@@ -145,9 +145,9 @@ public class TransferSenderService {
     /**
      * The target registered the transfer after the user cancelled it here.
      */
-    private void notifyCancelIfCancelled(UUID transferId, UUID targetDeviceId, String targetIp) {
+    private void notifyCancelIfCancelled(UUID transferId, UUID targetDeviceId) {
         if (getStatus(transferId) == TransferStatus.CANCELLED) {
-            transferHttpClient.notifyCancelToPeer(targetDeviceId, targetIp, transferId);
+            transferHttpClient.notifyCancelToPeer(targetDeviceId, transferId);
         }
     }
 
@@ -224,9 +224,9 @@ public class TransferSenderService {
         fileTransferService.findByTransferId(transferId).ifPresent(transfer -> {
             if (fileTransferService.failIfRunning(
                     transferId, reason, transfer.getConfirmedOffset()) == 1
-                    && transfer.getTargetDeviceId() != null && transfer.getTargetIp() != null) {
+                    && transfer.getTargetDeviceId() != null) {
                 transferHttpClient.notifyFailToPeer(
-                        transfer.getTargetDeviceId(), transfer.getTargetIp(), transferId, reason);
+                        transfer.getTargetDeviceId(), transferId, reason);
             }
         });
     }

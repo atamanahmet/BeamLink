@@ -209,7 +209,7 @@ class ReceiveChunkStatusRaceTest {
                 .isEqualTo(TransferErrorCodes.TRANSFER_NOT_ACTIVE);
 
         verify(transferHttpClient, never())
-                .notifyPauseToPeer(any(), any(), any(), any(), any());
+                .notifyPauseToPeer(any(), any(), any(), any());
         verify(receiveFileChannels, never()).close(any());
     }
 
@@ -226,7 +226,7 @@ class ReceiveChunkStatusRaceTest {
                 .isEqualTo(TransferErrorCodes.TRANSFER_NOT_ACTIVE);
 
         assertThat(Path.of(active.getFilePath())).exists();
-        verify(transferHttpClient, never()).notifyFailToPeer(any(), any(), any(), any());
+        verify(transferHttpClient, never()).notifyFailToPeer(any(), any(), any());
     }
 
     @Test

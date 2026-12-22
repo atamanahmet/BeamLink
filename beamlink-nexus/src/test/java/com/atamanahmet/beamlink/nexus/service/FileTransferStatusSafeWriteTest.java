@@ -282,13 +282,13 @@ class FileTransferStatusSafeWriteTest {
         Path source = Files.write(tempDir.resolve("a.bin"), new byte[] {1});
         FileTransfer row = runningRow(TransferStatus.PENDING, source.toString());
         fileTransferService.save(row);
-        when(transferHttpClient.baseUrl(any(), any())).thenReturn("https://10.0.0.2:9000");
+        when(transferHttpClient.baseUrl(any())).thenReturn("https://10.0.0.2:9000");
         HttpResponse<String> ack = mock(HttpResponse.class);
         when(ack.statusCode()).thenReturn(200);
         when(ack.body()).thenReturn("{\"confirmedOffset\":1,\"complete\":true}");
         when(transferHttpClient.exchange(any(), any())).thenReturn(ack);
 
-        transferSender.sendBlocking(row.getTransferId(), "10.0.0.2", 9000);
+        transferSender.sendBlocking(row.getTransferId(), row.getTargetDeviceId());
 
         FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
         assertThat(after.getStatus()).isEqualTo(TransferStatus.COMPLETED);
@@ -303,7 +303,7 @@ class FileTransferStatusSafeWriteTest {
         FileTransfer row = runningRow(stopped, source.toString());
         fileTransferService.save(row);
 
-        transferSender.sendBlocking(row.getTransferId(), "10.0.0.2", 9000);
+        transferSender.sendBlocking(row.getTransferId(), row.getTargetDeviceId());
 
         FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
         assertThat(after.getStatus()).isEqualTo(stopped);
@@ -448,7 +448,7 @@ class FileTransferStatusSafeWriteTest {
         Path source = Files.write(tempDir.resolve("a.bin"), new byte[] {1});
         FileTransfer row = runningRow(TransferStatus.ACTIVE, source.toString());
         fileTransferService.save(row);
-        when(transferHttpClient.baseUrl(any(), any())).thenReturn("https://10.0.0.2:9000");
+        when(transferHttpClient.baseUrl(any())).thenReturn("https://10.0.0.2:9000");
         HttpResponse<String> paused = mock(HttpResponse.class);
         when(paused.statusCode()).thenReturn(409);
         when(paused.body()).thenReturn("{\"code\":\"TRANSFER_PAUSED\",\"pausedBy\":\"TARGET\"}");
@@ -457,7 +457,7 @@ class FileTransferStatusSafeWriteTest {
             return paused;
         });
 
-        transferSender.sendBlocking(row.getTransferId(), "10.0.0.2", 9000);
+        transferSender.sendBlocking(row.getTransferId(), row.getTargetDeviceId());
 
         assertCancelled(row);
     }
@@ -499,7 +499,7 @@ class FileTransferStatusSafeWriteTest {
                     && fileTransferService
                     .findByBatchTransferIdAndStatus(batchId, TransferStatus.PAUSED).size() == 2);
             return null;
-        }).when(transferHttpClient).notifyPauseToPeer(any(), any(), any(), any(), any());
+        }).when(transferHttpClient).notifyPauseToPeer(any(), any(), any(), any());
 
         transferManagementService.pauseBatch(batchId);
 
@@ -517,7 +517,7 @@ class FileTransferStatusSafeWriteTest {
         doAnswer(inv -> {
             cancel(row);
             return null;
-        }).when(transferHttpClient).requestResumeFromPeer(any(), any(), any());
+        }).when(transferHttpClient).requestResumeFromPeer(any(), any());
 
         assertThatThrownBy(() -> transferManagementService.resumeSingle(row.getTransferId()))
                 .isInstanceOfSatisfying(TransferProtocolException.class, e ->
@@ -543,7 +543,7 @@ class FileTransferStatusSafeWriteTest {
 
         assertThat(fileTransferService.findStatusByTransferId(transferId))
                 .contains(TransferStatus.CANCELLED);
-        verify(transferHttpClient).notifyCancelToPeer(request.getTargetDeviceId(), "10.0.0.2", transferId);
+        verify(transferHttpClient).notifyCancelToPeer(request.getTargetDeviceId(), transferId);
     }
 
     @ParameterizedTest
@@ -567,7 +567,7 @@ class FileTransferStatusSafeWriteTest {
             cancel(row);
             groupService(directory).applyChildStatusRollup(groupId);
             return null;
-        }).when(transferHttpClient).requestResumeFromPeer(any(), any(), any());
+        }).when(transferHttpClient).requestResumeFromPeer(any(), any());
 
         if (directory) {
             transferManagementService.resumeDirectory(groupId);
@@ -708,7 +708,7 @@ class FileTransferStatusSafeWriteTest {
 
         assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
                 .contains(TransferStatus.EXPIRED);
-        verify(transferHttpClient).notifyExpireToPeer(any(), eq("10.0.0.2"), eq(row.getTransferId()));
+        verify(transferHttpClient).notifyExpireToPeer(eq(row.getTargetDeviceId()), eq(row.getTransferId()));
     }
 
     @ParameterizedTest
