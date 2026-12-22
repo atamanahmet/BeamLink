@@ -108,8 +108,7 @@ public class DirectorySenderService {
 
         GroupTransferContext ctx = new GroupTransferContext(
                 directoryTransferId,
-                request.getTargetIp(),
-                request.getTargetPort(),
+                request.getTargetDeviceId(),
                 directoryTransferService
         );
         groupTransferAsyncSender.sendAsync(ctx);
@@ -137,8 +136,7 @@ public class DirectorySenderService {
 
         GroupTransferContext ctx = new GroupTransferContext(
                 directoryTransferId,
-                dt.getTargetIp(),
-                dt.getTargetPort(),
+                dt.getTargetDeviceId(),
                 directoryTransferService
         );
         groupTransferAsyncSender.sendAsync(ctx);
@@ -237,8 +235,7 @@ public class DirectorySenderService {
             List<ReceiveDirectoryRequest.FileEntry> fileEntries
     ) {
         transferHttpClient.registerDirectory(
-                request.getTargetIp(),
-                request.getTargetPort(),
+                request.getTargetDeviceId(),
                 directoryTransferId,
                 request.getDispatchId(),
                 sourceDeviceId,

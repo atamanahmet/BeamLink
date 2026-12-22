@@ -412,7 +412,7 @@ class ProblemDetailMvcTest {
         verify(sender, never()).initiate(any());
         verify(batch, never()).initiate(any());
         verify(directory, never()).initiate(any());
-        verify(async, never()).sendAsync(any(), anyString(), anyInt());
+        verify(async, never()).sendAsync(any(), any());
     }
 
     @Test
@@ -433,7 +433,7 @@ class ProblemDetailMvcTest {
                 .andExpect(jsonPath("$.correlationId").isString())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
         verify(sender, never()).initiate(any());
-        verify(async, never()).sendAsync(any(), anyString(), anyInt());
+        verify(async, never()).sendAsync(any(), any());
     }
 
     @Test
@@ -453,7 +453,7 @@ class ProblemDetailMvcTest {
                                 + "\",\"targetIp\":\"127.0.0.1\",\"targetPort\":9091}"))
                 .andExpect(status().isOk());
         verify(sender).initiate(any());
-        verify(async).sendAsync(any(), anyString(), anyInt());
+        verify(async).sendAsync(any(), any());
     }
 
     @Test

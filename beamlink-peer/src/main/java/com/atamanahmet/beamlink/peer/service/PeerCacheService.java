@@ -176,20 +176,11 @@ public class PeerCacheService {
     }
 
     /**
-     * Cached peer by LAN ip and advertised http or tls port.
+     * Cached peer by device id, or null when it is not listed.
      */
-    public Peer findByIpAndPort(String ip, int port) {
-        if (ip == null || ip.isBlank()) {
-            return null;
-        }
+    public Peer findById(UUID deviceId) {
         for (Peer peer : cachedPeers) {
-            if (!ip.equals(peer.getIpAddress())) {
-                continue;
-            }
-            if (peer.getPort() == port) {
-                return peer;
-            }
-            if (peer.getTlsPort() != null && peer.getTlsPort() == port) {
+            if (peer.getDeviceId().equals(deviceId)) {
                 return peer;
             }
         }

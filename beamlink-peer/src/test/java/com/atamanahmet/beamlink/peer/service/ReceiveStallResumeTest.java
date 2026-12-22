@@ -89,14 +89,14 @@ class ReceiveStallResumeTest {
         assertThat(row(id).getStatus()).isEqualTo(TransferStatus.PAUSED);
         assertThat(row(id).getStalledAt()).isNotNull();
         verify(transferHttpClient).notifyPauseToPeer(
-                any(), anyInt(), eq(id), eq(PauseOwner.TARGET), eq("STALLED"));
+                any(), eq(id), eq(PauseOwner.TARGET), eq("STALLED"));
         assertThatThrownBy(() -> send(id))
                 .isInstanceOfSatisfying(TransferProtocolException.class,
                         e -> assertThat(e.getPauseReason()).isEqualTo("STALLED"));
 
         resumeJob.retryStalled();
 
-        verify(transferHttpClient).requestResumeFromPeer(any(), anyInt(), eq(id));
+        verify(transferHttpClient).requestResumeFromPeer(any(), eq(id));
         assertThat(row(id).getStatus()).isEqualTo(TransferStatus.ACTIVE);
         assertThat(row(id).getStalledAt()).isNotNull();
 

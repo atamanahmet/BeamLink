@@ -294,13 +294,13 @@ class FileTransferStatusSafeWriteTest {
         Path source = Files.write(tempDir.resolve("a.bin"), new byte[] {1});
         FileTransfer row = runningRow(TransferStatus.PENDING, source.toString());
         fileTransferService.save(row);
-        when(transferHttpClient.baseUrl(eq("10.0.0.2"), eq(9000))).thenReturn("https://10.0.0.2:9000");
+        when(transferHttpClient.baseUrl(eq(row.getTargetDeviceId()))).thenReturn("https://10.0.0.2:9000");
         HttpResponse<String> ack = mock(HttpResponse.class);
         when(ack.statusCode()).thenReturn(200);
         when(ack.body()).thenReturn("{\"confirmedOffset\":1,\"complete\":true}");
-        when(transferHttpClient.exchange(any(), eq("10.0.0.2"), eq(9000))).thenReturn(ack);
+        when(transferHttpClient.exchange(any(), eq(row.getTargetDeviceId()))).thenReturn(ack);
 
-        transferSender.sendBlocking(row.getTransferId(), "10.0.0.2", 9000);
+        transferSender.sendBlocking(row.getTransferId(), row.getTargetDeviceId());
 
         FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
         assertThat(after.getStatus()).isEqualTo(TransferStatus.COMPLETED);
@@ -315,7 +315,7 @@ class FileTransferStatusSafeWriteTest {
         FileTransfer row = runningRow(stopped, source.toString());
         fileTransferService.save(row);
 
-        transferSender.sendBlocking(row.getTransferId(), "10.0.0.2", 9000);
+        transferSender.sendBlocking(row.getTransferId(), row.getTargetDeviceId());
 
         FileTransfer after = fileTransferService.findByTransferId(row.getTransferId()).orElseThrow();
         assertThat(after.getStatus()).isEqualTo(stopped);
@@ -460,16 +460,16 @@ class FileTransferStatusSafeWriteTest {
         Path source = Files.write(tempDir.resolve("a.bin"), new byte[] {1});
         FileTransfer row = runningRow(TransferStatus.ACTIVE, source.toString());
         fileTransferService.save(row);
-        when(transferHttpClient.baseUrl(eq("10.0.0.2"), eq(9000))).thenReturn("https://10.0.0.2:9000");
+        when(transferHttpClient.baseUrl(eq(row.getTargetDeviceId()))).thenReturn("https://10.0.0.2:9000");
         HttpResponse<String> paused = mock(HttpResponse.class);
         when(paused.statusCode()).thenReturn(409);
         when(paused.body()).thenReturn("{\"code\":\"TRANSFER_PAUSED\",\"pausedBy\":\"TARGET\"}");
-        when(transferHttpClient.exchange(any(), eq("10.0.0.2"), eq(9000))).thenAnswer(inv -> {
+        when(transferHttpClient.exchange(any(), eq(row.getTargetDeviceId()))).thenAnswer(inv -> {
             cancel(row);
             return paused;
         });
 
-        transferSender.sendBlocking(row.getTransferId(), "10.0.0.2", 9000);
+        transferSender.sendBlocking(row.getTransferId(), row.getTargetDeviceId());
 
         assertCancelled(row);
     }
@@ -511,7 +511,7 @@ class FileTransferStatusSafeWriteTest {
                     && fileTransferService
                     .findByBatchTransferIdAndStatus(batchId, TransferStatus.PAUSED).size() == 2);
             return null;
-        }).when(transferHttpClient).notifyPauseToPeer(any(), anyInt(), any(), any(), any());
+        }).when(transferHttpClient).notifyPauseToPeer(any(), any(), any(), any());
 
         transferManagementService.pauseBatch(batchId);
 
@@ -529,7 +529,7 @@ class FileTransferStatusSafeWriteTest {
         doAnswer(inv -> {
             cancel(row);
             return null;
-        }).when(transferHttpClient).requestResumeFromPeer(any(), anyInt(), any());
+        }).when(transferHttpClient).requestResumeFromPeer(any(), any());
 
         assertThatThrownBy(() -> transferManagementService.resumeSingle(row.getTransferId()))
                 .isInstanceOfSatisfying(TransferProtocolException.class, e ->
@@ -543,7 +543,8 @@ class FileTransferStatusSafeWriteTest {
         Path source = Files.write(tempDir.resolve("a.bin"), new byte[] {1});
         InitiateTransferRequest request = new InitiateTransferRequest();
         request.setFilePath(source.toString());
-        request.setTargetDeviceId(UUID.randomUUID());
+        UUID targetId = UUID.randomUUID();
+        request.setTargetDeviceId(targetId);
         request.setTargetIp("10.0.0.2");
         request.setTargetPort(9000);
         when(deviceService.getDeviceId()).thenReturn(UUID.randomUUID());
@@ -556,7 +557,7 @@ class FileTransferStatusSafeWriteTest {
 
         assertThat(fileTransferService.findStatusByTransferId(transferId))
                 .contains(TransferStatus.CANCELLED);
-        verify(transferHttpClient).notifyCancelToPeer("10.0.0.2", 9000, transferId);
+        verify(transferHttpClient).notifyCancelToPeer(targetId, transferId);
     }
 
     @ParameterizedTest
@@ -580,7 +581,7 @@ class FileTransferStatusSafeWriteTest {
             cancel(row);
             groupService(directory).applyChildStatusRollup(groupId);
             return null;
-        }).when(transferHttpClient).requestResumeFromPeer(any(), anyInt(), any());
+        }).when(transferHttpClient).requestResumeFromPeer(any(), any());
 
         if (directory) {
             transferManagementService.resumeDirectory(groupId);
@@ -721,7 +722,7 @@ class FileTransferStatusSafeWriteTest {
 
         assertThat(fileTransferService.findStatusByTransferId(row.getTransferId()))
                 .contains(TransferStatus.EXPIRED);
-        verify(transferHttpClient).notifyExpireToPeer(eq("10.0.0.2"), eq(9000), eq(row.getTransferId()));
+        verify(transferHttpClient).notifyExpireToPeer(eq(row.getTargetDeviceId()), eq(row.getTransferId()));
     }
 
     @ParameterizedTest

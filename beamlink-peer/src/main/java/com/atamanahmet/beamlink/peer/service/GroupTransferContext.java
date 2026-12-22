@@ -8,7 +8,6 @@ import java.util.UUID;
  */
 public record GroupTransferContext(
         UUID groupId,
-        String targetIp,
-        int targetPort,
+        UUID targetDeviceId,
         GroupTransferService groupTransferService
 ) {}

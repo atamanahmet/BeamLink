@@ -4,6 +4,7 @@ import com.atamanahmet.beamlink.peer.domain.Peer;
 import com.atamanahmet.beamlink.peer.service.DeviceService;
 import com.atamanahmet.beamlink.peer.service.PeerCacheService;
 import com.atamanahmet.beamlink.common.http.HttpSender;
+import com.atamanahmet.beamlink.common.security.PeerTransport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -19,12 +20,15 @@ import java.util.UUID;
 import java.util.concurrent.Flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TransferHttpClientGroupRegisterTest {
+
+    private static final UUID TARGET = UUID.randomUUID();
 
     private final HttpSender httpSender = mock(HttpSender.class);
 
@@ -37,7 +41,9 @@ class TransferHttpClientGroupRegisterTest {
         peer.setTlsFingerprint("aaaa bbbb");
         peer.setTlsPort(9000);
         peer.setPort(9000);
-        when(peerCache.findByIpAndPort("10.0.0.2", 9000)).thenReturn(peer);
+        peer.setIpAddress("10.0.0.2");
+        peer.setDeviceId(TARGET);
+        when(peerCache.findById(TARGET)).thenReturn(peer);
         return new TransferHttpClient(httpSender, new ObjectMapper(), deviceService, peerCache);
     }
 
@@ -52,7 +58,7 @@ class TransferHttpClientGroupRegisterTest {
     @Test
     void batchRegistrationSendsSourceAddress() throws Exception {
         client().registerBatch(
-                "10.0.0.2", 9000, UUID.randomUUID(), UUID.randomUUID(), null, 0, 0L, List.of());
+                TARGET, UUID.randomUUID(), UUID.randomUUID(), null, 0, 0L, List.of());
 
         assertSourceAddressSent();
     }
@@ -60,10 +66,27 @@ class TransferHttpClientGroupRegisterTest {
     @Test
     void directoryRegistrationSendsSourceAddress() throws Exception {
         client().registerDirectory(
-                "10.0.0.2", 9000, UUID.randomUUID(), null, UUID.randomUUID(), "dir", 0, 0L,
+                TARGET, UUID.randomUUID(), null, UUID.randomUUID(), "dir", 0, 0L,
                 List.of(), List.of());
 
         assertSourceAddressSent();
+    }
+
+    @Test
+    void targetUrlComesFromThePeerListEntry() throws Exception {
+        client().registerBatch(
+                TARGET, UUID.randomUUID(), UUID.randomUUID(), null, 0, 0L, List.of());
+
+        ArgumentCaptor<HttpRequest> request = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(httpSender).sendPinned(request.capture(), any());
+        assertThat(request.getValue().uri().toString())
+                .startsWith("https://10.0.0.2:9000/");
+    }
+
+    @Test
+    void unlistedTargetIsRefused() {
+        assertThatThrownBy(() -> client().baseUrl(UUID.randomUUID()))
+                .isInstanceOf(PeerTransport.MissingPinException.class);
     }
 
     private void assertSourceAddressSent() throws Exception {

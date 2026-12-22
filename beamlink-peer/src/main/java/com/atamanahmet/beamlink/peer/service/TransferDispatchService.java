@@ -113,7 +113,7 @@ public class TransferDispatchService {
             req.setTargetPort(request.getTargetPort());
 
             UUID id = transferSenderService.initiate(req).getTransferId();
-            asyncSender.sendAsync(id, request.getTargetIp(), request.getTargetPort());
+            asyncSender.sendAsync(id, request.getTargetDeviceId());
             results.add(new DispatchResultItem(id, TransferType.SINGLE, dispatchId));
             return 0;
         }

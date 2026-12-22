@@ -64,7 +64,7 @@ public class GroupTransferAsyncSender {
 
             try {
                 transferSender.sendBlocking(
-                        ft.getTransferId(), ctx.targetIp(), ctx.targetPort());
+                        ft.getTransferId(), ctx.targetDeviceId());
             } catch (RuntimeException e) {
                 log.error("File failed in group {}: {}", groupId, ft.getFileName(), e);
             }

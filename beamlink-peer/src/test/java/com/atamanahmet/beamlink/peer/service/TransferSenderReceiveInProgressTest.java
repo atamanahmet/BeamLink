@@ -38,10 +38,11 @@ class TransferSenderReceiveInProgressTest {
         Files.write(file, new byte[] {1});
 
         UUID transferId = UUID.randomUUID();
+        UUID targetId = UUID.randomUUID();
         FileTransfer transfer = FileTransfer.initiate(
                 transferId,
                 UUID.randomUUID(),
-                UUID.randomUUID(),
+                targetId,
                 "a.bin",
                 file.toString(),
                 1L);
@@ -54,15 +55,15 @@ class TransferSenderReceiveInProgressTest {
         when(fileTransferService.findByTransferId(transferId)).thenReturn(Optional.of(transfer));
 
         TransferHttpClient http = mock(TransferHttpClient.class);
-        when(http.baseUrl("10.0.0.2", 9000)).thenReturn("https://10.0.0.2:9000");
-        when(http.resolveStartOffset(eq("10.0.0.2"), eq(9000), eq(transferId), eq(0L)))
+        when(http.baseUrl(targetId)).thenReturn("https://10.0.0.2:9000");
+        when(http.resolveStartOffset(eq(targetId), eq(transferId), eq(0L)))
                 .thenReturn(0L);
 
         HttpResponse<String> response = mock(HttpResponse.class);
         when(response.statusCode()).thenReturn(409);
         when(response.body()).thenReturn(
                 "{\"code\":\"" + TransferErrorCodes.RECEIVE_IN_PROGRESS + "\",\"detail\":\"busy\"}");
-        when(http.exchange(any(), eq("10.0.0.2"), eq(9000))).thenReturn(response);
+        when(http.exchange(any(), eq(targetId))).thenReturn(response);
 
         TransferSpeedLimiter limiter = mock(TransferSpeedLimiter.class);
         when(limiter.acquire(any(), any(), anyInt())).thenReturn(0L);
@@ -75,7 +76,7 @@ class TransferSenderReceiveInProgressTest {
                 limiter,
                 new TransferProperties());
 
-        sender.sendBlocking(transferId, "10.0.0.2", 9000);
+        sender.sendBlocking(transferId, targetId);
 
         verify(fileTransferService).pauseIfUnfinished(transferId, PauseOwner.SOURCE, null);
     }

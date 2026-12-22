@@ -84,7 +84,7 @@ public class TransferSenderService {
         }
 
         if (fileTransferService.activateIfPending(transferId) != 1) {
-            notifyCancelIfCancelled(transferId, request.getTargetIp(), request.getTargetPort());
+            notifyCancelIfCancelled(transferId, request.getTargetDeviceId());
         }
         log.info("Transfer initiated: {} → {} ({})", fileName, request.getTargetDeviceId(), transferId);
 
@@ -111,7 +111,7 @@ public class TransferSenderService {
         long targetOffset;
         try {
             targetOffset = transferHttpClient.resolveStartOffset(
-                    transfer.getTargetIp(), transfer.getTargetPort(), transferId,
+                    transfer.getTargetDeviceId(), transferId,
                     transfer.getConfirmedOffset());
         } catch (TransferProtocolException e) {
             if (SessionLostRule.isLost(e.getCode())) {
@@ -136,9 +136,9 @@ public class TransferSenderService {
     /**
      * The target registered the transfer after the user cancelled it here.
      */
-    private void notifyCancelIfCancelled(UUID transferId, String targetIp, int targetPort) {
+    private void notifyCancelIfCancelled(UUID transferId, UUID targetDeviceId) {
         if (getStatus(transferId) == TransferStatus.CANCELLED) {
-            transferHttpClient.notifyCancelToPeer(targetIp, targetPort, transferId);
+            transferHttpClient.notifyCancelToPeer(targetDeviceId, transferId);
         }
     }
 
@@ -219,9 +219,9 @@ public class TransferSenderService {
         fileTransferService.findByTransferId(transferId).ifPresent(transfer -> {
             if (fileTransferService.failIfRunning(
                     transferId, reason, transfer.getConfirmedOffset()) == 1
-                    && transfer.getTargetIp() != null && transfer.getTargetPort() != null) {
+                    && transfer.getTargetDeviceId() != null) {
                 transferHttpClient.notifyFailToPeer(
-                        transfer.getTargetIp(), transfer.getTargetPort(), transferId, reason);
+                        transfer.getTargetDeviceId(), transferId, reason);
             }
         });
     }

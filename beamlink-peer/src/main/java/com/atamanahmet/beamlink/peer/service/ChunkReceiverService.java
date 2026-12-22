@@ -562,10 +562,9 @@ public class ChunkReceiverService {
         }
         storageService.deletePartialFile(transfer);
         dropLiveState(transferId);
-        if (transfer.getSourceIp() != null && transfer.getSourcePort() != null) {
+        if (transfer.getSourceDeviceId() != null) {
             transferHttpClient.notifyFailToPeer(
-                    transfer.getSourceIp(),
-                    transfer.getSourcePort(),
+                    transfer.getSourceDeviceId(),
                     transferId,
                     "SIZE_MISMATCH");
         }
@@ -759,10 +758,9 @@ public class ChunkReceiverService {
         receiveFileChannels.close(transferId);
         receiveStallTracker.remove(transferId);
         lastReceiverSaveAt.remove(transferId);
-        if (transfer.getSourceIp() != null && transfer.getSourcePort() != null) {
+        if (transfer.getSourceDeviceId() != null) {
             transferHttpClient.notifyPauseToPeer(
-                    transfer.getSourceIp(),
-                    transfer.getSourcePort(),
+                    transfer.getSourceDeviceId(),
                     transferId,
                     PauseOwner.TARGET,
                     DiskReserveRule.CODE);

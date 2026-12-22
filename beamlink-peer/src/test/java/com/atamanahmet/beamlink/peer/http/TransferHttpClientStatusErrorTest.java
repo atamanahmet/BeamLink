@@ -24,6 +24,8 @@ import static org.mockito.Mockito.when;
 import com.atamanahmet.beamlink.common.http.HttpSender;
 class TransferHttpClientStatusErrorTest {
 
+    private static final UUID TARGET = UUID.randomUUID();
+
     @Test
     @SuppressWarnings("unchecked")
     void registerTransferPutsCodeInExceptionText() throws Exception {
@@ -43,11 +45,14 @@ class TransferHttpClientStatusErrorTest {
         peer.setTlsFingerprint("aaaa bbbb");
         peer.setTlsPort(9000);
         peer.setPort(9000);
-        when(peerCache.findByIpAndPort("10.0.0.2", 9000)).thenReturn(peer);
+        peer.setIpAddress("10.0.0.2");
+        peer.setDeviceId(TARGET);
+        when(peerCache.findById(TARGET)).thenReturn(peer);
         TransferHttpClient client = new TransferHttpClient(
                 httpSender, new ObjectMapper(), deviceService, peerCache);
 
         InitiateTransferRequest request = new InitiateTransferRequest();
+        request.setTargetDeviceId(TARGET);
         request.setTargetIp("10.0.0.2");
         request.setTargetPort(9000);
 
@@ -82,11 +87,14 @@ class TransferHttpClientStatusErrorTest {
         peer.setTlsFingerprint("aaaa bbbb");
         peer.setTlsPort(9000);
         peer.setPort(9000);
-        when(peerCache.findByIpAndPort("192.168.1.5", 9000)).thenReturn(peer);
+        peer.setIpAddress("192.168.1.5");
+        peer.setDeviceId(TARGET);
+        when(peerCache.findById(TARGET)).thenReturn(peer);
         TransferHttpClient client = new TransferHttpClient(
                 httpSender, new ObjectMapper(), deviceService, peerCache);
 
         InitiateTransferRequest request = new InitiateTransferRequest();
+        request.setTargetDeviceId(TARGET);
         request.setTargetIp("192.168.1.5");
         request.setTargetPort(9000);
 

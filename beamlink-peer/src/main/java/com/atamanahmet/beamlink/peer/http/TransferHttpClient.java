@@ -48,32 +48,45 @@ public class TransferHttpClient {
     private final PeerCacheService peerCacheService;
 
     /**
-     * scheme://ip:port from the peer list pin rule.
+     * scheme://ip:port from the peer list entry of this device.
      */
-    public String baseUrl(String ip, int httpPort) {
-        return transport(ip, httpPort).baseUrl(ip);
+    public String baseUrl(UUID peerId) {
+        Peer peer = requirePeer(peerId);
+        return transport(peer).baseUrl(peer.getIpAddress());
     }
 
     /**
      * Listed pin. Missing peer or pin throws MissingPinException.
      */
-    public String pin(String ip, int httpPort) {
-        return transport(ip, httpPort).pin();
+    public String pin(UUID peerId) {
+        return transport(requirePeer(peerId)).pin();
     }
 
     /**
      * Sends with the listed pin client. Missing pin is refused.
      */
-    public HttpResponse<String> exchange(HttpRequest request, String ip, int httpPort)
+    public HttpResponse<String> exchange(HttpRequest request, UUID peerId)
             throws IOException, InterruptedException {
-        return httpSender.sendPinned(request, pin(ip, httpPort));
+        return httpSender.sendPinned(request, pin(peerId));
     }
 
-    private PeerTransport transport(String ip, int httpPort) {
-        Peer peer = peerCacheService.findByIpAndPort(ip, httpPort);
+    /**
+     * Peer list IP of the device, or null when it is not listed.
+     */
+    private String hostOf(UUID peerId) {
+        Peer peer = peerId == null ? null : peerCacheService.findById(peerId);
+        return peer == null ? null : peer.getIpAddress();
+    }
+
+    private Peer requirePeer(UUID peerId) {
+        Peer peer = peerId == null ? null : peerCacheService.findById(peerId);
         if (peer == null) {
             throw new PeerTransport.MissingPinException();
         }
+        return peer;
+    }
+
+    private PeerTransport transport(Peer peer) {
         return PeerTransport.of(peer.getTlsFingerprint(), peer.getTlsPort(), peer.getPort());
     }
 
@@ -84,7 +97,7 @@ public class TransferHttpClient {
             String fileName,
             long fileSize
     ) {
-        String url = baseUrl(request.getTargetIp(), request.getTargetPort())
+        String url = baseUrl(request.getTargetDeviceId())
                 + "/api/transfers/receive";
         try {
             Map<String, Object> payload = new java.util.LinkedHashMap<>();
@@ -104,7 +117,7 @@ public class TransferHttpClient {
                     .build();
 
             HttpResponse<String> response = exchange(
-                    httpRequest, request.getTargetIp(), request.getTargetPort());
+                    httpRequest, request.getTargetDeviceId());
             throwIfRegisterRejected(
                     response, "Target rejected transfer registration. Status: ");
 
@@ -114,16 +127,15 @@ public class TransferHttpClient {
             throw new FileTransferException(
                     "Timed out registering transfer with target: " + url,
                     e,
-                    request.getTargetIp());
+                    hostOf(request.getTargetDeviceId()));
         } catch (Exception e) {
             throw new FileTransferException(
-                    "Cannot reach target peer: " + url, e, request.getTargetIp());
+                    "Cannot reach target peer: " + url, e, hostOf(request.getTargetDeviceId()));
         }
     }
 
     public void registerBatch(
-            String targetIp,
-            int targetPort,
+            UUID targetDeviceId,
             UUID batchTransferId,
             UUID sourceDeviceId,
             UUID dispatchId,
@@ -131,7 +143,7 @@ public class TransferHttpClient {
             long totalSize,
             List<ReceiveBatchRequest.FileEntry> fileEntries
     ) {
-        String url = baseUrl(targetIp, targetPort) + "/api/transfers/receive-batch";
+        String url = baseUrl(targetDeviceId) + "/api/transfers/receive-batch";
         try {
             ReceiveBatchRequest payload = new ReceiveBatchRequest();
             payload.setBatchTransferId(batchTransferId);
@@ -151,7 +163,7 @@ public class TransferHttpClient {
                             objectMapper.writeValueAsString(payload)))
                     .build();
 
-            HttpResponse<String> response = exchange(httpRequest, targetIp, targetPort);
+            HttpResponse<String> response = exchange(httpRequest, targetDeviceId);
             throwIfRegisterRejected(
                     response, "Target rejected batch registration. Status: ");
 
@@ -159,9 +171,9 @@ public class TransferHttpClient {
             throw e;
         } catch (HttpTimeoutException e) {
             throw new FileTransferException(
-                    "Timed out registering batch with target: " + url, e, targetIp);
+                    "Timed out registering batch with target: " + url, e, hostOf(targetDeviceId));
         } catch (Exception e) {
-            throw new FileTransferException("Cannot reach target peer: " + url, e, targetIp);
+            throw new FileTransferException("Cannot reach target peer: " + url, e, hostOf(targetDeviceId));
         }
     }
 
@@ -169,8 +181,7 @@ public class TransferHttpClient {
      * Registers a directory transfer on the target before child sends start.
      */
     public void registerDirectory(
-            String targetIp,
-            int targetPort,
+            UUID targetDeviceId,
             UUID directoryTransferId,
             UUID dispatchId,
             UUID sourceDeviceId,
@@ -180,7 +191,7 @@ public class TransferHttpClient {
             List<String> emptyDirectories,
             List<ReceiveDirectoryRequest.FileEntry> fileEntries
     ) {
-        String url = baseUrl(targetIp, targetPort) + "/api/transfers/receive-directory";
+        String url = baseUrl(targetDeviceId) + "/api/transfers/receive-directory";
         try {
             ReceiveDirectoryRequest payload = new ReceiveDirectoryRequest();
             payload.setDirectoryTransferId(directoryTransferId);
@@ -202,16 +213,16 @@ public class TransferHttpClient {
                             objectMapper.writeValueAsString(payload)))
                     .build();
 
-            HttpResponse<String> response = exchange(httpRequest, targetIp, targetPort);
+            HttpResponse<String> response = exchange(httpRequest, targetDeviceId);
             throwIfRegisterRejected(
                     response, "Target rejected directory registration. Status: ");
         } catch (FileTransferException | TransferProtocolException e) {
             throw e;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new FileTransferException("Cannot reach target peer", e, targetIp);
+            throw new FileTransferException("Cannot reach target peer", e, hostOf(targetDeviceId));
         } catch (IOException | JacksonException e) {
-            throw new FileTransferException("Cannot reach target peer", e, targetIp);
+            throw new FileTransferException("Cannot reach target peer", e, hostOf(targetDeviceId));
         }
     }
 
@@ -219,19 +230,19 @@ public class TransferHttpClient {
      * Start offset from receiver /offset when local row has progress, else 0.
      */
     public long resolveStartOffset(
-            String targetIp, Integer targetPort, UUID transferId, long localConfirmedOffset) {
+            UUID targetDeviceId, UUID transferId, long localConfirmedOffset) {
         if (!StartOffsetRule.needsReceiverQuery(localConfirmedOffset)) {
             return 0L;
         }
-        if (targetIp == null || targetIp.isBlank() || targetPort == null) {
+        if (targetDeviceId == null) {
             throw new FileTransferException(
                     "Cannot query offset: missing peer address", null);
         }
-        return queryConfirmedOffset(targetIp, targetPort, transferId);
+        return queryConfirmedOffset(targetDeviceId, transferId);
     }
 
-    public long queryConfirmedOffset(String targetIp, int targetPort, UUID transferId) {
-        String url = baseUrl(targetIp, targetPort)
+    public long queryConfirmedOffset(UUID targetDeviceId, UUID transferId) {
+        String url = baseUrl(targetDeviceId)
                 + "/api/transfers/" + transferId + "/offset";
         try {
             HttpRequest request = HttpRequest.newBuilder()
@@ -240,7 +251,7 @@ public class TransferHttpClient {
                     .GET()
                     .build();
 
-            HttpResponse<String> response = exchange(request, targetIp, targetPort);
+            HttpResponse<String> response = exchange(request, targetDeviceId);
 
             if (response.statusCode() != 200) {
                 if (SessionLostRule.isLost(jsonField(response, "code"))) {
@@ -265,10 +276,10 @@ public class TransferHttpClient {
             throw e;
         } catch (HttpTimeoutException e) {
             throw new FileTransferException(
-                    "Timed out querying confirmed offset: " + url, e, targetIp);
+                    "Timed out querying confirmed offset: " + url, e, hostOf(targetDeviceId));
         } catch (Exception e) {
             throw new FileTransferException(
-                    "Cannot reach target to query offset: " + url, e, targetIp);
+                    "Cannot reach target to query offset: " + url, e, hostOf(targetDeviceId));
         }
     }
 
@@ -346,8 +357,8 @@ public class TransferHttpClient {
     /**
      * Tells peer to cancel their side. Best effort, logs and continues on failure.
      */
-    public void notifyCancelToPeer(String peerIp, int peerPort, UUID transferId) {
-        String url = baseUrl(peerIp, peerPort) + "/api/transfers/" + transferId + "/cancel-notify";
+    public void notifyCancelToPeer(UUID peerId, UUID transferId) {
+        String url = baseUrl(peerId) + "/api/transfers/" + transferId + "/cancel-notify";
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
@@ -357,7 +368,7 @@ public class TransferHttpClient {
                     .DELETE()
                     .build();
 
-            HttpResponse<String> response = exchange(request, peerIp, peerPort);
+            HttpResponse<String> response = exchange(request, peerId);
             if (response.statusCode() != 200) {
                 log.warn("Peer returned {} on cancel notify for {}",
                         response.statusCode(), transferId);
@@ -370,8 +381,8 @@ public class TransferHttpClient {
     /**
      * Tells peer the transfer expired. Best effort, logs and continues on failure.
      */
-    public void notifyExpireToPeer(String peerIp, int peerPort, UUID transferId) {
-        String url = baseUrl(peerIp, peerPort) + "/api/transfers/" + transferId + "/expire-notify";
+    public void notifyExpireToPeer(UUID peerId, UUID transferId) {
+        String url = baseUrl(peerId) + "/api/transfers/" + transferId + "/expire-notify";
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
@@ -381,7 +392,7 @@ public class TransferHttpClient {
                     .POST(HttpRequest.BodyPublishers.noBody())
                     .build();
 
-            HttpResponse<String> response = exchange(request, peerIp, peerPort);
+            HttpResponse<String> response = exchange(request, peerId);
             if (response.statusCode() != 200) {
                 log.warn("Peer returned {} on expire notify for {}",
                         response.statusCode(), transferId);
@@ -394,8 +405,8 @@ public class TransferHttpClient {
     /**
      * Tells peer to mark their side FAILED with the same reason. Best effort.
      */
-    public void notifyFailToPeer(String peerIp, int peerPort, UUID transferId, String reason) {
-        String url = baseUrl(peerIp, peerPort) + "/api/transfers/" + transferId + "/fail-notify";
+    public void notifyFailToPeer(UUID peerId, UUID transferId, String reason) {
+        String url = baseUrl(peerId) + "/api/transfers/" + transferId + "/fail-notify";
         try {
             String body = objectMapper.writeValueAsString(Map.of(
                     "reason", reason != null ? reason : "FAILED"));
@@ -408,7 +419,7 @@ public class TransferHttpClient {
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
 
-            HttpResponse<String> response = exchange(request, peerIp, peerPort);
+            HttpResponse<String> response = exchange(request, peerId);
             if (response.statusCode() != 200) {
                 log.warn("Peer returned {} on fail notify for {}",
                         response.statusCode(), transferId);
@@ -422,16 +433,16 @@ public class TransferHttpClient {
      * Tells peer to pause their side. Best effort, logs and continues on failure.
      */
     public void notifyPauseToPeer(
-            String peerIp, int peerPort, UUID transferId, PauseOwner pausedBy) {
-        notifyPauseToPeer(peerIp, peerPort, transferId, pausedBy, null);
+            UUID peerId, UUID transferId, PauseOwner pausedBy) {
+        notifyPauseToPeer(peerId, transferId, pausedBy, null);
     }
 
     /**
      * Tells peer to pause their side. Best effort, logs and continues on failure.
      */
     public void notifyPauseToPeer(
-            String peerIp, int peerPort, UUID transferId, PauseOwner pausedBy, String reason) {
-        String url = baseUrl(peerIp, peerPort)
+            UUID peerId, UUID transferId, PauseOwner pausedBy, String reason) {
+        String url = baseUrl(peerId)
                 + "/api/transfers/" + transferId + "/pause-notify";
         try {
             Map<String, String> payload = new java.util.HashMap<>();
@@ -449,7 +460,7 @@ public class TransferHttpClient {
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
 
-            HttpResponse<String> response = exchange(request, peerIp, peerPort);
+            HttpResponse<String> response = exchange(request, peerId);
             if (response.statusCode() != 200) {
                 log.warn("Peer returned {} on pause notify for {}",
                         response.statusCode(), transferId);
@@ -462,8 +473,8 @@ public class TransferHttpClient {
     /**
      * Tells peer to resume their side. Best effort, logs and continues on failure.
      */
-    public void notifyResumeToPeer(String peerIp, int peerPort, UUID transferId) {
-        String url = baseUrl(peerIp, peerPort)
+    public void notifyResumeToPeer(UUID peerId, UUID transferId) {
+        String url = baseUrl(peerId)
                 + "/api/transfers/" + transferId + "/resume-notify";
         try {
             HttpRequest request = HttpRequest.newBuilder()
@@ -474,7 +485,7 @@ public class TransferHttpClient {
                     .POST(HttpRequest.BodyPublishers.noBody())
                     .build();
 
-            HttpResponse<String> response = exchange(request, peerIp, peerPort);
+            HttpResponse<String> response = exchange(request, peerId);
             if (response.statusCode() != 200) {
                 log.warn("Peer returned {} on resume notify for {}",
                         response.statusCode(), transferId);
@@ -487,8 +498,8 @@ public class TransferHttpClient {
     /**
      * Asks peer to resume and throws PEER_UNREACHABLE when the peer does not accept.
      */
-    public void requestResumeFromPeer(String peerIp, int peerPort, UUID transferId) {
-        String url = baseUrl(peerIp, peerPort)
+    public void requestResumeFromPeer(UUID peerId, UUID transferId) {
+        String url = baseUrl(peerId)
                 + "/api/transfers/" + transferId + "/resume-notify";
         try {
             HttpRequest request = HttpRequest.newBuilder()
@@ -499,7 +510,7 @@ public class TransferHttpClient {
                     .POST(HttpRequest.BodyPublishers.noBody())
                     .build();
 
-            HttpResponse<String> response = exchange(request, peerIp, peerPort);
+            HttpResponse<String> response = exchange(request, peerId);
             if (response.statusCode() != 200) {
                 throw new TransferProtocolException(
                         "PEER_UNREACHABLE",

@@ -144,8 +144,7 @@ public class TransferStartupJob implements ApplicationRunner {
             if (deviceConfig.isAutoResumeGroupTransfers()) {
                 GroupTransferContext ctx = new GroupTransferContext(
                         dt.getDirectoryTransferId(),
-                        dt.getTargetIp(),
-                        dt.getTargetPort(),
+                        dt.getTargetDeviceId(),
                         directoryTransferService
                 );
                 directoryTransferService.markActive(dt.getDirectoryTransferId());
@@ -182,8 +181,7 @@ public class TransferStartupJob implements ApplicationRunner {
             if (deviceConfig.isAutoResumeGroupTransfers()) {
                 GroupTransferContext ctx = new GroupTransferContext(
                         bt.getBatchTransferId(),
-                        bt.getTargetIp(),
-                        bt.getTargetPort(),
+                        bt.getTargetDeviceId(),
                         batchTransferService
                 );
                 batchTransferService.markActive(bt.getBatchTransferId());

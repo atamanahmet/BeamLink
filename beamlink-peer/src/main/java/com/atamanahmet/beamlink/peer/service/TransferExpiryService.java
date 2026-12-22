@@ -65,12 +65,12 @@ public class TransferExpiryService {
     }
 
     private void notifyPeer(FileTransfer transfer) {
-        PeerAddress peer = PeerAddress.from(transfer);
-        if (peer == null) {
+        UUID peerId = Counterpart.of(transfer);
+        if (peerId == null) {
             log.warn("No peer address stored for transfer {}, skipping expire notify",
                     transfer.getTransferId());
             return;
         }
-        transferHttpClient.notifyExpireToPeer(peer.ip(), peer.port(), transfer.getTransferId());
+        transferHttpClient.notifyExpireToPeer(peerId, transfer.getTransferId());
     }
 }
