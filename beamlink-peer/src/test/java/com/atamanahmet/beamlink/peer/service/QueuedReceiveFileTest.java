@@ -4,7 +4,6 @@ import com.atamanahmet.beamlink.common.domain.enums.GroupTransferStatus;
 import com.atamanahmet.beamlink.common.domain.enums.PauseOwner;
 import com.atamanahmet.beamlink.common.domain.enums.TransferStatus;
 import com.atamanahmet.beamlink.common.dto.ReceiveBatchRequest;
-import com.atamanahmet.beamlink.common.exception.InvalidRequestException;
 import com.atamanahmet.beamlink.common.service.ReceiveStallTracker;
 import com.atamanahmet.beamlink.common.util.FileChecksum;
 import com.atamanahmet.beamlink.peer.domain.FileTransfer;
@@ -153,7 +152,7 @@ class QueuedReceiveFileTest {
     }
 
     @Test
-    void shouldRejectGroupWithoutSourceAddressAndStoreNothing() {
+    void shouldAcceptGroupWithoutSourceAddressAndStoreIt() {
         ReceiveBatchRequest request = new ReceiveBatchRequest();
         request.setBatchTransferId(UUID.randomUUID());
         request.setSourceDeviceId(SOURCE);
@@ -163,19 +162,19 @@ class QueuedReceiveFileTest {
         entry.setFileSize(1L);
         request.setFiles(List.of(entry));
 
-        assertThatThrownBy(() -> chunkReceiverService.prepareReceiveBatch(request, SOURCE))
-                .isInstanceOf(InvalidRequestException.class);
-        assertThat(fileTransferService.findByTransferId(entry.getTransferId())).isEmpty();
+        chunkReceiverService.prepareReceiveBatch(request, SOURCE);
+
+        assertThat(fileTransferService.findByTransferId(entry.getTransferId())).isPresent();
     }
 
     @Test
-    void shouldRejectSingleFileWithoutSourceAddressAndStoreNothing() {
+    void shouldAcceptSingleFileWithoutSourceAddressAndStoreIt() {
         FileTransfer transfer = FileTransfer.initiate(
                 UUID.randomUUID(), SOURCE, null, "single.bin", null, 1L);
 
-        assertThatThrownBy(() -> chunkReceiverService.prepareReceive(transfer, SOURCE))
-                .isInstanceOf(InvalidRequestException.class);
-        assertThat(fileTransferService.findByTransferId(transfer.getTransferId())).isEmpty();
+        chunkReceiverService.prepareReceive(transfer, SOURCE);
+
+        assertThat(fileTransferService.findByTransferId(transfer.getTransferId())).isPresent();
     }
 
     @ParameterizedTest
