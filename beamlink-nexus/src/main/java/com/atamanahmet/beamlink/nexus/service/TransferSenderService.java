@@ -108,8 +108,8 @@ public class TransferSenderService {
             throw new FileTransferException("Transfer is not paused, current status: " + transfer.getStatus(), null);
         }
 
-        if (transfer.getTargetIp() == null || transfer.getTargetIp().isBlank()) {
-            throw new FileTransferException("Transfer has no target IP stored, cannot resume", null);
+        if (transfer.getTargetDeviceId() == null) {
+            throw new FileTransferException("Transfer has no target device stored, cannot resume", null);
         }
 
         String cleanedPath = PathNormalizer.normalize(transfer.getFilePath());

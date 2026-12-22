@@ -38,7 +38,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import com.atamanahmet.beamlink.common.service.DiskReserveRule;
-import com.atamanahmet.beamlink.common.service.SourceAddressRule;
 import com.atamanahmet.beamlink.common.service.FinalSizeRule;
 import com.atamanahmet.beamlink.common.service.ReceiveOffsetRule;
 import com.atamanahmet.beamlink.common.service.FileSizeRule;
@@ -74,7 +73,6 @@ public class ChunkReceiverService {
     public void prepareReceive(FileTransfer transfer, Object principal) {
         TransferPartyGuard.requireSource(principal, transfer.getSourceDeviceId());
         FileSizeRule.requireValid(transfer.getFileSize());
-        SourceAddressRule.requireValid(transfer.getSourceIp(), transfer.getSourcePort());
         requireNewFiles(Stream.of(transfer.getTransferId()));
         Path partialFile = resolvePartialLogged(
                 transfer.getTransferId(), transfer.getFileName(), transfer.getSourceDeviceId());
@@ -103,7 +101,6 @@ public class ChunkReceiverService {
     @Transactional
     public void prepareReceiveDirectory(ReceiveDirectoryRequest request, Object principal) {
         TransferPartyGuard.requireSource(principal, request.getSourceDeviceId());
-        SourceAddressRule.requireValid(request.getSourceIp(), request.getSourcePort());
         NewIdRule.require(List.of(request.getDirectoryTransferId()),
                 id -> directoryTransferService.findById(id).isPresent());
         requireNewFiles(request.getFiles().stream().map(ReceiveDirectoryRequest.FileEntry::getTransferId));
@@ -190,7 +187,6 @@ public class ChunkReceiverService {
     @Transactional
     public void prepareReceiveBatch(ReceiveBatchRequest request, Object principal) {
         TransferPartyGuard.requireSource(principal, request.getSourceDeviceId());
-        SourceAddressRule.requireValid(request.getSourceIp(), request.getSourcePort());
         NewIdRule.require(List.of(request.getBatchTransferId()),
                 id -> batchTransferService.findById(id).isPresent());
         requireNewFiles(request.getFiles().stream().map(ReceiveBatchRequest.FileEntry::getTransferId));
