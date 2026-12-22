@@ -41,18 +41,21 @@ export function useNexusTlsPin(adapter: NexusTlsPinAdapter): NexusTlsPinControls
   const [busy, setBusy] = useState(false);
   const autoProbedRef = useRef("");
 
-  const refresh = useCallback(async () => {
-    const next = await adapter.getStatus();
+  const applyStatus = useCallback((next: NexusTlsPinStatus) => {
     setStatus(next);
     setDraft((prev) => draftFromStatus(prev, next.url, next.suggestedUrl));
     if (next.pendingFingerprint) {
       setPendingFingerprint(next.pendingFingerprint);
     }
-  }, [adapter]);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    applyStatus(await adapter.getStatus());
+  }, [adapter, applyStatus]);
 
   useEffect(() => {
-    refresh().catch(() => {});
-  }, [refresh]);
+    adapter.getStatus().then(applyStatus).catch(() => {});
+  }, [adapter, applyStatus]);
 
   /**
    * Runs one action with busy and error state. Returns true when it succeeded.
