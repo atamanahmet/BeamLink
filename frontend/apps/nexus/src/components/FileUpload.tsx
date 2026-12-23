@@ -81,8 +81,6 @@ export const FileUpload = ({ onTransferStarted }: FileUploadProps) => {
       const results = await transferApi.initiateDispatch({
         paths: validPaths,
         targetDeviceId: peer.id,
-        targetIp: peer.ipAddress,
-        targetPort: peer.tlsPort ?? peer.port,
       });
       const notice = dispatchNotice(results.items.length, results.skippedCount);
       if (notice) {

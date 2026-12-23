@@ -14,8 +14,6 @@ export type InitiateDispatchResponse = {
 export type InitiateDispatchRequest = {
   paths: string[];
   targetDeviceId: string;
-  targetIp: string;
-  targetPort: number;
 };
 
 export type TransferLogEntry = {
