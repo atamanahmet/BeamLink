@@ -49,7 +49,6 @@ type BeamlinkNative = {
     files: SharedFileItem[];
     targetDeviceId: string;
     targetIp: string;
-    targetPort: number;
     tlsPort?: number | null;
     tlsFingerprint?: string | null;
   }): Promise<void>;

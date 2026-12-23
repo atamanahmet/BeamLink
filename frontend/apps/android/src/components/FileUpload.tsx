@@ -159,7 +159,6 @@ export const FileUpload = ({ onTransferStarted }: FileUploadProps) => {
         files: pendingFiles,
         targetDeviceId: peer.id,
         targetIp: peer.ipAddress,
-        targetPort: peer.port,
         tlsPort: peer.tlsPort,
         tlsFingerprint: peer.tlsFingerprint,
       });
