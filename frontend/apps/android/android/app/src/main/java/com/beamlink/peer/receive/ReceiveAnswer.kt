@@ -18,15 +18,14 @@ class ReceiveAnswer(
      */
     fun accept(offerId: UUID) {
         for (session in receiver.accept(transferIds(offerId))) {
-            senderCall.send(session) { ip, port, publicToken, publicId, peer ->
+            senderCall.send(session) { publicToken, publicId, peer ->
                 peerClient.notifyResume(
-                    ip,
-                    port,
+                    peer.ipAddress,
                     session.transferId,
                     publicToken,
                     publicId,
-                    peer?.tlsFingerprint,
-                    peer?.tlsPort,
+                    peer.tlsFingerprint,
+                    peer.tlsPort,
                 )
                 true
             }
@@ -40,15 +39,14 @@ class ReceiveAnswer(
         for (id in transferIds(offerId)) {
             val session = store.get(id) ?: continue
             receiver.cancelLocal(id)
-            senderCall.send(session) { ip, port, publicToken, publicId, peer ->
+            senderCall.send(session) { publicToken, publicId, peer ->
                 peerClient.notifyCancel(
-                    ip,
-                    port,
+                    peer.ipAddress,
                     id,
                     publicToken,
                     publicId,
-                    peer?.tlsFingerprint,
-                    peer?.tlsPort,
+                    peer.tlsFingerprint,
+                    peer.tlsPort,
                 )
                 true
             }

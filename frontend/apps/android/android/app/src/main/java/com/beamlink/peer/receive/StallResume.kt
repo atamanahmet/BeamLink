@@ -45,15 +45,14 @@ class StallResume(
     }
 
     private fun askSender(session: ReceiveSession): Boolean {
-        return senderCall.send(session) { ip, port, publicToken, publicId, peer ->
+        return senderCall.send(session) { publicToken, publicId, peer ->
             peerClient.notifyResume(
-                ip,
-                port,
+                peer.ipAddress,
                 session.transferId,
                 publicToken,
                 publicId,
-                peer?.tlsFingerprint,
-                peer?.tlsPort,
+                peer.tlsFingerprint,
+                peer.tlsPort,
             )
         }
     }

@@ -22,8 +22,7 @@ data class PeerTransport(
         /**
          * https plus pin when tlsFingerprint is listed. Missing pin throws MissingPinException.
          */
-        @Suppress("UNUSED_PARAMETER")
-        fun of(tlsFingerprint: String?, tlsPort: Int?, httpPort: Int): PeerTransport {
+        fun of(tlsFingerprint: String?, tlsPort: Int?): PeerTransport {
             if (!tlsFingerprint.isNullOrBlank()) {
                 if (tlsPort == null || tlsPort <= 0) {
                     throw IllegalStateException("Peer TLS pin listed but tlsPort missing")

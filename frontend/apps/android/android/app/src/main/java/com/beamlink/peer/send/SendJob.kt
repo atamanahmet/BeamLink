@@ -12,7 +12,6 @@ data class SendJob(
     val names: ArrayList<String>,
     val sizes: LongArray,
     val targetIp: String,
-    val targetPort: Int,
     val targetDeviceId: String,
     val tlsFingerprint: String?,
     val tlsPort: Int?,
@@ -29,7 +28,6 @@ data class SendJob(
             .put("names", JSONArray(names))
             .put("sizes", JSONArray(sizes.toList()))
             .put("targetIp", targetIp)
-            .put("targetPort", targetPort)
             .put("targetDeviceId", targetDeviceId)
             .put("tlsFingerprint", tlsFingerprint ?: JSONObject.NULL)
             .put("tlsPort", tlsPort ?: JSONObject.NULL)
@@ -51,7 +49,6 @@ data class SendJob(
                     names = strings(json.getJSONArray("names")),
                     sizes = longs(json.getJSONArray("sizes")),
                     targetIp = json.getString("targetIp"),
-                    targetPort = json.getInt("targetPort"),
                     targetDeviceId = json.getString("targetDeviceId"),
                     tlsFingerprint = optionalString(json, "tlsFingerprint"),
                     tlsPort = optionalString(json, "tlsPort")?.toIntOrNull(),

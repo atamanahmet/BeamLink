@@ -111,12 +111,8 @@ object ReceiveRequestNotifier {
 
     private fun senderName(app: Context, offer: IncomingOffer): String {
         val token = TokenStore(app).load()?.publicToken
-        val ip = offer.sourceIp
-        val port = offer.sourcePort
-        if (token == null || ip.isNullOrBlank() || port == null) {
-            return "A device"
-        }
-        return SenderLookup.find(nexusClient, ip, port, token)?.deviceName ?: "A device"
+            ?: return "A device"
+        return SenderLookup.find(nexusClient, offer.sourceDeviceId, token)?.deviceName ?: "A device"
     }
 
     private fun ensureChannel(app: Context) {

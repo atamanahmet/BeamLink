@@ -8,7 +8,7 @@ class PeerTransportTest {
 
     @Test
     fun listedGivesHttpsAndPinNeverHttp() {
-        val t = PeerTransport.of("aaaa bbbb", 9091, 9090)
+        val t = PeerTransport.of("aaaa bbbb", 9091)
         assertEquals("https", t.scheme)
         assertEquals(9091, t.port)
         assertEquals("aaaa bbbb", t.pin)
@@ -18,7 +18,7 @@ class PeerTransportTest {
     @Test
     fun noneRefusesWithoutFingerprint() {
         val ex = assertThrows(PeerTransport.MissingPinException::class.java) {
-            PeerTransport.of(null, null, 9090)
+            PeerTransport.of(null, null)
         }
         assertEquals("Peer TLS pin missing", ex.message)
     }
@@ -26,7 +26,7 @@ class PeerTransportTest {
     @Test
     fun listedMissingPortThrows() {
         val ex = assertThrows(IllegalStateException::class.java) {
-            PeerTransport.of("aaaa bbbb", null, 9090)
+            PeerTransport.of("aaaa bbbb", null)
         }
         assertEquals("Peer TLS pin listed but tlsPort missing", ex.message)
     }

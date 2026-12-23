@@ -4,7 +4,7 @@ import com.beamlink.peer.net.NexusClient
 import com.beamlink.peer.security.TokenStore
 
 /**
- * One request to the sender of a receive, at the address stored when the send was registered.
+ * One request to the sender of a receive, at the address the nexus lists for its device id.
  */
 class SenderCall(
     private val tokenStore: TokenStore,
@@ -12,21 +12,17 @@ class SenderCall(
 ) {
 
     /**
-     * False when there is no address or the request fails.
+     * False when the sender is not listed or the request fails.
      */
     fun send(
         session: ReceiveSession,
-        request: (String, Int, String, String, NexusClient.PeerSummary?) -> Boolean,
+        request: (String, String, NexusClient.PeerSummary) -> Boolean,
     ): Boolean {
         val tokens = tokenStore.load() ?: return false
-        val ip = session.sourceIp
-        val port = session.sourcePort
-        if (ip.isNullOrBlank() || port == null) {
-            return false
-        }
         return try {
-            val peer = SenderLookup.find(nexusClient, ip, port, tokens.publicToken)
-            request(ip, port, tokens.publicToken, tokens.publicId, peer)
+            val peer = SenderLookup.find(nexusClient, session.sourceDeviceId, tokens.publicToken)
+                ?: return false
+            request(tokens.publicToken, tokens.publicId, peer)
         } catch (_: Exception) {
             false
         }

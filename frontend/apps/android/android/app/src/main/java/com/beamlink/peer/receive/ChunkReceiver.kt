@@ -46,9 +46,7 @@ class ChunkReceiver(
         transferId: UUID,
         fileName: String,
         fileSize: Long,
-        sourceDeviceId: String?,
-        sourceIp: String?,
-        sourcePort: Int?,
+        sourceDeviceId: String,
         batchTransferId: UUID?,
         callerDeviceId: UUID,
     ) {
@@ -60,8 +58,6 @@ class ChunkReceiver(
                 fileName,
                 fileSize,
                 sourceDeviceId,
-                sourceIp,
-                sourcePort,
                 batchTransferId,
                 skipDiskCheck = false,
             )
@@ -88,8 +84,6 @@ class ChunkReceiver(
                     fileName = file.fileName,
                     fileSize = file.fileSize,
                     sourceDeviceId = file.sourceDeviceId,
-                    sourceIp = file.sourceIp,
-                    sourcePort = file.sourcePort,
                     batchTransferId = file.batchTransferId,
                     skipDiskCheck = true,
                 )
@@ -108,9 +102,7 @@ class ChunkReceiver(
         transferId: UUID,
         fileName: String,
         fileSize: Long,
-        sourceDeviceId: String?,
-        sourceIp: String?,
-        sourcePort: Int?,
+        sourceDeviceId: String,
         batchTransferId: UUID?,
         skipDiskCheck: Boolean,
     ) {
@@ -131,8 +123,6 @@ class ChunkReceiver(
             fileName = safe,
             fileSize = fileSize,
             sourceDeviceId = sourceDeviceId,
-            sourceIp = sourceIp,
-            sourcePort = sourcePort,
             batchTransferId = batchTransferId,
             tempFile = File(context.filesDir, "$transferId.part"),
             mediaUri = if (waiting) null else publisher.createPending(safe),
@@ -643,29 +633,23 @@ class ChunkReceiver(
      * Best-effort pause-notify to the sender.
      */
     private fun notifySenderPause(session: ReceiveSession, reason: String = DiskReserve.CODE) {
-        val tokens = tokenStore.load()
-        val ip = session.sourceIp
-        val port = session.sourcePort
-        if (tokens == null || ip.isNullOrBlank() || port == null) {
-            return
-        }
+        val tokens = tokenStore.load() ?: return
         try {
-            val listed = SenderLookup.find(nexusClient, ip, port, tokens.publicToken)
+            val listed = SenderLookup.find(nexusClient, session.sourceDeviceId, tokens.publicToken)
+                ?: return
             peerClient.notifyPause(
-                ip,
-                port,
+                listed.ipAddress,
                 session.transferId,
                 tokens.publicToken,
                 tokens.publicId,
                 "TARGET",
                 reason,
-                listed?.tlsFingerprint,
-                listed?.tlsPort,
+                listed.tlsFingerprint,
+                listed.tlsPort,
             )
         } catch (_: Exception) {
         }
     }
-
 
     /**
      * Writes session fields so a restart can find the pending URI.
@@ -676,9 +660,7 @@ class ChunkReceiver(
             .put("fileSize", session.fileSize)
             .put("confirmedOffset", session.confirmedOffset)
             .put("status", session.status)
-            .put("sourceDeviceId", session.sourceDeviceId ?: JSONObject.NULL)
-            .put("sourceIp", session.sourceIp ?: JSONObject.NULL)
-            .put("sourcePort", session.sourcePort ?: JSONObject.NULL)
+            .put("sourceDeviceId", session.sourceDeviceId)
             .put("batchTransferId", session.batchTransferId?.toString() ?: JSONObject.NULL)
             .put("mediaUri", session.mediaUri?.toString() ?: JSONObject.NULL)
             .put("pausedBy", session.pausedBy ?: JSONObject.NULL)
@@ -702,6 +684,7 @@ class ChunkReceiver(
             } catch (_: Exception) {
                 continue
             }
+            val sourceDeviceId = JsonStrings.optional(json, "sourceDeviceId") ?: continue
             val uri = JsonStrings.optional(json, "mediaUri")?.let(Uri::parse)
             if (uri != null && !publisher.existsPending(uri)) {
                 prefs.clearReceive(idText)
@@ -711,13 +694,7 @@ class ChunkReceiver(
                 transferId = id,
                 fileName = json.optString("fileName"),
                 fileSize = json.optLong("fileSize"),
-                sourceDeviceId = JsonStrings.optional(json, "sourceDeviceId"),
-                sourceIp = JsonStrings.optional(json, "sourceIp"),
-                sourcePort = if (json.has("sourcePort") && !json.isNull("sourcePort")) {
-                    json.getInt("sourcePort")
-                } else {
-                    null
-                },
+                sourceDeviceId = sourceDeviceId,
                 batchTransferId = JsonStrings.optional(json, "batchTransferId")?.let(UUID::fromString),
                 tempFile = File(context.filesDir, "$id.part"),
                 mediaUri = uri,
@@ -740,9 +717,7 @@ class ChunkReceiver(
         val transferId: UUID,
         val fileName: String,
         val fileSize: Long,
-        val sourceDeviceId: String?,
-        val sourceIp: String?,
-        val sourcePort: Int?,
+        val sourceDeviceId: String,
         val batchTransferId: UUID?,
     )
 }

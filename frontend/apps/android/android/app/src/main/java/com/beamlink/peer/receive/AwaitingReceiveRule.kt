@@ -11,9 +11,7 @@ data class IncomingOffer(
     val name: String,
     val transferIds: List<UUID>,
     val totalSize: Long,
-    val sourceDeviceId: String?,
-    val sourceIp: String?,
-    val sourcePort: Int?,
+    val sourceDeviceId: String,
 )
 
 /**
@@ -46,8 +44,6 @@ object AwaitingReceiveRule {
                     transferIds = group.map { it.transferId },
                     totalSize = group.sumOf { it.fileSize },
                     sourceDeviceId = first.sourceDeviceId,
-                    sourceIp = first.sourceIp,
-                    sourcePort = first.sourcePort,
                 )
             }
     }

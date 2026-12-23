@@ -48,14 +48,11 @@ class PeerTransferClient(
      */
     fun sendFile(
         targetIp: String,
-        targetPort: Int,
         sourceDeviceId: String,
         publicToken: String,
         publicId: String,
         fileName: String,
         fileSize: Long,
-        sourceIp: String,
-        sourcePort: Int,
         readChunk: (buffer: ByteArray) -> Int,
         onProgress: (bytesSent: Long) -> Unit,
         isCancelled: () -> Boolean,
@@ -70,7 +67,7 @@ class PeerTransferClient(
         )
         activeTransferId = transferId
         try {
-            val transport = PeerTransport.of(tlsFingerprint, tlsPort, targetPort)
+            val transport = PeerTransport.of(tlsFingerprint, tlsPort)
             val baseUrl = transport.baseUrl(targetIp)
             AddressGuard.requireAllowedPeerUrl(baseUrl)
             val http = clientFor(transport)
@@ -87,8 +84,6 @@ class PeerTransferClient(
                     sourceDeviceId,
                     fileName,
                     fileSize,
-                    sourceIp,
-                    sourcePort,
                 )
             }
             var offset = queryConfirmedOffset(http, baseUrl, authHeaders, transferId)
@@ -136,7 +131,6 @@ class PeerTransferClient(
      */
     fun notifyCancel(
         peerIp: String,
-        peerPort: Int,
         transferId: UUID,
         publicToken: String,
         publicId: String,
@@ -147,7 +141,7 @@ class PeerTransferClient(
             "X-Public-Token" to publicToken,
             "X-Public-Id" to publicId,
         )
-        val transport = PeerTransport.of(tlsFingerprint, tlsPort, peerPort)
+        val transport = PeerTransport.of(tlsFingerprint, tlsPort)
         val baseUrl = transport.baseUrl(peerIp)
         AddressGuard.requireAllowedPeerUrl(baseUrl)
         clientFor(transport).delete(
@@ -162,7 +156,6 @@ class PeerTransferClient(
      */
     fun notifyPause(
         peerIp: String,
-        peerPort: Int,
         transferId: UUID,
         publicToken: String,
         publicId: String,
@@ -175,7 +168,7 @@ class PeerTransferClient(
             "X-Public-Token" to publicToken,
             "X-Public-Id" to publicId,
         )
-        val transport = PeerTransport.of(tlsFingerprint, tlsPort, peerPort)
+        val transport = PeerTransport.of(tlsFingerprint, tlsPort)
         val baseUrl = transport.baseUrl(peerIp)
         AddressGuard.requireAllowedPeerUrl(baseUrl)
         val body = JSONObject().put("pausedBy", pausedBy)
@@ -195,7 +188,6 @@ class PeerTransferClient(
      */
     fun notifyResume(
         peerIp: String,
-        peerPort: Int,
         transferId: UUID,
         publicToken: String,
         publicId: String,
@@ -206,7 +198,7 @@ class PeerTransferClient(
             "X-Public-Token" to publicToken,
             "X-Public-Id" to publicId,
         )
-        val transport = PeerTransport.of(tlsFingerprint, tlsPort, peerPort)
+        val transport = PeerTransport.of(tlsFingerprint, tlsPort)
         val baseUrl = transport.baseUrl(peerIp)
         AddressGuard.requireAllowedPeerUrl(baseUrl)
         val response = clientFor(transport).postJson(
@@ -235,15 +227,11 @@ class PeerTransferClient(
         sourceDeviceId: String,
         fileName: String,
         fileSize: Long,
-        sourceIp: String,
-        sourcePort: Int,
     ) {
         val body = JSONObject()
             .put("transferId", transferId.toString())
             .put("sourceDeviceId", sourceDeviceId)
             .put("fileName", fileName)
-            .put("sourceIp", sourceIp)
-            .put("sourcePort", sourcePort)
             .put("fileSize", fileSize)
         val response = try {
             http.postJson(

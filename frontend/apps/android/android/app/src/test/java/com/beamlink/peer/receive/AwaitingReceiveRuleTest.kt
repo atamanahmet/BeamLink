@@ -23,8 +23,6 @@ class AwaitingReceiveRuleTest {
             fileName = "file",
             fileSize = size,
             sourceDeviceId = "device",
-            sourceIp = "192.168.1.5",
-            sourcePort = 9090,
             batchTransferId = batch,
             tempFile = File("unused"),
             status = status,

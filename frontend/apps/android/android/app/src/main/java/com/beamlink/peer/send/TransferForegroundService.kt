@@ -14,13 +14,11 @@ import android.util.Log
 import android.provider.OpenableColumns
 import androidx.core.app.NotificationCompat
 import com.beamlink.peer.R
-import com.beamlink.peer.config.DeviceDefaults
 import com.beamlink.peer.event.ProgressBus
 import com.beamlink.peer.net.PeerTransferClient
 import com.beamlink.peer.receive.DiskReserve
 import com.beamlink.peer.security.TokenStore
 import com.beamlink.peer.service.TransferPartyGuard
-import com.beamlink.peer.util.WifiIpv4
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
@@ -86,7 +84,6 @@ class TransferForegroundService : Service() {
                     names = intent.getStringArrayListExtra(EXTRA_NAMES) ?: arrayListOf(),
                     sizes = intent.getLongArrayExtra(EXTRA_SIZES) ?: LongArray(0),
                     targetIp = intent.getStringExtra(EXTRA_TARGET_IP) ?: "",
-                    targetPort = intent.getIntExtra(EXTRA_TARGET_PORT, 0),
                     targetDeviceId = intent.getStringExtra(EXTRA_TARGET_DEVICE_ID) ?: "",
                     tlsFingerprint = intent.getStringExtra(EXTRA_TLS_FINGERPRINT),
                     tlsPort = intent.getIntExtra(EXTRA_TLS_PORT, -1).takeIf { it > 0 },
@@ -232,7 +229,6 @@ class TransferForegroundService : Service() {
         try {
             peerClient.notifyCancel(
                 job.targetIp,
-                job.targetPort,
                 id,
                 tokens.publicToken,
                 tokens.publicId,
@@ -313,7 +309,6 @@ class TransferForegroundService : Service() {
         lastName = names.getOrNull(startIndex) ?: names.firstOrNull()
         emitProgress(sent, total, "sending", null)
         try {
-            val sourceIp = WifiIpv4.resolve()
             for (i in startIndex until uris.size) {
                 if (cancelled.get()) {
                     if (!paused.get()) {
@@ -346,7 +341,6 @@ class TransferForegroundService : Service() {
                     try {
                         peerClient.notifyResume(
                             job.targetIp,
-                            job.targetPort,
                             transferId,
                             tokens.publicToken,
                             tokens.publicId,
@@ -377,14 +371,11 @@ class TransferForegroundService : Service() {
                 input.use { stream ->
                     peerClient.sendFile(
                         targetIp = job.targetIp,
-                        targetPort = job.targetPort,
                         sourceDeviceId = tokens.deviceId,
                         publicToken = tokens.publicToken,
                         publicId = tokens.publicId,
                         fileName = name,
                         fileSize = size,
-                        sourceIp = sourceIp,
-                        sourcePort = DeviceDefaults.DEVICE_PORT,
                         readChunk = { buffer -> stream.read(buffer) },
                         onProgress = { fileSent ->
                             sent = fileBase + fileSent
@@ -550,7 +541,6 @@ class TransferForegroundService : Service() {
         const val EXTRA_NAMES = "names"
         const val EXTRA_SIZES = "sizes"
         const val EXTRA_TARGET_IP = "targetIp"
-        const val EXTRA_TARGET_PORT = "targetPort"
         const val EXTRA_TARGET_DEVICE_ID = "targetDeviceId"
         const val EXTRA_TLS_FINGERPRINT = "tlsFingerprint"
         const val EXTRA_TLS_PORT = "tlsPort"
@@ -664,7 +654,6 @@ class TransferForegroundService : Service() {
             names: ArrayList<String>,
             sizes: LongArray,
             targetIp: String,
-            targetPort: Int,
             targetDeviceId: String,
             tlsFingerprint: String?,
             tlsPort: Int?,
@@ -675,7 +664,6 @@ class TransferForegroundService : Service() {
                 putStringArrayListExtra(EXTRA_NAMES, names)
                 putExtra(EXTRA_SIZES, sizes)
                 putExtra(EXTRA_TARGET_IP, targetIp)
-                putExtra(EXTRA_TARGET_PORT, targetPort)
                 putExtra(EXTRA_TARGET_DEVICE_ID, targetDeviceId)
                 putExtra(EXTRA_TLS_FINGERPRINT, tlsFingerprint)
                 putExtra(EXTRA_TLS_PORT, tlsPort ?: -1)

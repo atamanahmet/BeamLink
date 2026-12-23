@@ -22,22 +22,20 @@ class ReceiveCancel(
         val tokens = tokenStore.load()
         val snapshot = store.all().toList()
         for (session in snapshot) {
-            val ip = session.sourceIp
-            val port = session.sourcePort
             receiver.cancelLocal(session.transferId)
-            if (tokens == null || ip.isNullOrBlank() || port == null) {
+            if (tokens == null) {
                 continue
             }
             try {
-                val listed = SenderLookup.find(nexusClient, ip, port, tokens.publicToken)
+                val listed = SenderLookup.find(nexusClient, session.sourceDeviceId, tokens.publicToken)
+                    ?: continue
                 peerClient.notifyCancel(
-                    ip,
-                    port,
+                    listed.ipAddress,
                     session.transferId,
                     tokens.publicToken,
                     tokens.publicId,
-                    listed?.tlsFingerprint,
-                    listed?.tlsPort,
+                    listed.tlsFingerprint,
+                    listed.tlsPort,
                 )
             } catch (_: Exception) {
                 // Desktop HTTP client swallows peer notify failures.

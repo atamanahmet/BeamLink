@@ -275,13 +275,7 @@ class ReceiveServer(
                             transferId = parseUuid(json.getString("transferId")),
                             fileName = json.getString("fileName"),
                             fileSize = FileSizeRule.parse(json),
-                            sourceDeviceId = JsonStrings.optional(json, "sourceDeviceId"),
-                            sourceIp = JsonStrings.optional(json, "sourceIp"),
-                            sourcePort = if (json.has("sourcePort") && !json.isNull("sourcePort")) {
-                                json.getInt("sourcePort")
-                            } else {
-                                null
-                            },
+                            sourceDeviceId = json.getString("sourceDeviceId"),
                             batchTransferId = null,
                             callerDeviceId = caller,
                         )
@@ -294,13 +288,7 @@ class ReceiveServer(
                         val filesJson = json.getJSONArray("files")
                         val files = ArrayList<ChunkReceiver.BatchFile>()
                         val batchId = parseUuid(json.getString("batchTransferId"))
-                        val sourceDeviceId = JsonStrings.optional(json, "sourceDeviceId")
-                        val sourceIp = JsonStrings.optional(json, "sourceIp")
-                        val sourcePort = if (json.has("sourcePort") && !json.isNull("sourcePort")) {
-                            json.getInt("sourcePort")
-                        } else {
-                            null
-                        }
+                        val sourceDeviceId = json.getString("sourceDeviceId")
                         for (i in 0 until filesJson.length()) {
                             val item = filesJson.getJSONObject(i)
                             files.add(
@@ -309,8 +297,6 @@ class ReceiveServer(
                                     fileName = item.getString("fileName"),
                                     fileSize = FileSizeRule.parse(item),
                                     sourceDeviceId = sourceDeviceId,
-                                    sourceIp = sourceIp,
-                                    sourcePort = sourcePort,
                                     batchTransferId = batchId,
                                 ),
                             )

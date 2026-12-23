@@ -4,7 +4,7 @@ import com.beamlink.peer.AppGraph
 import com.beamlink.peer.net.NexusClient
 
 /**
- * Finds a sender in the nexus peer list.
+ * Finds a sender in the nexus peer list by device id.
  */
 object SenderLookup {
 
@@ -13,8 +13,7 @@ object SenderLookup {
      */
     fun find(
         nexusClient: NexusClient,
-        ip: String,
-        port: Int,
+        deviceId: String,
         publicToken: String,
     ): NexusClient.PeerSummary? {
         if (!AppGraph.ready) {
@@ -26,7 +25,7 @@ object SenderLookup {
         }
         return try {
             nexusClient.fetchPeerSummaries(url, publicToken).find { peer ->
-                peer.ipAddress == ip && (peer.port == port || peer.tlsPort == port)
+                peer.id.equals(deviceId, ignoreCase = true)
             }
         } catch (_: Exception) {
             null

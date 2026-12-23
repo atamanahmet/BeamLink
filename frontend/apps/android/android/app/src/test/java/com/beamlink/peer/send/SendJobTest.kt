@@ -17,7 +17,6 @@ class SendJobTest {
             names = arrayListOf("one.zip", "two.zip"),
             sizes = longArrayOf(10L, 20L),
             targetIp = "192.168.1.5",
-            targetPort = 9090,
             targetDeviceId = "11111111-1111-1111-1111-111111111111",
             tlsFingerprint = tlsFingerprint,
             tlsPort = tlsPort,
@@ -34,7 +33,6 @@ class SendJobTest {
         assertEquals(arrayListOf("one.zip", "two.zip"), back.names)
         assertArrayEquals(longArrayOf(10L, 20L), back.sizes)
         assertEquals("192.168.1.5", back.targetIp)
-        assertEquals(9090, back.targetPort)
         assertEquals("ab:cd", back.tlsFingerprint)
         assertEquals(9091, back.tlsPort)
         assertEquals(1, back.fileIndex)

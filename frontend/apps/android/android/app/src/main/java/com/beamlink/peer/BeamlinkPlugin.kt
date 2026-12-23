@@ -397,7 +397,6 @@ class BeamlinkPlugin : Plugin() {
             return
         }
         val targetIp = call.getString("targetIp") ?: ""
-        val targetPort = call.getInt("targetPort") ?: 0
         val targetDeviceId = TargetDeviceId.parseUuidOrNull(call.getString("targetDeviceId"))
         if (targetDeviceId == null) {
             call.reject("targetDeviceId required")
@@ -427,7 +426,6 @@ class BeamlinkPlugin : Plugin() {
             names,
             sizes,
             targetIp,
-            targetPort,
             targetDeviceId.toString(),
             tlsFingerprint,
             tlsPort,
