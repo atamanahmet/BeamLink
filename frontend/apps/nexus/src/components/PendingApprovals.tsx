@@ -51,13 +51,13 @@ export const PendingApprovals = () => {
             key={device.id}
             title={device.name}
             lines={[
-              `IP: ${formatDeviceAddress(device.ipAddress, device.port, device.tlsPort)}`,
+              `IP: ${formatDeviceAddress(device.ipAddress, device.tlsPort)}`,
               `${DEVICE_KEY_LABEL}: ${formatTlsPin(device.fingerprint ?? "")}`,
               `Requested At: ${formatDate(device.registeredAt ?? "")}`,
             ]}
             approvePreview={{
               name: device.name,
-              ip: formatDeviceAddress(device.ipAddress, device.port, device.tlsPort),
+              ip: formatDeviceAddress(device.ipAddress, device.tlsPort),
               fingerprint: device.fingerprint ?? "",
             }}
             onApprove={() => approveDevice.mutate(device.id)}

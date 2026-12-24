@@ -5,7 +5,6 @@ export type NexusDevice = {
   id: string;
   name: string;
   ipAddress: string;
-  port: number;
   tlsPort?: number | null;
   online: boolean;
   state: string;

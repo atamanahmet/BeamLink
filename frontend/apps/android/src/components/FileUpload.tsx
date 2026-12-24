@@ -178,7 +178,7 @@ export const FileUpload = ({ onTransferStarted }: FileUploadProps) => {
     deviceId: p.id,
     deviceName: p.deviceName,
     ipAddress: p.ipAddress,
-    port: p.port,
+    tlsPort: p.tlsPort,
     online: p.online,
   }));
 

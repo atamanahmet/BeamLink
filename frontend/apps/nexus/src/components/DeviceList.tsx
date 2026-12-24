@@ -117,7 +117,7 @@ export const DeviceList = () => {
 
               <Stack gap={2}>
                 <Text size="sm" c="var(--bl-text-secondary)">
-                  IP: {formatDeviceAddress(device.ipAddress, device.port, device.tlsPort)}
+                  IP: {formatDeviceAddress(device.ipAddress, device.tlsPort)}
                 </Text>
                 <FingerprintText
                   label={DEVICE_KEY_LABEL}

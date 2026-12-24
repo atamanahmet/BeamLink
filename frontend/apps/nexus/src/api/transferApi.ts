@@ -100,7 +100,6 @@ export const peersApi: PeersApi = {
       id: String(p.id),
       deviceName: String(p.deviceName ?? ""),
       ipAddress: String(p.ipAddress ?? ""),
-      port: Number(p.port ?? 0),
       online: Boolean(p.online),
       tlsPort:
         p.tlsPort == null || p.tlsPort === ""
