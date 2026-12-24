@@ -16,23 +16,11 @@ public class TransferSideResolver {
     private final NexusService nexusService;
 
     /**
-     * Uses local nexus id, then target fields as fallback.
+     * SOURCE when the local id is the sender, else TARGET.
      */
-    public PauseOwner resolve(UUID sourceDeviceId, UUID targetDeviceId, String targetIp) {
+    public PauseOwner resolve(UUID sourceDeviceId) {
         UUID localId = nexusService.getNexusId();
-        if (localId != null && localId.equals(sourceDeviceId)) {
-            return PauseOwner.SOURCE;
-        }
-        if (localId != null && localId.equals(targetDeviceId)) {
-            return PauseOwner.TARGET;
-        }
-        if (targetDeviceId == null && sourceDeviceId != null) {
-            return PauseOwner.TARGET;
-        }
-        if (targetIp != null && !targetIp.isBlank()) {
-            return PauseOwner.SOURCE;
-        }
-        return PauseOwner.TARGET;
+        return localId != null && localId.equals(sourceDeviceId) ? PauseOwner.SOURCE : PauseOwner.TARGET;
     }
 
     /**

@@ -120,9 +120,7 @@ public class TransferQueryService {
         return transferMapper.fromBatch(bt, confirmedBytes, firstName, canResumeGroup(
                 bt.getStatus().name(),
                 bt.getPausedBy(),
-                bt.getSourceDeviceId(),
-                bt.getTargetDeviceId(),
-                bt.getTargetIp()),
+                bt.getSourceDeviceId()),
                 averageSpeedMbps(children));
     }
 
@@ -134,9 +132,7 @@ public class TransferQueryService {
         return transferMapper.fromDirectory(dt, confirmedBytes, canResumeGroup(
                 dt.getStatus().name(),
                 dt.getPausedBy(),
-                dt.getSourceDeviceId(),
-                dt.getTargetDeviceId(),
-                dt.getTargetIp()),
+                dt.getSourceDeviceId()),
                 averageSpeedMbps(children));
     }
 
@@ -153,21 +149,18 @@ public class TransferQueryService {
         if (ft.getStatus() != TransferStatus.PAUSED) {
             return false;
         }
-        PauseOwner side = sideResolver.resolve(
-                ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+        PauseOwner side = sideResolver.resolve(ft.getSourceDeviceId());
         return ResumePolicy.canResume(resumePolicyStore.getMode(), side, ft.getPausedBy());
     }
 
     private boolean canResumeGroup(
             String statusName,
             PauseOwner pausedBy,
-            UUID sourceDeviceId,
-            UUID targetDeviceId,
-            String targetIp) {
+            UUID sourceDeviceId) {
         if (!"PAUSED".equals(statusName)) {
             return false;
         }
-        PauseOwner side = sideResolver.resolve(sourceDeviceId, targetDeviceId, targetIp);
+        PauseOwner side = sideResolver.resolve(sourceDeviceId);
         return ResumePolicy.canResume(resumePolicyStore.getMode(), side, pausedBy);
     }
 }

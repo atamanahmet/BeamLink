@@ -34,10 +34,6 @@ public class BatchTransfer {
         @Column
         @JdbcTypeCode(12)
         private UUID targetDeviceId;
-        @Column
-        private String targetIp;
-        @Column
-        private int targetPort;
         @Column(nullable = false)
         private int totalFiles;
         @Column(nullable = false)
@@ -60,8 +56,6 @@ public class BatchTransfer {
                         UUID dispatchId,
                         UUID sourceDeviceId,
                         UUID targetDeviceId,
-                        String targetIp,
-                        int targetPort,
                         int totalFiles,
                         long totalSize) {
                 BatchTransfer bt = new BatchTransfer();
@@ -69,8 +63,6 @@ public class BatchTransfer {
                 bt.dispatchId = dispatchId;
                 bt.sourceDeviceId = sourceDeviceId;
                 bt.targetDeviceId = targetDeviceId;
-                bt.targetIp = targetIp;
-                bt.targetPort = targetPort;
                 bt.totalFiles = totalFiles;
                 bt.totalSize = totalSize;
                 bt.status = GroupTransferStatus.PENDING;

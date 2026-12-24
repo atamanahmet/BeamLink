@@ -34,10 +34,6 @@ public class DirectoryTransfer {
         @Column
         @JdbcTypeCode(12)
         private UUID targetDeviceId;
-        @Column
-        private String targetIp;
-        @Column
-        private int targetPort;
         @Column(nullable = false)
         private String directoryName;
         @Column
@@ -69,8 +65,6 @@ public class DirectoryTransfer {
                         UUID dispatchId,
                         UUID sourceDeviceId,
                         UUID targetDeviceId,
-                        String targetIp,
-                        int targetPort,
                         String directoryName,
                         String sourcePath,
                         int totalFiles,
@@ -81,8 +75,6 @@ public class DirectoryTransfer {
                 dt.dispatchId = dispatchId;
                 dt.sourceDeviceId = sourceDeviceId;
                 dt.targetDeviceId = targetDeviceId;
-                dt.targetIp = targetIp;
-                dt.targetPort = targetPort;
                 dt.directoryName = directoryName;
                 dt.sourcePath = sourcePath;
                 dt.totalFiles = totalFiles;

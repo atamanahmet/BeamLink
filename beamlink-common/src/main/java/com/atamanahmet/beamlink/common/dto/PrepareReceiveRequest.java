@@ -12,8 +12,6 @@ import java.util.UUID;
 public class PrepareReceiveRequest {
     private UUID transferId;
     private UUID sourceDeviceId;
-    private String sourceIp;
-    private Integer sourcePort;
     private String fileName;
     private Long fileSize;
 }

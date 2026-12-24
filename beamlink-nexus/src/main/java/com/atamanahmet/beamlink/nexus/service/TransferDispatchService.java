@@ -101,8 +101,6 @@ public class TransferDispatchService {
             InitiateTransferRequest req = new InitiateTransferRequest();
             req.setFilePath(filePaths.get(0));
             req.setTargetDeviceId(request.getTargetDeviceId());
-            req.setTargetIp(request.getTargetIp());
-            req.setTargetPort(request.getTargetPort());
 
             UUID id = transferSenderService.initiate(req).getTransferId();
             asyncSender.sendAsync(id, request.getTargetDeviceId());
@@ -113,8 +111,6 @@ public class TransferDispatchService {
         InitiateBatchTransferRequest req = new InitiateBatchTransferRequest();
         req.setFilePaths(filePaths);
         req.setTargetDeviceId(request.getTargetDeviceId());
-        req.setTargetIp(request.getTargetIp());
-        req.setTargetPort(request.getTargetPort());
         req.setDispatchId(dispatchId);
 
         InitiateBatchTransferResponse batch = batchSenderService.initiate(req);
@@ -137,8 +133,6 @@ public class TransferDispatchService {
             InitiateDirectoryTransferRequest req = new InitiateDirectoryTransferRequest();
             req.setSourcePath(dirPath);
             req.setTargetDeviceId(request.getTargetDeviceId());
-            req.setTargetIp(request.getTargetIp());
-            req.setTargetPort(request.getTargetPort());
             req.setDispatchId(dispatchId);
 
             InitiateDirectoryTransferResponse dir = directorySenderService.initiate(req);

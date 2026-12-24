@@ -112,8 +112,6 @@ class ReceiveStallResumeTest {
     private UUID receiving(long size) {
         UUID id = UUID.randomUUID();
         FileTransfer offer = FileTransfer.initiate(id, source, null, "offer.bin", null, size);
-        offer.setSourceIp("10.0.0.5");
-        offer.setSourcePort(9443);
         offer.setStatus(TransferStatus.ACTIVE);
         chunkReceiverService.prepareReceive(offer, source);
         return id;

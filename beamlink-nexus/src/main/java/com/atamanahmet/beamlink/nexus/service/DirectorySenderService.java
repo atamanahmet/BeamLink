@@ -65,8 +65,6 @@ public class DirectorySenderService {
                 directoryTransferId,
                 sourceDeviceId,
                 request.getTargetDeviceId(),
-                request.getTargetIp(),
-                request.getTargetPort(),
                 directoryName,
                 cleanedPath,
                 walk.files().size(),
@@ -93,8 +91,6 @@ public class DirectorySenderService {
             );
             ft.setDirectoryTransferId(directoryTransferId);
             ft.setRelativePath(relativePath);
-            ft.setTargetIp(request.getTargetIp());
-            ft.setTargetPort(request.getTargetPort());
             fileTransfers.add(ft);
 
             ReceiveDirectoryRequest.FileEntry fe = new ReceiveDirectoryRequest.FileEntry();

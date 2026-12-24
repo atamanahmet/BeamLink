@@ -338,14 +338,14 @@ class FileTransferStatusSafeWriteTest {
     void resumeBatchReactivatesPausedSenderRow() {
         UUID batchId = UUID.randomUUID();
         batchTransferService.create(
-                batchId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000, 1, 1L, null);
+                batchId, UUID.randomUUID(), UUID.randomUUID(), 1, 1L, null);
         BatchTransfer batch = batchTransferService.findById(batchId).orElseThrow();
         batch.setStatus(GroupTransferStatus.PAUSED);
         batchTransferService.save(batch);
         FileTransfer row = pausedBySource();
         row.setBatchTransferId(batchId);
         fileTransferService.save(row);
-        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+        when(sideResolver.resolve(any())).thenReturn(PauseOwner.SOURCE);
 
         transferManagementService.resumeBatch(batchId);
 
@@ -356,15 +356,14 @@ class FileTransferStatusSafeWriteTest {
     void resumeDirectoryReactivatesPausedSenderRow() {
         UUID directoryId = UUID.randomUUID();
         directoryTransferService.create(
-                directoryId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000,
-                "dir", "dir", 1, 1L, List.of(), null);
+                directoryId, UUID.randomUUID(), UUID.randomUUID(), "dir", "dir", 1, 1L, List.of(), null);
         DirectoryTransfer directory = directoryTransferService.findById(directoryId).orElseThrow();
         directory.setStatus(GroupTransferStatus.PAUSED);
         directoryTransferService.save(directory);
         FileTransfer row = pausedBySource();
         row.setDirectoryTransferId(directoryId);
         fileTransferService.save(row);
-        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+        when(sideResolver.resolve(any())).thenReturn(PauseOwner.SOURCE);
 
         transferManagementService.resumeDirectory(directoryId);
 
@@ -376,21 +375,17 @@ class FileTransferStatusSafeWriteTest {
     void resumeNotifyForGroupFileContinuesTheGroupQueue(boolean directory) {
         UUID groupId = UUID.randomUUID();
         FileTransfer row = pausedBySource();
-        row.setTargetIp("10.0.0.2");
-        row.setTargetPort(9000);
         if (directory) {
             directoryTransferService.create(
-                    groupId, row.getSourceDeviceId(), row.getTargetDeviceId(), "10.0.0.2", 9000,
-                    "dir", "dir", 1, 1L, List.of(), null);
+                    groupId, row.getSourceDeviceId(), row.getTargetDeviceId(), "dir", "dir", 1, 1L, List.of(), null);
             row.setDirectoryTransferId(groupId);
         } else {
             batchTransferService.create(
-                    groupId, row.getSourceDeviceId(), row.getTargetDeviceId(), "10.0.0.2", 9000,
-                    1, 1L, null);
+                    groupId, row.getSourceDeviceId(), row.getTargetDeviceId(), 1, 1L, null);
             row.setBatchTransferId(groupId);
         }
         fileTransferService.save(row);
-        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+        when(sideResolver.resolve(any())).thenReturn(PauseOwner.SOURCE);
         clearInvocations(groupTransferAsyncSender);
 
         transferManagementService.applyResumeNotify(row.getTransferId(), row.getTargetDeviceId());
@@ -438,7 +433,7 @@ class FileTransferStatusSafeWriteTest {
         FileTransfer row = runningRow(terminal, null);
         row.setBatchTransferId(UUID.randomUUID());
         fileTransferService.save(row);
-        when(sideResolver.resolve(any(), any(), any())).thenReturn(side);
+        when(sideResolver.resolve(any())).thenReturn(side);
         clearInvocations(groupTransferAsyncSender);
 
         assertThatThrownBy(() -> transferManagementService.applyResumeNotify(
@@ -478,7 +473,7 @@ class FileTransferStatusSafeWriteTest {
     void cancelDuringPauseStaysCancelled() {
         FileTransfer row = runningRow(TransferStatus.ACTIVE, null);
         fileTransferService.save(row);
-        when(sideResolver.resolve(any(), any(), any())).thenAnswer(inv -> {
+        when(sideResolver.resolve(any())).thenAnswer(inv -> {
             cancel(row);
             return PauseOwner.SOURCE;
         });
@@ -494,17 +489,15 @@ class FileTransferStatusSafeWriteTest {
     void groupPauseTellsThePeerAfterSavingAndOutsideATransaction() {
         UUID batchId = UUID.randomUUID();
         batchTransferService.create(
-                batchId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000, 2, 2L, null);
+                batchId, UUID.randomUUID(), UUID.randomUUID(), 2, 2L, null);
         batchTransferService.markActive(batchId);
         List<FileTransfer> rows = List.of(
                 runningRow(TransferStatus.ACTIVE, null), runningRow(TransferStatus.ACTIVE, null));
         rows.forEach(row -> {
             row.setBatchTransferId(batchId);
-            row.setTargetIp("10.0.0.2");
-            row.setTargetPort(9000);
         });
         fileTransferService.saveAll(rows);
-        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+        when(sideResolver.resolve(any())).thenReturn(PauseOwner.SOURCE);
         List<Boolean> readyWhenTold = new ArrayList<>();
         doAnswer(inv -> {
             readyWhenTold.add(!TransactionSynchronizationManager.isActualTransactionActive()
@@ -522,10 +515,8 @@ class FileTransferStatusSafeWriteTest {
     void cancelWhileAskingSenderToResumeStaysCancelled() {
         FileTransfer row = runningRow(TransferStatus.PAUSED, null);
         row.setPausedBy(PauseOwner.TARGET);
-        row.setSourceIp("10.0.0.2");
-        row.setSourcePort(9000);
         fileTransferService.save(row);
-        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.TARGET);
+        when(sideResolver.resolve(any())).thenReturn(PauseOwner.TARGET);
         doAnswer(inv -> {
             cancel(row);
             return null;
@@ -545,8 +536,6 @@ class FileTransferStatusSafeWriteTest {
         request.setFilePath(source.toString());
         UUID targetId = UUID.randomUUID();
         request.setTargetDeviceId(targetId);
-        request.setTargetIp("10.0.0.2");
-        request.setTargetPort(9000);
         when(deviceService.getDeviceId()).thenReturn(UUID.randomUUID());
         doAnswer(inv -> {
             fileTransferService.cancelIfRunning(inv.getArgument(1), 0L);
@@ -568,15 +557,13 @@ class FileTransferStatusSafeWriteTest {
         setGroupStatus(groupId, directory, GroupTransferStatus.PAUSED);
         FileTransfer row = runningRow(TransferStatus.PAUSED, null);
         row.setPausedBy(PauseOwner.TARGET);
-        row.setSourceIp("10.0.0.2");
-        row.setSourcePort(9000);
         if (directory) {
             row.setDirectoryTransferId(groupId);
         } else {
             row.setBatchTransferId(groupId);
         }
         fileTransferService.save(row);
-        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.TARGET);
+        when(sideResolver.resolve(any())).thenReturn(PauseOwner.TARGET);
         doAnswer(inv -> {
             cancel(row);
             groupService(directory).applyChildStatusRollup(groupId);
@@ -609,11 +596,10 @@ class FileTransferStatusSafeWriteTest {
     private void createGroup(UUID groupId, boolean directory) {
         if (directory) {
             directoryTransferService.create(
-                    groupId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000,
-                    "dir", "dir", 1, 1L, List.of(), null);
+                    groupId, UUID.randomUUID(), UUID.randomUUID(), "dir", "dir", 1, 1L, List.of(), null);
         } else {
             batchTransferService.create(
-                    groupId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.2", 9000, 1, 1L, null);
+                    groupId, UUID.randomUUID(), UUID.randomUUID(), 1, 1L, null);
         }
     }
 
@@ -648,14 +634,11 @@ class FileTransferStatusSafeWriteTest {
             TransferStatus status, int queueStarts) {
         UUID batchId = UUID.randomUUID();
         FileTransfer row = runningRow(status, null);
-        row.setTargetIp("10.0.0.2");
-        row.setTargetPort(9000);
         row.setBatchTransferId(batchId);
         batchTransferService.create(
-                batchId, row.getSourceDeviceId(), row.getTargetDeviceId(), "10.0.0.2", 9000,
-                1, 1L, null);
+                batchId, row.getSourceDeviceId(), row.getTargetDeviceId(), 1, 1L, null);
         fileTransferService.save(row);
-        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.SOURCE);
+        when(sideResolver.resolve(any())).thenReturn(PauseOwner.SOURCE);
         clearInvocations(groupTransferAsyncSender);
 
         transferManagementService.applyResumeNotify(row.getTransferId(), row.getTargetDeviceId());
@@ -712,8 +695,6 @@ class FileTransferStatusSafeWriteTest {
     @Test
     void sweepExpiresDueRowAndTellsTheOtherDevice() {
         FileTransfer row = runningRow(TransferStatus.PAUSED, null);
-        row.setTargetIp("10.0.0.2");
-        row.setTargetPort(9000);
         row.setIdleMinutes(24 * 60 - 15);
         fileTransferService.save(row);
         clearInvocations(transferHttpClient);

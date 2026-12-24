@@ -13,6 +13,4 @@ import java.util.UUID;
 public class InitiateSendRequest {
     private List<String> paths;
     private UUID targetDeviceId;
-    private String targetIp;
-    private int targetPort;
 }

@@ -29,15 +29,13 @@ public class BatchTransferService implements GroupTransferService {
             UUID batchTransferId,
             UUID sourceDeviceId,
             UUID targetDeviceId,
-            String targetIp,
-            int targetPort,
             int totalFiles,
             long totalSize,
             UUID dispatchId
     ) {
         BatchTransfer bt = BatchTransfer.initiate(
                 batchTransferId, dispatchId, sourceDeviceId, targetDeviceId,
-                targetIp, targetPort, totalFiles, totalSize);
+                totalFiles, totalSize);
         return batchTransferRepository.save(bt);
     }
 

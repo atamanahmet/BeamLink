@@ -71,8 +71,7 @@ public class TransferManagementService {
      */
     public void retryStalled(UUID id) {
         fileTransferService.findByTransferId(id)
-                .filter(ft -> sideResolver.resolve(
-                        ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp())
+                .filter(ft -> sideResolver.resolve(ft.getSourceDeviceId())
                         == PauseOwner.TARGET)
                 .ifPresent(this::resumeReceive);
     }
@@ -155,8 +154,7 @@ public class TransferManagementService {
             throw new FileTransferException("Batch is not active: " + bt.getStatus(), null);
         }
 
-        PauseOwner side = sideResolver.resolve(
-                bt.getSourceDeviceId(), bt.getTargetDeviceId(), bt.getTargetIp());
+        PauseOwner side = sideResolver.resolve(bt.getSourceDeviceId());
         if (side == null) {
             throw new IllegalArgumentException("pausedBy required");
         }
@@ -178,8 +176,7 @@ public class TransferManagementService {
         if (bt.getStatus() != GroupTransferStatus.PAUSED) {
             throw new FileTransferException("Batch is not paused: " + bt.getStatus(), null);
         }
-        PauseOwner side = sideResolver.resolve(
-                bt.getSourceDeviceId(), bt.getTargetDeviceId(), bt.getTargetIp());
+        PauseOwner side = sideResolver.resolve(bt.getSourceDeviceId());
         if (!ResumePolicy.canResume(resumePolicyStore.getMode(), side, bt.getPausedBy())) {
             throw resumeForbidden();
         }
@@ -229,8 +226,7 @@ public class TransferManagementService {
             throw new FileTransferException("Directory transfer is not active: " + dt.getStatus(), null);
         }
 
-        PauseOwner side = sideResolver.resolve(
-                dt.getSourceDeviceId(), dt.getTargetDeviceId(), dt.getTargetIp());
+        PauseOwner side = sideResolver.resolve(dt.getSourceDeviceId());
         if (side == null) {
             throw new IllegalArgumentException("pausedBy required");
         }
@@ -253,8 +249,7 @@ public class TransferManagementService {
             throw new FileTransferException(
                     "Directory transfer is not paused: " + dt.getStatus(), null);
         }
-        PauseOwner side = sideResolver.resolve(
-                dt.getSourceDeviceId(), dt.getTargetDeviceId(), dt.getTargetIp());
+        PauseOwner side = sideResolver.resolve(dt.getSourceDeviceId());
         if (!ResumePolicy.canResume(resumePolicyStore.getMode(), side, dt.getPausedBy())) {
             throw resumeForbidden();
         }
@@ -327,8 +322,7 @@ public class TransferManagementService {
         fileTransferService.findByTransferId(transferId).ifPresent(ft -> {
             TransferPartyGuard.requireParty(
                     principal, ft.getSourceDeviceId(), ft.getTargetDeviceId());
-            PauseOwner side = sideResolver.resolve(
-                    ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+            PauseOwner side = sideResolver.resolve(ft.getSourceDeviceId());
             if (side == PauseOwner.TARGET) {
                 resumeReceiveFromPeer(ft);
             } else {
@@ -379,8 +373,7 @@ public class TransferManagementService {
                 && isInGroup(ft);
         if ((resumed || queued)
                 && side == PauseOwner.SOURCE
-                && ft.getTargetIp() != null
-                && ft.getTargetPort() != null) {
+                && ft.getTargetDeviceId() != null) {
             restartSend(ft);
         }
     }
@@ -433,8 +426,7 @@ public class TransferManagementService {
      * Cancels this app's row. True when the row changed.
      */
     private boolean cancelLocally(FileTransfer ft) {
-        PauseOwner side = sideResolver.resolve(
-                ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+        PauseOwner side = sideResolver.resolve(ft.getSourceDeviceId());
         if (side == PauseOwner.TARGET) {
             return chunkReceiverService.cancelRunningReceive(ft);
         }
@@ -496,8 +488,7 @@ public class TransferManagementService {
             throw new FileTransferException(
                     "Transfer is not active: " + ft.getStatus(), null);
         }
-        PauseOwner side = sideResolver.resolve(
-                ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+        PauseOwner side = sideResolver.resolve(ft.getSourceDeviceId());
         if (side == null) {
             throw new IllegalArgumentException("pausedBy required");
         }
@@ -514,8 +505,7 @@ public class TransferManagementService {
             throw new FileTransferException(
                     "Transfer is not paused, current status: " + ft.getStatus(), null);
         }
-        PauseOwner side = sideResolver.resolve(
-                ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+        PauseOwner side = sideResolver.resolve(ft.getSourceDeviceId());
         if (!ResumePolicy.canResume(resumePolicyStore.getMode(), side, ft.getPausedBy())) {
             throw resumeForbidden();
         }

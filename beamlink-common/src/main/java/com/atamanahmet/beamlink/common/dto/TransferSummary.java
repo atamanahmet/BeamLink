@@ -21,8 +21,6 @@ public class TransferSummary {
     private int totalFiles;
     private UUID sourceDeviceId;
     private UUID targetDeviceId;
-    private String targetIp;
-    private Integer targetPort;
     private Instant createdAt;
     private Instant completedAt;
     private String failureReason;

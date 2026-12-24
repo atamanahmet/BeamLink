@@ -41,8 +41,7 @@ public class ReceiveStallWatchdog {
                 receiveStallTracker.remove(transferId);
                 continue;
             }
-            PauseOwner side = sideResolver.resolve(
-                    ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+            PauseOwner side = sideResolver.resolve(ft.getSourceDeviceId());
             if (side != PauseOwner.TARGET) {
                 receiveStallTracker.remove(transferId);
                 continue;

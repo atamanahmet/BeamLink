@@ -91,8 +91,6 @@ class TransferRegisterPartyGuardTest {
                 UUID.randomUUID(), source, null, "a.bin", null, 1L);
         transfer.setStatus(TransferStatus.ACTIVE);
 
-        transfer.setSourceIp("10.0.0.5");
-        transfer.setSourcePort(9443);
         assertThatThrownBy(() -> receiver.prepareReceive(transfer, stranger))
                 .isInstanceOf(ForbiddenException.class);
         verify(fileTransferService, never()).save(any());
@@ -105,8 +103,6 @@ class TransferRegisterPartyGuardTest {
                 UUID.randomUUID(), source, null, "a.bin", null, 1L);
         transfer.setStatus(TransferStatus.ACTIVE);
 
-        transfer.setSourceIp("10.0.0.5");
-        transfer.setSourcePort(9443);
         receiver.prepareReceive(transfer, source);
 
         verify(fileTransferService).save(transfer);
@@ -160,8 +156,6 @@ class TransferRegisterPartyGuardTest {
         ReceiveDirectoryRequest request = new ReceiveDirectoryRequest();
         request.setDirectoryTransferId(UUID.randomUUID());
         request.setSourceDeviceId(source);
-        request.setSourceIp("10.0.0.5");
-        request.setSourcePort(9443);
         request.setDirectoryName("okdir");
         request.setTotalFiles(1);
         request.setTotalSize(1);
@@ -179,8 +173,6 @@ class TransferRegisterPartyGuardTest {
         ReceiveBatchRequest request = new ReceiveBatchRequest();
         request.setBatchTransferId(UUID.randomUUID());
         request.setSourceDeviceId(source);
-        request.setSourceIp("10.0.0.5");
-        request.setSourcePort(9443);
         request.setTotalFiles(1);
         request.setTotalSize(1);
         ReceiveBatchRequest.FileEntry entry = new ReceiveBatchRequest.FileEntry();

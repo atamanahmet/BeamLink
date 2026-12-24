@@ -39,18 +39,6 @@ public class FileTransfer {
     @JdbcTypeCode(12)
     private UUID targetDeviceId;
 
-    @Column
-    private String sourceIp;
-
-    @Column
-    private Integer sourcePort;
-
-    @Column
-    private String targetIp;
-
-    @Column
-    private Integer targetPort;
-
     @Column(nullable = false)
     private String fileName;
 

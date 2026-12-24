@@ -171,8 +171,6 @@ class ReceiveConfirmationTest {
         request.setDirectoryTransferId(folderId);
         request.setDispatchId(UUID.randomUUID());
         request.setSourceDeviceId(source);
-        request.setSourceIp("10.0.0.5");
-        request.setSourcePort(9443);
         request.setDirectoryName("offer-" + folderId);
         request.setTotalFiles(2);
         request.setTotalSize(5);
@@ -243,8 +241,6 @@ class ReceiveConfirmationTest {
         offer.setBatchTransferId(batchId);
         offer.setDispatchId(UUID.randomUUID());
         offer.setSourceDeviceId(source);
-        offer.setSourceIp("10.0.0.5");
-        offer.setSourcePort(9443);
         offer.setTotalFiles(files.size());
         offer.setTotalSize(Arrays.stream(sizes).sum());
         offer.setFiles(files);
@@ -254,8 +250,6 @@ class ReceiveConfirmationTest {
     private UUID request(long size) {
         UUID id = UUID.randomUUID();
         FileTransfer offer = FileTransfer.initiate(id, source, null, "offer.bin", null, size);
-        offer.setSourceIp("10.0.0.5");
-        offer.setSourcePort(9443);
         offer.setStatus(TransferStatus.ACTIVE);
         chunkReceiverService.prepareReceive(offer, source);
         return id;

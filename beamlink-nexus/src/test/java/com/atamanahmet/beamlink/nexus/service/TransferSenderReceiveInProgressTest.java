@@ -48,7 +48,6 @@ class TransferSenderReceiveInProgressTest {
                 1L);
         transfer.setStatus(TransferStatus.ACTIVE);
         transfer.setMaxRetries(1);
-        transfer.setTargetIp("10.0.0.2");
 
         FileTransferService fileTransferService = mock(FileTransferService.class);
         when(fileTransferService.findByTransferId(transferId)).thenReturn(Optional.of(transfer));

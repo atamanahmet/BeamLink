@@ -97,8 +97,6 @@ class ReceiveChunkStatusRaceTest {
         FileTransfer ft = FileTransfer.initiate(
                 id, UUID.randomUUID(), null, id + ".bin", partial.toString(), fileSize);
         ft.setStatus(status);
-        ft.setSourceIp("10.0.0.5");
-        ft.setSourcePort(9091);
         return ft;
     }
 

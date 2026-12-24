@@ -8,16 +8,12 @@ import com.atamanahmet.beamlink.common.security.PeerTransport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -54,23 +50,6 @@ class TransferHttpClientGroupRegisterTest {
     }
 
     @Test
-    void batchRegistrationOmitsSourceAddress() throws Exception {
-        client().registerBatch(
-                TARGET, UUID.randomUUID(), UUID.randomUUID(), null, 0, 0L, List.of());
-
-        assertSourceAddressNotSent();
-    }
-
-    @Test
-    void directoryRegistrationOmitsSourceAddress() throws Exception {
-        client().registerDirectory(
-                TARGET, UUID.randomUUID(), null, UUID.randomUUID(), "dir", 0, 0L,
-                List.of(), List.of());
-
-        assertSourceAddressNotSent();
-    }
-
-    @Test
     void targetUrlComesFromThePeerListEntry() throws Exception {
         client().registerBatch(
                 TARGET, UUID.randomUUID(), UUID.randomUUID(), null, 0, 0L, List.of());
@@ -85,40 +64,5 @@ class TransferHttpClientGroupRegisterTest {
     void unlistedTargetIsRefused() {
         assertThatThrownBy(() -> client().baseUrl(UUID.randomUUID()))
                 .isInstanceOf(PeerTransport.MissingPinException.class);
-    }
-
-    private void assertSourceAddressNotSent() throws Exception {
-        ArgumentCaptor<HttpRequest> request = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(httpSender).sendPinned(request.capture(), any());
-        JsonNode body = new ObjectMapper().readTree(bodyOf(request.getValue()));
-        assertThat(body.path("sourceIp").isNull() || body.path("sourceIp").isMissingNode()).isTrue();
-        assertThat(body.path("sourcePort").isNull() || body.path("sourcePort").isMissingNode()).isTrue();
-    }
-
-    private static String bodyOf(HttpRequest request) {
-        HttpResponse.BodySubscriber<String> collector =
-                HttpResponse.BodySubscribers.ofString(StandardCharsets.UTF_8);
-        request.bodyPublisher().orElseThrow().subscribe(new Flow.Subscriber<ByteBuffer>() {
-            @Override
-            public void onSubscribe(Flow.Subscription subscription) {
-                collector.onSubscribe(subscription);
-            }
-
-            @Override
-            public void onNext(ByteBuffer item) {
-                collector.onNext(List.of(item));
-            }
-
-            @Override
-            public void onError(Throwable throwable) {
-                collector.onError(throwable);
-            }
-
-            @Override
-            public void onComplete() {
-                collector.onComplete();
-            }
-        });
-        return collector.getBody().toCompletableFuture().join();
     }
 }

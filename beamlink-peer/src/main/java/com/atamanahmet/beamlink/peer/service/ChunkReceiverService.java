@@ -142,8 +142,6 @@ public class ChunkReceiverService {
                 request.getDispatchId(),
                 request.getSourceDeviceId(),
                 null,
-                null,
-                0,
                 request.getDirectoryName(),
                 null,
                 request.getTotalFiles(),
@@ -175,8 +173,6 @@ public class ChunkReceiverService {
             ft.setDirectoryTransferId(request.getDirectoryTransferId());
             ft.setRelativePath(entry.getRelativePath());
             ft.setDirectoryName(request.getDirectoryName());
-            ft.setSourceIp(request.getSourceIp());
-            ft.setSourcePort(request.getSourcePort());
 
             Path partialFile = partialFiles.get(i);
             ft.setFilePath(partialFile.toString());
@@ -222,8 +218,6 @@ public class ChunkReceiverService {
                 request.getDispatchId(),
                 request.getSourceDeviceId(),
                 null,
-                null,
-                0,
                 request.getTotalFiles(),
                 request.getTotalSize()
         );
@@ -244,8 +238,6 @@ public class ChunkReceiverService {
                     fileSize
             );
             ft.setBatchTransferId(request.getBatchTransferId());
-            ft.setSourceIp(request.getSourceIp());
-            ft.setSourcePort(request.getSourcePort());
 
             Path partialFile = partialFiles.get(i);
             ft.setFilePath(partialFile.toString());

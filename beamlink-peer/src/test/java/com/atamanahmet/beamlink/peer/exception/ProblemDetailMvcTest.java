@@ -402,7 +402,7 @@ class ProblemDetailMvcTest {
         sendMvc.perform(post("/api/device/transfers/send")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"paths\":[\"" + jsonPathEscape(file.toString())
-                                + "\"],\"targetDeviceId\":null,\"targetIp\":\"127.0.0.1\",\"targetPort\":9091}"))
+                                + "\"],\"targetDeviceId\":null}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.code").value("TARGET_DEVICE_ID_REQUIRED"))
@@ -425,7 +425,7 @@ class ProblemDetailMvcTest {
         sendMvc.perform(post("/api/device/transfers/send")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"paths\":[\"" + jsonPathEscape(file.toString())
-                                + "\"],\"targetDeviceId\":\"\",\"targetIp\":\"127.0.0.1\",\"targetPort\":9091}"))
+                                + "\"],\"targetDeviceId\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.code").value("TARGET_DEVICE_ID_REQUIRED"))
@@ -450,7 +450,7 @@ class ProblemDetailMvcTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"paths\":[\"" + jsonPathEscape(file.toString())
                                 + "\"],\"targetDeviceId\":\"" + target
-                                + "\",\"targetIp\":\"127.0.0.1\",\"targetPort\":9091}"))
+                                + "\"}"))
                 .andExpect(status().isOk());
         verify(sender).initiate(any());
         verify(async).sendAsync(any(), any());

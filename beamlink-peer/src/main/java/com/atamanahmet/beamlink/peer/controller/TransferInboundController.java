@@ -60,8 +60,6 @@ public class TransferInboundController {
                 null,
                 fileSize
         );
-        transfer.setSourceIp(request.getSourceIp());
-        transfer.setSourcePort(request.getSourcePort());
         transfer.setStatus(TransferStatus.ACTIVE);
 
         receiverService.prepareReceive(transfer, callerDeviceId(principal));

@@ -29,8 +29,6 @@ public class DirectoryTransferService implements GroupTransferService {
             UUID directoryTransferId,
             UUID sourceDeviceId,
             UUID targetDeviceId,
-            String targetIp,
-            int targetPort,
             String directoryName,
             String sourcePath,
             int totalFiles,
@@ -40,7 +38,7 @@ public class DirectoryTransferService implements GroupTransferService {
     ) {
         DirectoryTransfer dt = DirectoryTransfer.initiate(
                 directoryTransferId, dispatchId, sourceDeviceId, targetDeviceId,
-                targetIp, targetPort, directoryName, sourcePath,
+                directoryName, sourcePath,
                 totalFiles, totalSize, emptyDirectories);
         return directoryTransferRepository.save(dt);
     }

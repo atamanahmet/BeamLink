@@ -68,8 +68,6 @@ public class TransferSenderService {
                 cleanedPath,
                 fileSize
         );
-        transfer.setTargetIp(request.getTargetIp());
-        transfer.setTargetPort(request.getTargetPort());
         transfer.setStatus(TransferStatus.PENDING);
         fileTransferService.save(transfer);
 

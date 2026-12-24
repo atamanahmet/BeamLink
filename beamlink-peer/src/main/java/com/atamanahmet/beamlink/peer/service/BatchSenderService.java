@@ -52,8 +52,6 @@ public class BatchSenderService {
                 batchTransferId,
                 sourceDeviceId,
                 request.getTargetDeviceId(),
-                request.getTargetIp(),
-                request.getTargetPort(),
                 validatedFiles.size(),
                 totalSize,
                 request.getDispatchId()
@@ -75,8 +73,6 @@ public class BatchSenderService {
                     vf.fileSize
             );
             ft.setBatchTransferId(batchTransferId);
-            ft.setTargetIp(request.getTargetIp());
-            ft.setTargetPort(request.getTargetPort());
             fileTransfers.add(ft);
 
             ReceiveBatchRequest.FileEntry fe = new ReceiveBatchRequest.FileEntry();

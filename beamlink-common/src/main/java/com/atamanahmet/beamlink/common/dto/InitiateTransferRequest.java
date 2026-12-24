@@ -12,6 +12,4 @@ import java.util.UUID;
 public class InitiateTransferRequest {
     private String filePath;
     private UUID targetDeviceId;
-    private String targetIp;
-    private int targetPort;
 }

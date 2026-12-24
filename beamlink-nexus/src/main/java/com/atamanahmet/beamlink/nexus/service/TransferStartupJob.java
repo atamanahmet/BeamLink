@@ -40,8 +40,7 @@ public class TransferStartupJob implements ApplicationRunner {
         List<FileTransfer> active = fileTransferService.findByStatus(TransferStatus.ACTIVE);
         int paused = 0;
         for (FileTransfer t : active) {
-            PauseOwner side = sideResolver.resolve(
-                    t.getSourceDeviceId(), t.getTargetDeviceId(), t.getTargetIp());
+            PauseOwner side = sideResolver.resolve(t.getSourceDeviceId());
             if (side != PauseOwner.TARGET) {
                 continue;
             }
@@ -78,8 +77,7 @@ public class TransferStartupJob implements ApplicationRunner {
         }
 
         for (FileTransfer t : interrupted) {
-            PauseOwner side = sideResolver.resolve(
-                    t.getSourceDeviceId(), t.getTargetDeviceId(), t.getTargetIp());
+            PauseOwner side = sideResolver.resolve(t.getSourceDeviceId());
             if (side == null) {
                 throw new IllegalArgumentException("pausedBy required");
             }

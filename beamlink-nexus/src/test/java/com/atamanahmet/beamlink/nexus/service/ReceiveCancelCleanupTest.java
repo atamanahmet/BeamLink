@@ -44,7 +44,6 @@ class ReceiveCancelCleanupTest {
 
     private static final Path runtimeDir;
     private static final Path dbFile;
-    private static final String SOURCE_IP = "10.0.0.5";
 
     static {
         try {
@@ -74,6 +73,9 @@ class ReceiveCancelCleanupTest {
                         + "?journal_mode=WAL&busy_timeout=3000&foreign_keys=on");
         registry.add("nexus.tls.port", () -> 17477);
     }
+
+    @Autowired
+    private NexusService nexusService;
 
     @Autowired
     private FileTransferService fileTransferService;
@@ -152,10 +154,9 @@ class ReceiveCancelCleanupTest {
         Path source = storageService.getPartialDir().resolve("send-source.bin");
         Files.writeString(source, "source-keep", StandardCharsets.UTF_8);
         FileTransfer row = FileTransfer.initiate(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), nexusService.getNexusId(), UUID.randomUUID(),
                 "send-source.bin", source.toString(), 11L);
         row.setStatus(TransferStatus.ACTIVE);
-        row.setTargetIp("10.0.0.9");
         fileTransferService.save(row);
 
         managementService.cancelSingle(row.getTransferId());
@@ -199,8 +200,6 @@ class ReceiveCancelCleanupTest {
         UUID groupId = newGroup(directory);
         FileTransfer queued = FileTransfer.initiate(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "q.bin", "q.bin", 1L);
-        queued.setTargetIp("10.0.0.9");
-        queued.setTargetPort(9443);
         child(queued, groupId, directory);
 
         cancelGroup(groupId, directory);
@@ -213,11 +212,10 @@ class ReceiveCancelCleanupTest {
         UUID groupId = UUID.randomUUID();
         if (directory) {
             directoryTransferService.create(
-                    groupId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.9", 9443,
-                    "dir", "dir", 3, 3L, List.of(), null);
+                    groupId, UUID.randomUUID(), UUID.randomUUID(), "dir", "dir", 3, 3L, List.of(), null);
         } else {
             batchTransferService.create(
-                    groupId, UUID.randomUUID(), UUID.randomUUID(), "10.0.0.9", 9443, 3, 3L, null);
+                    groupId, UUID.randomUUID(), UUID.randomUUID(), 3, 3L, null);
         }
         return groupId;
     }
@@ -254,8 +252,6 @@ class ReceiveCancelCleanupTest {
         request.setDirectoryTransferId(UUID.randomUUID());
         request.setDispatchId(UUID.randomUUID());
         request.setSourceDeviceId(source);
-        request.setSourceIp("10.0.0.5");
-        request.setSourcePort(9443);
         request.setDirectoryName("twins-" + first);
         request.setTotalFiles(2);
         request.setTotalSize(10);
@@ -276,8 +272,6 @@ class ReceiveCancelCleanupTest {
         UUID stranger = UUID.randomUUID();
         FileTransfer incoming = FileTransfer.initiate(
                 existing.getTransferId(), stranger, null, "other.bin", null, 5L);
-        incoming.setSourceIp("10.0.0.9");
-        incoming.setSourcePort(9443);
 
         assertThatThrownBy(() -> chunkReceiverService.prepareReceive(incoming, stranger))
                 .isInstanceOf(TransferProtocolException.class);
@@ -309,8 +303,6 @@ class ReceiveCancelCleanupTest {
         request.setDirectoryTransferId(folderId);
         request.setDispatchId(UUID.randomUUID());
         request.setSourceDeviceId(source);
-        request.setSourceIp("10.0.0.5");
-        request.setSourcePort(9443);
         request.setDirectoryName("folder-" + fileId);
         request.setTotalFiles(1);
         request.setTotalSize(5);
@@ -342,7 +334,6 @@ class ReceiveCancelCleanupTest {
         FileTransfer row = FileTransfer.initiate(
                 UUID.randomUUID(), UUID.randomUUID(), null, name + ".bin", partial.toString(), 100L);
         row.setStatus(status);
-        row.setSourceIp(SOURCE_IP);
         return fileTransferService.save(row);
     }
 

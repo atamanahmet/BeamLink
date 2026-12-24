@@ -647,8 +647,7 @@ public class TransferSender {
      * Pauses with pausedBy set to the unreachable peer side. No notify.
      */
     private void markPausedOfflinePeer(FileTransfer transfer) {
-        PauseOwner local = sideResolver.resolve(
-                transfer.getSourceDeviceId(), transfer.getTargetDeviceId(), transfer.getTargetIp());
+        PauseOwner local = sideResolver.resolve(transfer.getSourceDeviceId());
         PauseOwner offline = TransferSideResolver.opposite(local);
         transferLocks.remove(transfer.getTransferId());
         if (fileTransferService.pauseIfUnfinished(transfer.getTransferId(), offline, null) != 1) {

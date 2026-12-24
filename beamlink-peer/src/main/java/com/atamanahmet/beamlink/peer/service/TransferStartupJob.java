@@ -65,8 +65,7 @@ public class TransferStartupJob implements ApplicationRunner {
         List<FileTransfer> active = fileTransferService.findByStatus(TransferStatus.ACTIVE);
         int paused = 0;
         for (FileTransfer ft : active) {
-            PauseOwner side = sideResolver.resolve(
-                    ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+            PauseOwner side = sideResolver.resolve(ft.getSourceDeviceId());
             if (side != PauseOwner.TARGET) {
                 continue;
             }
@@ -131,8 +130,7 @@ public class TransferStartupJob implements ApplicationRunner {
             activeChildren.forEach(this::pauseOwnedByThisSide);
             fileTransferService.saveAll(activeChildren);
 
-            PauseOwner side = sideResolver.resolve(
-                    dt.getSourceDeviceId(), dt.getTargetDeviceId(), dt.getTargetIp());
+            PauseOwner side = sideResolver.resolve(dt.getSourceDeviceId());
             if (side == null) {
                 throw new IllegalArgumentException("pausedBy required");
             }
@@ -169,8 +167,7 @@ public class TransferStartupJob implements ApplicationRunner {
             activeChildren.forEach(this::pauseOwnedByThisSide);
             fileTransferService.saveAll(activeChildren);
 
-            PauseOwner side = sideResolver.resolve(
-                    bt.getSourceDeviceId(), bt.getTargetDeviceId(), bt.getTargetIp());
+            PauseOwner side = sideResolver.resolve(bt.getSourceDeviceId());
             if (side == null) {
                 throw new IllegalArgumentException("pausedBy required");
             }
@@ -195,8 +192,7 @@ public class TransferStartupJob implements ApplicationRunner {
      * Marks one row PAUSED owned by this app side.
      */
     private void pauseOwnedByThisSide(FileTransfer ft) {
-        PauseOwner side = sideResolver.resolve(
-                ft.getSourceDeviceId(), ft.getTargetDeviceId(), ft.getTargetIp());
+        PauseOwner side = sideResolver.resolve(ft.getSourceDeviceId());
         if (side == null) {
             throw new IllegalArgumentException("pausedBy required");
         }

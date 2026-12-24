@@ -86,7 +86,7 @@ class TransferPartyServiceGuardTest {
                 deviceService);
 
         TransferSideResolver sideResolver = mock(TransferSideResolver.class);
-        when(sideResolver.resolve(any(), any(), any())).thenReturn(PauseOwner.TARGET);
+        when(sideResolver.resolve(any())).thenReturn(PauseOwner.TARGET);
         management = new TransferManagementService(
                 sender,
                 mock(BatchSenderService.class),

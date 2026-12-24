@@ -113,7 +113,7 @@ class TransferInboundPartyChainTest {
                         .header("X-Public-Token", ownerJwt)
                         .header("X-Public-Id", peerPublicId.toString())
                         .content("{\"transferId\":\"" + transferId
-                                + "\",\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + peerDeviceId
+                                + "\",\"sourceDeviceId\":\"" + peerDeviceId
                                 + "\",\"fileName\":\"ok.bin\",\"fileSize\":1}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("SENDER_NOT_LISTED"));
@@ -169,7 +169,7 @@ class TransferInboundPartyChainTest {
                         .header("X-Public-Token", strangerJwt)
                         .header("X-Public-Id", peerPublicId.toString())
                         .content("{\"transferId\":\"" + transferId
-                                + "\",\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + peerDeviceId
+                                + "\",\"sourceDeviceId\":\"" + peerDeviceId
                                 + "\",\"fileName\":\"ok.bin\",\"fileSize\":1}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
@@ -185,7 +185,7 @@ class TransferInboundPartyChainTest {
                         .header("X-Public-Token", ownerJwt)
                         .header("X-Public-Id", peerPublicId.toString())
                         .content("{\"transferId\":\"" + transferId
-                                + "\",\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + peerDeviceId
+                                + "\",\"sourceDeviceId\":\"" + peerDeviceId
                                 + "\",\"fileName\":\"ok.bin\",\"fileSize\":1}"))
                 .andExpect(status().isOk());
         assertThat(fileTransferRepository.findByTransferId(transferId)).isPresent();
@@ -201,7 +201,7 @@ class TransferInboundPartyChainTest {
                         .header("X-Public-Token", strangerJwt)
                         .header("X-Public-Id", peerPublicId.toString())
                         .content("{\"directoryTransferId\":\"" + dirId
-                                + "\",\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + peerDeviceId
+                                + "\",\"sourceDeviceId\":\"" + peerDeviceId
                                 + "\",\"directoryName\":\"okdir\",\"totalFiles\":1,\"totalSize\":1,"
                                 + "\"emptyDirectories\":[],\"files\":[{\"transferId\":\""
                                 + transferId
@@ -321,7 +321,7 @@ class TransferInboundPartyChainTest {
                         .header("X-Public-Token", ownerJwt)
                         .header("X-Public-Id", peerPublicId.toString())
                         .content("{\"transferId\":\"" + transferId
-                                + "\",\"sourceIp\":\"10.0.0.5\",\"sourcePort\":9443,\"sourceDeviceId\":\"" + peerDeviceId
+                                + "\",\"sourceDeviceId\":\"" + peerDeviceId
                                 + "\",\"fileName\":\"" + fileName
                                 + "\",\"fileSize\":" + fileSize + "}"))
                 .andExpect(status().isOk());

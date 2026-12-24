@@ -240,8 +240,6 @@ class QueuedReceiveFileTest {
         if (directory) {
             ReceiveDirectoryRequest request = new ReceiveDirectoryRequest();
             request.setDirectoryTransferId(groupId);
-            request.setSourceIp("10.0.0.5");
-            request.setSourcePort(9443);
             request.setSourceDeviceId(SOURCE);
             request.setDirectoryName("dir-" + groupId);
             request.setTotalFiles(sizes.length);
@@ -257,8 +255,6 @@ class QueuedReceiveFileTest {
         } else {
             ReceiveBatchRequest request = new ReceiveBatchRequest();
             request.setBatchTransferId(groupId);
-            request.setSourceIp("10.0.0.5");
-            request.setSourcePort(9443);
             request.setSourceDeviceId(SOURCE);
             request.setTotalFiles(sizes.length);
             request.setFiles(IntStream.range(0, sizes.length).mapToObj(i -> {

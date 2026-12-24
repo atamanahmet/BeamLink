@@ -93,8 +93,6 @@ class ReceivePathWiringTest {
         FileTransfer transfer = FileTransfer.initiate(
                 UUID.randomUUID(), src, null, fileName, null, 1L);
         transfer.setStatus(TransferStatus.ACTIVE);
-        transfer.setSourceIp("10.0.0.5");
-        transfer.setSourcePort(9443);
         assertThatThrownBy(() -> receiver.prepareReceive(transfer, src))
                 .isInstanceOf(InvalidRequestException.class);
         assertRootsClean();
@@ -107,8 +105,6 @@ class ReceivePathWiringTest {
         ReceiveBatchRequest request = new ReceiveBatchRequest();
         request.setBatchTransferId(UUID.randomUUID());
         request.setSourceDeviceId(src);
-        request.setSourceIp("10.0.0.5");
-        request.setSourcePort(9443);
         request.setTotalFiles(1);
         request.setTotalSize(1);
         ReceiveBatchRequest.FileEntry entry = new ReceiveBatchRequest.FileEntry();
@@ -146,8 +142,6 @@ class ReceivePathWiringTest {
         ReceiveDirectoryRequest request = new ReceiveDirectoryRequest();
         request.setDirectoryTransferId(UUID.randomUUID());
         request.setSourceDeviceId(src);
-        request.setSourceIp("10.0.0.5");
-        request.setSourcePort(9443);
         request.setDirectoryName(directoryName);
         request.setTotalFiles(1);
         request.setTotalSize(1);

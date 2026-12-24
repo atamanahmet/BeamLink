@@ -51,8 +51,6 @@ class TransferHttpClientStatusErrorTest {
 
         InitiateTransferRequest request = new InitiateTransferRequest();
         request.setTargetDeviceId(TARGET);
-        request.setTargetIp("10.0.0.2");
-        request.setTargetPort(9000);
 
         assertThatThrownBy(() -> client.registerTransfer(
                         request,
@@ -91,8 +89,6 @@ class TransferHttpClientStatusErrorTest {
 
         InitiateTransferRequest request = new InitiateTransferRequest();
         request.setTargetDeviceId(TARGET);
-        request.setTargetIp("192.168.1.5");
-        request.setTargetPort(9000);
 
         assertThatThrownBy(() -> client.registerTransfer(
                         request,
