@@ -319,7 +319,6 @@ class BeamlinkPlugin : Plugin() {
                 item.put("id", peer.id)
                 item.put("deviceName", peer.deviceName)
                 item.put("ipAddress", peer.ipAddress)
-                item.put("port", peer.port)
                 item.put("online", peer.online)
                 if (peer.tlsPort != null) {
                     item.put("tlsPort", peer.tlsPort)

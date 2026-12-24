@@ -116,7 +116,6 @@ class NexusWebSocket(
                 "payload",
                 JSONObject()
                     .put("ipAddress", ip)
-                    .put("port", DeviceDefaults.DEVICE_PORT)
                     .put("peerVersion", DeviceDefaults.NEVER_OUTDATED_VERSION),
             )
         ws.send(body.toString())

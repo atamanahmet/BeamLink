@@ -70,7 +70,6 @@ class EnrollmentClient(
             val body = JSONObject()
                 .put("deviceName", name)
                 .put("ipAddress", ip)
-                .put("port", DeviceDefaults.DEVICE_PORT)
                 .put("publicKey", publicKey)
                 .put("tlsFingerprint", tlsFingerprint)
                 .put("tlsPort", tlsPort)
