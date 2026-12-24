@@ -31,8 +31,6 @@ class TransferHttpClientStatusErrorTest {
     void registerTransferPutsCodeInExceptionText() throws Exception {
         HttpSender httpSender = mock(HttpSender.class);
         DeviceService deviceService = mock(DeviceService.class);
-        when(deviceService.getDeviceIp()).thenReturn("127.0.0.1");
-        when(deviceService.getDevicePort()).thenReturn(8080);
 
         HttpResponse<String> response = mock(HttpResponse.class);
         when(response.statusCode()).thenReturn(507);
@@ -77,8 +75,6 @@ class TransferHttpClientStatusErrorTest {
     void registerConnectTimeoutOnLanIsConnectTimeout() throws Exception {
         HttpSender httpSender = mock(HttpSender.class);
         DeviceService deviceService = mock(DeviceService.class);
-        when(deviceService.getDeviceIp()).thenReturn("10.0.0.1");
-        when(deviceService.getDevicePort()).thenReturn(8080);
         when(httpSender.sendPinned(any(), eq("aaaa bbbb")))
                 .thenThrow(new HttpConnectTimeoutException("connect"));
 
