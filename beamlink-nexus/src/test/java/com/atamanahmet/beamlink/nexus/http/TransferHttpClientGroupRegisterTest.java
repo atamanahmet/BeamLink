@@ -35,8 +35,6 @@ class TransferHttpClientGroupRegisterTest {
 
     private TransferHttpClient client() {
         NexusService nexusService = mock(NexusService.class);
-        when(nexusService.getNexusIp()).thenReturn("10.0.0.1");
-        when(nexusService.getNexusPort()).thenReturn(7473);
         when(nexusService.getPeerPublicToken()).thenReturn("tok");
         when(nexusService.getNexusId()).thenReturn(UUID.randomUUID());
         DeviceService deviceService = mock(DeviceService.class);
@@ -58,20 +56,20 @@ class TransferHttpClientGroupRegisterTest {
     }
 
     @Test
-    void batchRegistrationSendsSourceAddress() throws Exception {
+    void batchRegistrationOmitsSourceAddress() throws Exception {
         client().registerBatch(
                 targetId, UUID.randomUUID(), UUID.randomUUID(), null, 0, 0L, List.of());
 
-        assertSourceAddressSent();
+        assertSourceAddressNotSent();
     }
 
     @Test
-    void directoryRegistrationSendsSourceAddress() throws Exception {
+    void directoryRegistrationOmitsSourceAddress() throws Exception {
         client().registerDirectory(
                 targetId, UUID.randomUUID(), null, UUID.randomUUID(), "dir", 0, 0L,
                 List.of(), List.of());
 
-        assertSourceAddressSent();
+        assertSourceAddressNotSent();
     }
 
     @Test
@@ -91,12 +89,12 @@ class TransferHttpClientGroupRegisterTest {
                 .isInstanceOf(PeerTransport.MissingPinException.class);
     }
 
-    private void assertSourceAddressSent() throws Exception {
+    private void assertSourceAddressNotSent() throws Exception {
         ArgumentCaptor<HttpRequest> request = ArgumentCaptor.forClass(HttpRequest.class);
         verify(httpSender).sendPinned(request.capture(), any());
         JsonNode body = new ObjectMapper().readTree(bodyOf(request.getValue()));
-        assertThat(body.path("sourceIp").asString()).isEqualTo("10.0.0.1");
-        assertThat(body.path("sourcePort").asInt()).isEqualTo(7473);
+        assertThat(body.path("sourceIp").isNull() || body.path("sourceIp").isMissingNode()).isTrue();
+        assertThat(body.path("sourcePort").isNull() || body.path("sourcePort").isMissingNode()).isTrue();
     }
 
     private static String bodyOf(HttpRequest request) {

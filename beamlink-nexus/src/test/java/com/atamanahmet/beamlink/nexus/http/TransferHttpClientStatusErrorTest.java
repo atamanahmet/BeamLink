@@ -35,8 +35,6 @@ class TransferHttpClientStatusErrorTest {
 
         NexusService nexusService = mock(NexusService.class);
         when(nexusService.getNexusId()).thenReturn(UUID.randomUUID());
-        when(nexusService.getNexusIp()).thenReturn("10.0.0.1");
-        when(nexusService.getNexusPort()).thenReturn(7473);
         when(nexusService.getPeerPublicToken()).thenReturn("tok");
 
         UUID deviceId = UUID.randomUUID();

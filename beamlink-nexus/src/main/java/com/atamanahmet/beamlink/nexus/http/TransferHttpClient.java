@@ -103,8 +103,6 @@ public class TransferHttpClient {
             payload.put("transferId", transferId.toString());
             payload.put("sourceDeviceId", nexusService.getNexusId().toString());
             payload.put("fileName", fileName);
-            payload.put("sourceIp", nexusService.getNexusIp());
-            payload.put("sourcePort", nexusService.getNexusPort());
             payload.put("fileSize", fileSize);
             String body = objectMapper.writeValueAsString(payload);
 
@@ -150,8 +148,6 @@ public class TransferHttpClient {
             ReceiveBatchRequest payload = new ReceiveBatchRequest();
             payload.setBatchTransferId(batchTransferId);
             payload.setSourceDeviceId(sourceDeviceId);
-            payload.setSourceIp(nexusService.getNexusIp());
-            payload.setSourcePort(nexusService.getNexusPort());
             payload.setDispatchId(dispatchId);
             payload.setTotalFiles(totalFiles);
             payload.setTotalSize(totalSize);
@@ -200,8 +196,6 @@ public class TransferHttpClient {
             payload.setDirectoryTransferId(directoryTransferId);
             payload.setDispatchId(dispatchId);
             payload.setSourceDeviceId(sourceDeviceId);
-            payload.setSourceIp(nexusService.getNexusIp());
-            payload.setSourcePort(nexusService.getNexusPort());
             payload.setDirectoryName(directoryName);
             payload.setTotalFiles(totalFiles);
             payload.setTotalSize(totalSize);
