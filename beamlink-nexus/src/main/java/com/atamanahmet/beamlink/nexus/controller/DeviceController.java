@@ -67,7 +67,7 @@ public class DeviceController {
                 if (throttled != null) {
                         return throttled;
                 }
-                log.info("Device register request: {}:{}", request.getIpAddress(), request.getPort());
+                log.info("Device register request: {}", request.getIpAddress());
                 try {
                         DeviceRegistrationResponse body =
                                 deviceEnrollmentService.register(request, http.getRemoteAddr());

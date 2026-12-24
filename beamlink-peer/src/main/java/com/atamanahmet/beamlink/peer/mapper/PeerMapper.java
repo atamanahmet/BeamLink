@@ -14,7 +14,6 @@ public final class PeerMapper {
                 .deviceId(dto.getDeviceId())
                 .deviceName(dto.getDeviceName())
                 .ipAddress(dto.getIpAddress())
-                .port(dto.getPort())
                 .lastSeen(dto.getLastSeen() != 0 ? dto.getLastSeen() : System.currentTimeMillis())
                 .online(dto.isOnline())
                 .publicId(dto.getPublicId())
@@ -29,7 +28,6 @@ public final class PeerMapper {
                 .deviceId(entity.getDeviceId())
                 .deviceName(entity.getDeviceName())
                 .ipAddress(entity.getIpAddress())
-                .port(entity.getPort())
                 .lastSeen(entity.getLastSeen())
                 .online(entity.isOnline())
                 .publicId(entity.getPublicId())
@@ -46,7 +44,7 @@ public final class PeerMapper {
                 entity.getDeviceId(),
                 entity.getDeviceName(),
                 entity.getIpAddress(),
-                entity.getPort(),
+                entity.getTlsPort(),
                 entity.isOnline());
     }
 }

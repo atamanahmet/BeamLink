@@ -9,6 +9,5 @@ import lombok.*;
 @Builder
 public class StatusUpdatePayload {
     private String ipAddress;
-    private int port;
     private long peerVersion;
 }

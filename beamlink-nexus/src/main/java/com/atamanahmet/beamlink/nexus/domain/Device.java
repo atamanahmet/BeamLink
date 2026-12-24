@@ -28,7 +28,6 @@ public class Device {
     private UUID id;
     private String name;
     private String ipAddress;
-    private int port;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DeviceState state;

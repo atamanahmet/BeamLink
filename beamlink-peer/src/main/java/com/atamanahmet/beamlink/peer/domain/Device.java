@@ -35,9 +35,6 @@ public class Device {
     @Column(nullable = false)
     private String ipAddress;
 
-    @Column(nullable = false)
-    private int port;
-
     @Column
     private String authToken;
 

@@ -10,6 +10,5 @@ import java.util.UUID;
 public class DeviceStatusDTO {
     private UUID deviceId;
     private String ipAddress;
-    private int port;
     private long peerVersion;
 }

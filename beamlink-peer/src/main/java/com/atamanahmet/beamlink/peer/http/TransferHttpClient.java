@@ -87,7 +87,7 @@ public class TransferHttpClient {
     }
 
     private PeerTransport transport(Peer peer) {
-        return PeerTransport.of(peer.getTlsFingerprint(), peer.getTlsPort(), peer.getPort());
+        return PeerTransport.of(peer.getTlsFingerprint(), peer.getTlsPort());
     }
 
     public void registerTransfer(

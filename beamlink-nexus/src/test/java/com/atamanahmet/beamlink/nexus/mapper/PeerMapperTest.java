@@ -35,7 +35,6 @@ class PeerMapperTest {
                 .id(id)
                 .name("peer-a")
                 .ipAddress("10.0.0.2")
-                .port(8080)
                 .state(DeviceState.APPROVED)
                 .lastSeenAt(Instant.now())
                 .build();
@@ -45,7 +44,6 @@ class PeerMapperTest {
         assertThat(summary.id()).isEqualTo(id);
         assertThat(summary.deviceName()).isEqualTo("peer-a");
         assertThat(summary.ipAddress()).isEqualTo("10.0.0.2");
-        assertThat(summary.port()).isEqualTo(8080);
         assertThat(summary.online()).isTrue();
         assertThat(summary.tlsPort()).isNull();
         assertThat(summary.tlsFingerprint()).isNull();
@@ -62,7 +60,6 @@ class PeerMapperTest {
                 .id(id)
                 .name("peer-a")
                 .ipAddress("10.0.0.2")
-                .port(8080)
                 .state(DeviceState.APPROVED)
                 .publicId(publicId)
                 .lastSeenAt(Instant.now())
@@ -78,7 +75,6 @@ class PeerMapperTest {
         assertThat(dto.getId()).isEqualTo(id);
         assertThat(dto.getDeviceName()).isEqualTo("peer-a");
         assertThat(dto.getIpAddress()).isEqualTo("10.0.0.2");
-        assertThat(dto.getPort()).isEqualTo(8080);
         assertThat(dto.isOnline()).isTrue();
         assertThat(dto.getPublicId()).isEqualTo(publicId);
         assertThat(Arrays.stream(PeerDTO.class.getDeclaredFields())
@@ -100,7 +96,6 @@ class PeerMapperTest {
         NexusConfig nexusConfig = mock(NexusConfig.class);
         when(nexusConfig.getName()).thenReturn("nexus");
         when(nexusConfig.getIp()).thenReturn("10.0.0.1");
-        when(nexusConfig.getNexusPort()).thenReturn(7472);
         when(nexusConfig.getTlsPort()).thenReturn(7473);
         NexusService nexusService = mock(NexusService.class);
         when(nexusService.getNexusId()).thenReturn(nexusId);
@@ -109,9 +104,8 @@ class PeerMapperTest {
         PeerDTO dto = mapper.nexusPeer();
         PeerSummaryResponse summary = mapper.nexusPeerSummary();
         String pin = NexusTlsFingerprint.of(leaf);
-        PeerTransport transport = PeerTransport.of(dto.getTlsFingerprint(), dto.getTlsPort(), dto.getPort());
+        PeerTransport transport = PeerTransport.of(dto.getTlsFingerprint(), dto.getTlsPort());
 
-        assertThat(dto.getPort()).isEqualTo(7472);
         assertThat(dto.getTlsPort()).isEqualTo(7473);
         assertThat(dto.getTlsFingerprint()).isEqualTo(pin);
         assertThat(summary.tlsPort()).isEqualTo(7473);

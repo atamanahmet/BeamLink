@@ -17,7 +17,6 @@ public class PeerDTO {
 
     private String deviceName;
     private String ipAddress;
-    private int port;
     private long lastSeen;
     private boolean online;
     private UUID publicId;

@@ -12,7 +12,6 @@ public class DeviceDTO {
     private UUID id;
     private String deviceName;
     private String ipAddress;
-    private int port;
     private boolean online;
     private UUID publicId;
     private String fingerprint;

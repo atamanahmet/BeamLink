@@ -71,7 +71,6 @@ class ResetServiceFactoryResetTest {
                 .deviceId(UUID.randomUUID())
                 .deviceName("peer-a")
                 .ipAddress("10.0.0.2")
-                .port(8080)
                 .lastSeen(1L)
                 .online(true)
                 .build());

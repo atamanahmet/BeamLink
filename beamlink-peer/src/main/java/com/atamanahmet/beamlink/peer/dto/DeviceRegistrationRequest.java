@@ -10,7 +10,6 @@ import lombok.*;
 public class DeviceRegistrationRequest {
     private String deviceName;
     private String ipAddress;
-    private int port;
     private String publicKey;
     private String tlsFingerprint;
     private Integer tlsPort;

@@ -1,0 +1,2 @@
+ALTER TABLE device DROP COLUMN port;
+ALTER TABLE peers DROP COLUMN port;

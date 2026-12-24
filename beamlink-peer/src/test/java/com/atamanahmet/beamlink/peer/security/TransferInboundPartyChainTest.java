@@ -126,7 +126,6 @@ class TransferInboundPartyChainTest {
                 .deviceId(deviceId)
                 .deviceName("sender")
                 .ipAddress("10.0.0.5")
-                .port(9443)
                 .publicId(peerPublicId)
                 .build();
     }

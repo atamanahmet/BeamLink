@@ -2,11 +2,9 @@ package com.atamanahmet.beamlink.nexus.controller;
 
 import com.atamanahmet.beamlink.nexus.domain.Device;
 import com.atamanahmet.beamlink.nexus.domain.enums.DeviceState;
-import com.atamanahmet.beamlink.nexus.dto.DeviceDTO;
 import com.atamanahmet.beamlink.nexus.dto.PeerDTO;
 import com.atamanahmet.beamlink.nexus.dto.PeerListResponse;
 import com.atamanahmet.beamlink.nexus.dto.PeerSummaryResponse;
-import com.atamanahmet.beamlink.nexus.mapper.DeviceMapper;
 import com.atamanahmet.beamlink.nexus.mapper.PeerMapper;
 import com.atamanahmet.beamlink.nexus.service.DeviceService;
 import com.atamanahmet.beamlink.nexus.service.PeerListService;
@@ -26,7 +24,6 @@ public class PeerController {
 
         private final PeerListService peerListService;
         private final DeviceService deviceService;
-        private final DeviceMapper deviceMapper;
         private final PeerMapper peerMapper;
 
         /**
@@ -73,12 +70,6 @@ public class PeerController {
                                 .version(peerListService.getCurrentVersion())
                                 .build()
                 );
-        }
-
-        @GetMapping("/{deviceId}/address")
-        public ResponseEntity<Map<String, Object>> getDeviceAddress(@PathVariable UUID deviceId) {
-                DeviceDTO device = deviceMapper.toDTO(deviceService.findByDeviceId(deviceId));
-                return ResponseEntity.ok(Map.of("ip", device.getIpAddress(), "port", device.getPort()));
         }
 
         @GetMapping("/version")

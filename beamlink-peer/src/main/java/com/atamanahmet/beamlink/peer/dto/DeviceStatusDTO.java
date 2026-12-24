@@ -16,7 +16,6 @@ public class DeviceStatusDTO {
     private UUID deviceId;
     private String deviceName;
     private String ipAddress;
-    private int port;
     private boolean status;
     private int unSyncedLogs;
     private long peerVersion;

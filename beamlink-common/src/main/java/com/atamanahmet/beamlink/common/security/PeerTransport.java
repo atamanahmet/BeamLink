@@ -24,7 +24,7 @@ public final class PeerTransport {
     /**
      * https plus pin when tlsFingerprint is listed. Missing pin throws MissingPinException.
      */
-    public static PeerTransport of(String tlsFingerprint, Integer tlsPort, int httpPort) {
+    public static PeerTransport of(String tlsFingerprint, Integer tlsPort) {
         if (tlsFingerprint != null && !tlsFingerprint.isBlank()) {
             if (tlsPort == null || tlsPort <= 0) {
                 throw new IllegalStateException("Peer TLS pin listed but tlsPort missing");

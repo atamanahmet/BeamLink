@@ -9,7 +9,7 @@ class PeerTransportTest {
 
     @Test
     void listedGivesHttpsAndPinNeverHttp() {
-        PeerTransport t = PeerTransport.of("aaaa bbbb", 9091, 9090);
+        PeerTransport t = PeerTransport.of("aaaa bbbb", 9091);
         assertThat(t.scheme()).isEqualTo("https");
         assertThat(t.port()).isEqualTo(9091);
         assertThat(t.pin()).isEqualTo("aaaa bbbb");
@@ -19,14 +19,14 @@ class PeerTransportTest {
 
     @Test
     void noneRefusesWithoutFingerprint() {
-        assertThatThrownBy(() -> PeerTransport.of(null, null, 9090))
+        assertThatThrownBy(() -> PeerTransport.of(null, null))
                 .isInstanceOf(PeerTransport.MissingPinException.class)
                 .hasMessage("Peer TLS pin missing");
     }
 
     @Test
     void listedMissingPortThrows() {
-        assertThatThrownBy(() -> PeerTransport.of("aaaa bbbb", null, 9090))
+        assertThatThrownBy(() -> PeerTransport.of("aaaa bbbb", null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Peer TLS pin listed but tlsPort missing");
     }

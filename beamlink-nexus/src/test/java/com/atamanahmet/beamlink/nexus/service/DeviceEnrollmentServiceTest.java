@@ -76,7 +76,6 @@ class DeviceEnrollmentServiceTest {
         DeviceRegistrationRequest request = new DeviceRegistrationRequest();
         request.setDeviceName("device-a");
         request.setIpAddress("10.0.0.8");
-        request.setPort(9090);
         request.setPublicKey(publicB64);
         request.setTlsFingerprint(tampered);
         request.setTlsPort(9091);
@@ -248,7 +247,6 @@ class DeviceEnrollmentServiceTest {
                 .id(id)
                 .name("device-a")
                 .ipAddress("10.0.0.8")
-                .port(9090)
                 .state(DeviceState.APPROVED)
                 .publicId(publicId)
                 .publicKey(publicB64)

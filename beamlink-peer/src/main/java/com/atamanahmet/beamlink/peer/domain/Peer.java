@@ -25,9 +25,6 @@ public class Peer {
     private String ipAddress;
 
     @Column(nullable = false)
-    private int port;
-
-    @Column(nullable = false)
     private long lastSeen;
 
     @Column(nullable = false)
@@ -38,8 +35,4 @@ public class Peer {
     private Integer tlsPort;
 
     private String tlsFingerprint;
-
-    public String getAddress() {
-        return ipAddress + ":" + port;
-    }
 }

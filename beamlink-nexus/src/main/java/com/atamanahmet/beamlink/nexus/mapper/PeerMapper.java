@@ -25,7 +25,6 @@ public class PeerMapper {
                 .id(device.getId())
                 .deviceName(device.getName())
                 .ipAddress(device.getIpAddress())
-                .port(device.getPort())
                 .online(device.isOnline())
                 .publicId(device.getPublicId())
                 .lastSeen(device.getLastSeenAt() != null
@@ -43,7 +42,6 @@ public class PeerMapper {
                 .id(device.getId())
                 .deviceName(device.getDeviceName())
                 .ipAddress(device.getIpAddress())
-                .port(device.getPort())
                 .online(device.isOnline())
                 .publicId(device.getPublicId())
                 .lastSeen(System.currentTimeMillis())
@@ -77,7 +75,6 @@ public class PeerMapper {
                 .id(nexusService.getNexusId())
                 .deviceName(nexusConfig.getName())
                 .ipAddress(nexusConfig.getIp())
-                .port(nexusConfig.getNexusPort())
                 .publicId(nexusService.getNexusId())
                 .online(true)
                 .lastSeen(System.currentTimeMillis())
@@ -94,7 +91,6 @@ public class PeerMapper {
                 device.getId(),
                 device.getName(),
                 device.getIpAddress(),
-                device.getPort(),
                 device.isOnline(),
                 approvedTlsPort(device),
                 approvedTlsFingerprint(device));
@@ -108,7 +104,6 @@ public class PeerMapper {
                 nexusService.getNexusId(),
                 nexusConfig.getName(),
                 nexusConfig.getIp(),
-                nexusConfig.getNexusPort(),
                 true,
                 nexusConfig.getTlsPort(),
                 NexusTlsFingerprint.of(nexusTlsCert.getLeaf()));

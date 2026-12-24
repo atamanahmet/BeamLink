@@ -22,7 +22,6 @@ public class DeviceMapper {
                 .id(device.getId())
                 .deviceName(device.getName())
                 .ipAddress(device.getIpAddress())
-                .port(device.getPort())
                 .online(lastSeen != null && lastSeen.isAfter(threshold))
                 .publicId(device.getPublicId())
                 .fingerprint(device.getFingerprint())

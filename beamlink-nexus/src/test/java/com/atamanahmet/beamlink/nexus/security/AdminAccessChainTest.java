@@ -109,7 +109,6 @@ class AdminAccessChainTest {
         Device device = deviceRepository.save(Device.builder()
                 .name("access-device")
                 .ipAddress("10.0.0.40")
-                .port(9090)
                 .state(DeviceState.APPROVED)
                 .publicId(UUID.randomUUID())
                 .registeredAt(Instant.now())

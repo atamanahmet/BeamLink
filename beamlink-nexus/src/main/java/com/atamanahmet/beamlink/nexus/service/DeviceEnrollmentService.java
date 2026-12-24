@@ -58,7 +58,7 @@ public class DeviceEnrollmentService {
         String fingerprint = DeviceSignatureVerifier.fingerprintFromPublicKey(request.getPublicKey());
         String name = request.getDeviceName() != null && !request.getDeviceName().isBlank()
                 ? request.getDeviceName()
-                : request.getIpAddress() + ":" + request.getPort();
+                : request.getIpAddress() + ":" + request.getTlsPort();
 
         Optional<Device> existing = deviceService.findByFingerprint(fingerprint);
         Device saved;
@@ -68,7 +68,6 @@ public class DeviceEnrollmentService {
                 throw new EnrollmentDeniedException(HttpStatus.FORBIDDEN, "access_denied");
             }
             device.setIpAddress(request.getIpAddress());
-            device.setPort(request.getPort());
             device.setName(name);
             device.setPublicKey(request.getPublicKey());
             applyTls(device, request.getTlsFingerprint(), request.getTlsPort());
@@ -78,7 +77,6 @@ public class DeviceEnrollmentService {
             Device device = Device.builder()
                     .name(name)
                     .ipAddress(request.getIpAddress())
-                    .port(request.getPort())
                     .state(DeviceState.PENDING_APPROVAL)
                     .registeredAt(Instant.now())
                     .lastSeenAt(Instant.now())

@@ -17,7 +17,7 @@ class PeerMapperTest {
                 .deviceId(deviceId)
                 .deviceName("peer-a")
                 .ipAddress("10.0.0.2")
-                .port(8080)
+                .tlsPort(9091)
                 .lastSeen(1L)
                 .online(true)
                 .publicId(UUID.fromString("22222222-2222-2222-2222-222222222222"))
@@ -28,7 +28,7 @@ class PeerMapperTest {
         assertThat(summary.id()).isEqualTo(deviceId);
         assertThat(summary.deviceName()).isEqualTo("peer-a");
         assertThat(summary.ipAddress()).isEqualTo("10.0.0.2");
-        assertThat(summary.port()).isEqualTo(8080);
+        assertThat(summary.tlsPort()).isEqualTo(9091);
         assertThat(summary.online()).isTrue();
     }
 }

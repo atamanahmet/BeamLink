@@ -9,6 +9,6 @@ public record PeerSummaryResponse(
         UUID id,
         String deviceName,
         String ipAddress,
-        int port,
+        Integer tlsPort,
         boolean online
 ) {}

@@ -37,7 +37,6 @@ class TransferHttpClientGroupRegisterTest {
         Device device = new Device();
         device.setTlsFingerprint("aaaa bbbb");
         device.setTlsPort(9000);
-        device.setPort(9000);
         device.setIpAddress("10.0.0.2");
         when(deviceService.findOptional(targetId)).thenReturn(Optional.of(device));
         return new TransferHttpClient(httpSender, new ObjectMapper(), nexusService, deviceService);

@@ -82,7 +82,6 @@ class ResetServiceFactoryResetTest {
         deviceRepository.save(Device.builder()
                 .name("device-a")
                 .ipAddress("10.0.0.2")
-                .port(8080)
                 .state(DeviceState.PENDING_APPROVAL)
                 .registeredAt(Instant.now())
                 .lastSeenAt(Instant.now())

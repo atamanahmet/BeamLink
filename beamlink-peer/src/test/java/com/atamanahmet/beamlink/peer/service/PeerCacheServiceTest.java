@@ -43,7 +43,7 @@ class PeerCacheServiceTest {
                       "id": "%s",
                       "deviceName": "peer-a",
                       "ipAddress": "10.0.0.2",
-                      "port": 8080,
+                      "tlsPort": 9091,
                       "online": true,
                       "publicId": "%s",
                       "lastSeen": 123
@@ -77,7 +77,7 @@ class PeerCacheServiceTest {
         assertThat(peer.getDeviceId()).isEqualTo(peerId);
         assertThat(peer.getDeviceName()).isEqualTo("peer-a");
         assertThat(peer.getIpAddress()).isEqualTo("10.0.0.2");
-        assertThat(peer.getPort()).isEqualTo(8080);
+        assertThat(peer.getTlsPort()).isEqualTo(9091);
         assertThat(peer.isOnline()).isTrue();
         assertThat(peer.getPublicId()).isEqualTo(publicId);
         verify(peerRepository).deleteAll();

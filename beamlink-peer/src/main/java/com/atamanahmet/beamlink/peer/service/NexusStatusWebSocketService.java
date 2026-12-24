@@ -65,12 +65,11 @@ public class NexusStatusWebSocketService {
 
         StatusUpdatePayload payload = StatusUpdatePayload.builder()
                 .ipAddress(deviceService.getDevice().getIpAddress())
-                .port(deviceService.getDevice().getPort())
                 .peerVersion(peerCacheService.getCurrentPeerListVersion())
                 .build();
 
         nexusWebSocketService.send(WsEnvelope.of(WsMessageType.STATUS_UPDATE, payload));
-        log.debug("Status update sent: {}:{}", payload.ipAddress(), payload.port());
+        log.debug("Status update sent: {}", payload.ipAddress());
     }
 
     @Scheduled(fixedRate = 60_000)

@@ -128,14 +128,13 @@ class DeviceSelfOnlyChainTest {
     }
 
     private static String statusBody(UUID deviceId) {
-        return "{\"deviceId\":\"" + deviceId + "\",\"ipAddress\":\"10.0.0.9\",\"port\":9090,\"peerVersion\":0}";
+        return "{\"deviceId\":\"" + deviceId + "\",\"ipAddress\":\"10.0.0.9\",\"peerVersion\":0}";
     }
 
     private Device saveDevice(String name) {
         return deviceRepository.save(Device.builder()
                 .name(name)
                 .ipAddress("10.0.0." + (name.hashCode() & 0xff))
-                .port(9090)
                 .state(DeviceState.APPROVED)
                 .publicId(UUID.randomUUID())
                 .registeredAt(Instant.now())

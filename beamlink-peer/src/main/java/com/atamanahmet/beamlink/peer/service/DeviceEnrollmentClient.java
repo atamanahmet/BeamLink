@@ -190,7 +190,6 @@ public class DeviceEnrollmentClient {
         DeviceRegistrationRequest body = DeviceRegistrationRequest.builder()
                 .deviceName(device.getDeviceName())
                 .ipAddress(device.getIpAddress())
-                .port(device.getPort())
                 .publicKey(publicKey)
                 .tlsFingerprint(tlsFingerprint)
                 .tlsPort(tlsPort)

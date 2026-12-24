@@ -42,7 +42,6 @@ class TransferHttpClientStatusErrorTest {
         Peer peer = new Peer();
         peer.setTlsFingerprint("aaaa bbbb");
         peer.setTlsPort(9000);
-        peer.setPort(9000);
         peer.setIpAddress("10.0.0.2");
         peer.setDeviceId(TARGET);
         when(peerCache.findById(TARGET)).thenReturn(peer);
@@ -80,7 +79,6 @@ class TransferHttpClientStatusErrorTest {
         Peer peer = new Peer();
         peer.setTlsFingerprint("aaaa bbbb");
         peer.setTlsPort(9000);
-        peer.setPort(9000);
         peer.setIpAddress("192.168.1.5");
         peer.setDeviceId(TARGET);
         when(peerCache.findById(TARGET)).thenReturn(peer);

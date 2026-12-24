@@ -12,6 +12,5 @@ import java.util.UUID;
 public class DeviceStatusRequest {
     private UUID deviceId;
     private String ipAddress;
-    private int port;
     private long peerVersion;
 }

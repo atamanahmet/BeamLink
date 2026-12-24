@@ -48,7 +48,6 @@ public class DeviceService {
             Device a = new Device();
             a.setDeviceName("Device-" + config.getIp() + ":" + config.getDevicePort());
             a.setIpAddress(config.getIp());
-            a.setPort(config.getDevicePort());
             a.setState(DeviceState.UNREGISTERED);
             log.info("No device record found, creating new device: {}", a.getDeviceName());
             return deviceRepository.save(a);
@@ -209,7 +208,6 @@ public class DeviceService {
     }
 
     public String getDeviceIp() {return device.getIpAddress();}
-    public Integer getDevicePort() {return device.getPort();}
 
     /**
      * Picks IP to store. Null or blank detected keeps the old value.
@@ -256,7 +254,6 @@ public class DeviceService {
                 .deviceId(device.getDeviceId())
                 .deviceName(device.getDeviceName())
                 .ipAddress(device.getIpAddress())
-                .port(device.getPort())
                 .unSyncedLogs(transferLogService.getUnsyncedLogs().size())
                 .peerVersion(peerCacheService.getCurrentPeerListVersion())
                 .build();

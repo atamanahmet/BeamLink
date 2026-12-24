@@ -47,7 +47,6 @@ public class DeviceService {
     public DeviceStatusResponse updateDeviceStatus(DeviceStatusRequest request) {
         StatusUpdatePayload payload = StatusUpdatePayload.builder()
                 .ipAddress(request.getIpAddress())
-                .port(request.getPort())
                 .peerVersion(request.getPeerVersion())
                 .build();
 
@@ -145,13 +144,10 @@ public class DeviceService {
         Device device = findByDeviceId(deviceId);
 
         boolean addressChanged = payload.getIpAddress() != null
-                && payload.getPort() > 0
-                && (!payload.getIpAddress().equals(device.getIpAddress())
-                || payload.getPort() != device.getPort());
+                && !payload.getIpAddress().equals(device.getIpAddress());
 
         if (addressChanged) {
             device.setIpAddress(payload.getIpAddress());
-            device.setPort(payload.getPort());
         }
 
         device.setLastSeenAt(Instant.now());

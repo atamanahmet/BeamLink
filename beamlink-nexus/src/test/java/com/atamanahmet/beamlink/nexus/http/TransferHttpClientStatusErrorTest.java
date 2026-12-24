@@ -42,7 +42,6 @@ class TransferHttpClientStatusErrorTest {
         Device device = new Device();
         device.setTlsFingerprint("aaaa bbbb");
         device.setTlsPort(9000);
-        device.setPort(9000);
         when(deviceService.findOptional(deviceId)).thenReturn(Optional.of(device));
 
         TransferHttpClient client = new TransferHttpClient(
