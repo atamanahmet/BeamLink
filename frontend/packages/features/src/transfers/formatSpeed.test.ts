@@ -14,8 +14,6 @@ function row(patch: Partial<TransferSummary>): TransferSummary {
     totalFiles: 1,
     sourceDeviceId: null,
     targetDeviceId: "t",
-    targetIp: "127.0.0.1",
-    targetPort: 1,
     createdAt: "2026-01-01T00:00:00Z",
     completedAt: null,
     activeTransferMs: 10_000,

@@ -13,8 +13,6 @@ function row(
     totalFiles: 1,
     sourceDeviceId: null,
     targetDeviceId: "t1",
-    targetIp: "127.0.0.1",
-    targetPort: 1,
     createdAt: "2026-01-01T00:00:00Z",
     completedAt: null,
     activeTransferMs: 0,

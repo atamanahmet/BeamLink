@@ -21,8 +21,6 @@ function makeTransfer(
     totalFiles: 1,
     sourceDeviceId: null,
     targetDeviceId: "a",
-    targetIp: "1.1.1.1",
-    targetPort: 1,
     createdAt: "2020-01-01T00:00:00.000Z",
     completedAt: null,
     activeTransferMs: 0,

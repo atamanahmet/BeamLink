@@ -13,8 +13,6 @@ export type TransferSummary = {
   totalFiles: number;
   sourceDeviceId: string | null;
   targetDeviceId: string;
-  targetIp: string;
-  targetPort: number;
   createdAt: string;
   completedAt: string | null;
   activeTransferMs: number;

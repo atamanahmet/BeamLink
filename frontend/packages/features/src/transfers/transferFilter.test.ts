@@ -14,8 +14,6 @@ function row(status: string): TransferSummary {
     totalFiles: 1,
     sourceDeviceId: null,
     targetDeviceId: "t",
-    targetIp: "1.1.1.1",
-    targetPort: 1,
     createdAt: "2020-01-01T00:00:00Z",
     completedAt: null,
     activeTransferMs: 0,

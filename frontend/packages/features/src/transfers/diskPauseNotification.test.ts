@@ -21,8 +21,6 @@ function row(
     totalFiles: 1,
     sourceDeviceId: "src",
     targetDeviceId,
-    targetIp: "127.0.0.1",
-    targetPort: 9090,
     createdAt: new Date().toISOString(),
     completedAt: null,
     activeTransferMs: 0,

@@ -38,8 +38,6 @@ function blank(id: string): TransferSummary {
     totalFiles: 1,
     sourceDeviceId: null,
     targetDeviceId: id === "send" ? sendMeta.peer : "",
-    targetIp: "",
-    targetPort: 0,
     createdAt: new Date().toISOString(),
     completedAt: null,
     activeTransferMs: 0,
