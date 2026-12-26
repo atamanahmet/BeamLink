@@ -2,15 +2,11 @@ import axios from "axios";
 import { useAuthStore } from "../store/authStore";
 
 export const apiClient = axios.create({
-  baseURL: import.meta.env.DEV
-    ? "/api/nexus"
-    : "http://localhost:7472/api/nexus",
   timeout: 10000,
   withCredentials: false,
 });
 
 export const healthClient = axios.create({
-  baseURL: import.meta.env.DEV ? "" : "http://localhost:7472",
   timeout: 5000,
 });
 
@@ -43,10 +39,9 @@ apiClient.interceptors.response.use(
 );
 
 /**
- * Points clients at the runtime backend URL in production.
+ * Points clients at the running backend.
  */
 export function setApiBaseUrl(backendUrl: string) {
-  if (import.meta.env.DEV) return;
   apiClient.defaults.baseURL = `${backendUrl}/api/nexus`;
   healthClient.defaults.baseURL = backendUrl;
 }

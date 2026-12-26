@@ -6,7 +6,7 @@ import icon from "../assets/icon.png";
 type Status = "starting" | "ready" | "error";
 
 interface Props {
-  onReady: () => void;
+  onReady: (backendUrl: string) => void;
 }
 
 /**
@@ -28,9 +28,10 @@ export default function StartupScreen({ onReady }: Props) {
       backendUrl?: string;
       message?: string;
     }) => {
-      if (data.status === "ready") {
+      const { backendUrl } = data;
+      if (data.status === "ready" && backendUrl) {
         setStatus("ready");
-        setTimeout(() => onReadyRef.current(), 400);
+        setTimeout(() => onReadyRef.current(backendUrl), 400);
       } else if (data.status === "error") {
         setStatus("error");
         setErrorMsg(data.message ?? "Unknown error");
