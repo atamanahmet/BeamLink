@@ -17,6 +17,7 @@ import {
   type UploadBannerKind,
   useDropConfirm,
   usePeersQuery,
+  useLastSelectedPeer,
 } from "@beamlink/features";
 import { problemFromUnknown } from "@beamlink/core";
 import { transferApi, peersApi } from "../api/transferApi";
@@ -35,9 +36,7 @@ export const FileUpload = ({ onTransferStarted }: FileUploadProps) => {
   });
 
   const [showBrowser, setShowBrowser] = useState(false);
-  const [selectedPeer, setSelectedPeer] = useState(
-    () => localStorage.getItem("lastSelectedPeer") ?? "",
-  );
+  const [selectedPeer, handlePeerSelect] = useLastSelectedPeer();
   const [message, setMessage] = useState("");
   const [messageKind, setMessageKind] = useState<UploadBannerKind>("error");
   const [correlationId, setCorrelationId] = useState<string | null>(null);
@@ -47,11 +46,6 @@ export const FileUpload = ({ onTransferStarted }: FileUploadProps) => {
 
   const selectedPeerObject = peers.find((p) => p.id === selectedPeer);
   const isOffline = !!selectedPeerObject && !selectedPeerObject.online;
-
-  const handlePeerSelect = (id: string) => {
-    localStorage.setItem("lastSelectedPeer", id);
-    setSelectedPeer(id);
-  };
 
   const dispatch = async (paths: string[]) => {
     if (!selectedPeer) {
