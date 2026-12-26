@@ -3,7 +3,6 @@ import { Outlet } from "react-router";
 import { Text } from "@mantine/core";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { FirstRunHost, IncomingRequestHost } from "@beamlink/features";
-import { usePlatform } from "@beamlink/platform";
 import icon from "../assets/icon.png";
 import StartupScreen from "./components/StartupScreen";
 import { setApiBaseUrl } from "./api/client";
@@ -40,36 +39,22 @@ function PeerSessionEffects() {
   return null;
 }
 
-/**
- * Wires production backend URL once the platform reports ready.
- */
-function BackendUrlBinder() {
-  const platform = usePlatform();
-
-  useEffect(() => {
-    void platform.getBackendStatus().then((data) => {
-      if (data.status === "ready" && data.backendUrl) {
-        setApiBaseUrl(data.backendUrl);
-      }
-    });
-    void platform.onBackendStatus((data) => {
-      if (data.status === "ready" && data.backendUrl) {
-        setApiBaseUrl(data.backendUrl);
-      }
-    });
-  }, [platform]);
-
-  return null;
-}
-
 function App() {
   const [ready, setReady] = useState(false);
 
-  if (!ready) return <StartupScreen onReady={() => setReady(true)} />;
+  if (!ready) {
+    return (
+      <StartupScreen
+        onReady={(backendUrl) => {
+          setApiBaseUrl(backendUrl);
+          setReady(true);
+        }}
+      />
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BackendUrlBinder />
       <PeerSessionEffects />
       <div
         style={{

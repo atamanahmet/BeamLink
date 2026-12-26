@@ -6,7 +6,6 @@ export type DeviceStatus = {
   nexusUrl: string;
   status: string;
   uploadDirectory: string;
-  port: number;
   fileCount: number;
   hint?: string;
   fingerprint?: string;
