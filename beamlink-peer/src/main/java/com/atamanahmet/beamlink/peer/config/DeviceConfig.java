@@ -20,9 +20,6 @@ public class DeviceConfig {
 
     private final DeviceNetworkConfig networkConfig;
 
-    @Value("${server.port}")
-    private int devicePort;
-
     @Value("${peer.tls.port}")
     private int tlsPort;
 

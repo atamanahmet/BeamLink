@@ -46,7 +46,7 @@ public class DeviceService {
     public synchronized void init() {
         this.device = deviceRepository.findById(1L).orElseGet(() -> {
             Device a = new Device();
-            a.setDeviceName("Device-" + config.getIp() + ":" + config.getDevicePort());
+            a.setDeviceName("Device-" + config.getIp());
             a.setIpAddress(config.getIp());
             a.setState(DeviceState.UNREGISTERED);
             log.info("No device record found, creating new device: {}", a.getDeviceName());

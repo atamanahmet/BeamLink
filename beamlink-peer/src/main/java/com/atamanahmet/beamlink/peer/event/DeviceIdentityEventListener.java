@@ -1,6 +1,5 @@
 package com.atamanahmet.beamlink.peer.event;
 
-import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.config.NexusAddressHolder;
 import com.atamanahmet.beamlink.peer.domain.Device;
 import com.atamanahmet.beamlink.peer.security.DeviceKey;
@@ -22,7 +21,6 @@ public class DeviceIdentityEventListener {
 
     private final SseEmitters sseEmitters;
     private final DeviceService deviceService;
-    private final DeviceConfig deviceConfig;
     private final NexusAddressHolder nexusAddressHolder;
     private final StorageService storageService;
     private final PeerCacheService peerCacheService;
@@ -60,7 +58,6 @@ public class DeviceIdentityEventListener {
         Map<String, Object> payload = new HashMap<>();
         payload.put("deviceId", deviceService.getDeviceId() != null ? deviceService.getDeviceId().toString() : "");
         payload.put("name", deviceService.getDeviceName() != null ? deviceService.getDeviceName() : "");
-        payload.put("port", deviceConfig.getDevicePort());
         payload.put("uploadDirectory", storageService.getUploadsDir().toString());
         payload.put("fileCount", storageService.getFileCount());
         payload.put("status", "online");

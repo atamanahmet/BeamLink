@@ -41,7 +41,6 @@ public class StatusController {
 
         status.put("deviceId", deviceService.getDeviceId());
         status.put("name", deviceService.getDeviceName());
-        status.put("port", config.getDevicePort());
         status.put("uploadDirectory", storageService.getUploadsDir());
         status.put("fileCount", storageService.getFileCount());
         status.put("status", "online");
