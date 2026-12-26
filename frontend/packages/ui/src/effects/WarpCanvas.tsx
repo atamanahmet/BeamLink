@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createWarp, type WarpEngine } from "./createWarp.ts";
 
 export type WarpCanvasProps = {
@@ -17,26 +17,20 @@ export function WarpCanvas({
 }: WarpCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<WarpEngine | null>(null);
+  const [initialColors] = useState(() => ({ trailColor, coreColor }));
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) {
       return;
     }
-    const engine = createWarp(canvas, { trailColor, coreColor });
+    const engine = createWarp(canvas, initialColors);
     engineRef.current = engine;
-    if (active) {
-      engine.start();
-    } else {
-      engine.stop();
-    }
     return () => {
       engine.destroy();
       engineRef.current = null;
     };
-    // Engine is created once per mount. Colors and active are forwarded below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initialColors]);
 
   useEffect(() => {
     if (active) {
