@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.common.net;
 
+import com.atamanahmet.beamlink.common.exception.LanTlsPortException;
 import com.atamanahmet.beamlink.common.net.LanTlsPort.WhenBusy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,7 +35,7 @@ class LanTlsPortTest {
             String configured = String.valueOf(holder.getLocalPort());
 
             assertThatThrownBy(() -> LanTlsPort.select(configured, runtimeDir, freePort(), WhenBusy.MOVE))
-                    .isInstanceOf(IllegalStateException.class)
+                    .isInstanceOf(LanTlsPortException.class)
                     .hasMessageContaining(configured);
         }
     }
@@ -77,7 +78,7 @@ class LanTlsPortTest {
             save(String.valueOf(holder.getLocalPort()));
 
             assertThatThrownBy(() -> LanTlsPort.select("", runtimeDir, freePort(), WhenBusy.FAIL))
-                    .isInstanceOf(IllegalStateException.class);
+                    .isInstanceOf(LanTlsPortException.class);
         }
     }
 

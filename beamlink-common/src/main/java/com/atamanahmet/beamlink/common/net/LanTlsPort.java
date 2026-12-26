@@ -1,5 +1,7 @@
 package com.atamanahmet.beamlink.common.net;
 
+import com.atamanahmet.beamlink.common.exception.LanTlsPortException;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
@@ -33,7 +35,7 @@ public record LanTlsPort(int value) {
         if (configured != null && !configured.isBlank()) {
             int port = Integer.parseInt(configured.trim());
             if (!isFree(port)) {
-                throw new IllegalStateException(
+                throw new LanTlsPortException(
                         "TLS port " + port + " is already in use. Change it, or remove it to pick one automatically.");
             }
             return new LanTlsPort(port);
@@ -45,7 +47,7 @@ public record LanTlsPort(int value) {
                 return new LanTlsPort(saved.getAsInt());
             }
             if (whenBusy == WhenBusy.FAIL) {
-                throw new IllegalStateException(
+                throw new LanTlsPortException(
                         "Saved TLS port " + saved.getAsInt() + " is already in use. Close the program that holds it.");
             }
         }
@@ -55,7 +57,7 @@ public record LanTlsPort(int value) {
                 return new LanTlsPort(port);
             }
         }
-        throw new IllegalStateException(
+        throw new LanTlsPortException(
                 "No free TLS port from " + defaultPort + " to " + (defaultPort + RANGE - 1));
     }
 
