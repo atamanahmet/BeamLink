@@ -3,7 +3,7 @@ import { Alert, Button, List, Stack, Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { usePlatform } from "@beamlink/platform";
-import { ErrorWithRef, PeerSelect, UploadBanner, type PeerOption } from "@beamlink/features";
+import { ErrorWithRef, PeerSelect, UploadBanner, type PeerOption, useLastSelectedPeer } from "@beamlink/features";
 import { problemFromUnknown, type SharedFileItem } from "@beamlink/core";
 import { peersApi } from "../api/transferApi";
 import {
@@ -24,9 +24,7 @@ export const FileUpload = ({ onTransferStarted }: FileUploadProps) => {
   const platform = usePlatform();
   const navigate = useNavigate();
 
-  const [selectedPeer, setSelectedPeer] = useState(
-    () => localStorage.getItem("lastSelectedPeer") ?? "",
-  );
+  const [selectedPeer, handlePeerSelect] = useLastSelectedPeer();
   const [message, setMessage] = useState("");
   const [correlationId, setCorrelationId] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -90,14 +88,6 @@ export const FileUpload = ({ onTransferStarted }: FileUploadProps) => {
       navigate("/upload", { replace: true });
     });
   }, [platform, navigate]);
-
-  /**
-   * Persists peer selection across refreshes.
-   */
-  const handlePeerSelect = (deviceId: string) => {
-    localStorage.setItem("lastSelectedPeer", deviceId);
-    setSelectedPeer(deviceId);
-  };
 
   /**
    * Opens the native document picker and uses the share send path.

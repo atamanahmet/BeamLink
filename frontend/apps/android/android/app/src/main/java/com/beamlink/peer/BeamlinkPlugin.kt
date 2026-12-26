@@ -18,6 +18,7 @@ import com.beamlink.peer.receive.ReceiveForegroundService
 import com.beamlink.peer.receive.AwaitingReceiveRule
 import com.beamlink.peer.receive.ReceiveSession
 import com.beamlink.peer.send.TargetDeviceId
+import com.beamlink.peer.send.SendUriRule
 import com.beamlink.peer.send.TransferForegroundService
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -418,6 +419,10 @@ class BeamlinkPlugin : Plugin() {
             uris.add(item.getString("uri"))
             names.add(item.optString("name", "file"))
             sizes[i] = item.optLong("size", 0L)
+        }
+        if (!uris.all(SendUriRule::allows)) {
+            call.reject("Only shared or picked files can be sent")
+            return
         }
         TransferForegroundService.startSend(
             context,
