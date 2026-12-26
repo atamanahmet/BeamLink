@@ -21,6 +21,27 @@ export type BackendProcessOptions = {
 };
 
 /**
+ * Returns the path of the file where the backend writes why it could not start.
+ */
+export function startupErrorPath(runtimeDir: string): string {
+  return path.join(runtimeDir, "startup-error.txt");
+}
+
+/**
+ * Returns the reason the backend wrote, or the exit code when there is none.
+ */
+export async function exitMessage(
+  runtimeDir: string,
+  code: number | null,
+): Promise<string> {
+  try {
+    return await fs.promises.readFile(startupErrorPath(runtimeDir), "utf-8");
+  } catch {
+    return `Backend stopped unexpectedly (code ${code}).`;
+  }
+}
+
+/**
  * Creates the handle that starts and stops the bundled Java backend.
  */
 export function createBackendProcess(options: BackendProcessOptions) {
@@ -71,13 +92,13 @@ export function createBackendProcess(options: BackendProcessOptions) {
     child.stderr?.on("data", (d) =>
       console.error("[backend]", d.toString().trimEnd()),
     );
-    child.on("exit", (code) => {
+    child.on("exit", async (code) => {
       console.log(`[backend] exited with code ${code}`);
       running = false;
       if (!options.isQuitting()) {
         options.onStatus({
           status: "error",
-          message: `Backend stopped unexpectedly (code ${code}).`,
+          message: await exitMessage(options.runtimeDir, code),
         });
       }
     });

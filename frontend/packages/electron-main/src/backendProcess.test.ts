@@ -3,6 +3,8 @@ import os from "os";
 import path from "path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
+  exitMessage,
+  startupErrorPath,
   waitForBackend,
   waitForRuntimePort,
   type BackendStatus,
@@ -87,5 +89,23 @@ describe("waitForRuntimePort", () => {
     fs.writeFileSync(file, '{"port":51234}');
 
     expect(await waitForRuntimePort(file, () => false, 3, 1)).toBeNull();
+  });
+});
+
+describe("exitMessage", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "beamlink-exit-"));
+
+  afterEach(() => {
+    fs.rmSync(startupErrorPath(dir), { force: true });
+  });
+
+  test("returns the reason the backend wrote", async () => {
+    fs.writeFileSync(startupErrorPath(dir), "TLS port 9091 is already in use.");
+
+    expect(await exitMessage(dir, 1)).toBe("TLS port 9091 is already in use.");
+  });
+
+  test("returns the exit code when there is no reason file", async () => {
+    expect(await exitMessage(dir, 1)).toBe("Backend stopped unexpectedly (code 1).");
   });
 });

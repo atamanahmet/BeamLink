@@ -16,6 +16,7 @@ import {
 import { createAutostart, type AutostartOptions } from "./autostart.ts";
 import {
   createBackendProcess,
+  startupErrorPath,
   waitForBackend,
   waitForRuntimePort,
   type BackendStatus,
@@ -198,6 +199,7 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
 
       const runtimeFile = path.join(runtimeDir, `${options.name}-runtime.json`);
       await fs.promises.rm(runtimeFile, { force: true });
+      await fs.promises.rm(startupErrorPath(runtimeDir), { force: true });
       backendProcess.start();
 
       const port = await waitForRuntimePort(
