@@ -201,3 +201,4 @@ export {
   TRANSFER_STATE_FILTERS,
   type TransferStateFilter,
 } from "./transfers/transferFilter.ts";
+export { useLastSelectedPeer } from "./send/useLastSelectedPeer.ts";
