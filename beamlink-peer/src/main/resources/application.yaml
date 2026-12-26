@@ -47,7 +47,6 @@ spring:
 
 peer:
   ip-address: ${PEER_IP:auto}
-  name: ${PEER_NAME:beamlink-peer}
   tls:
     port: ${PEER_TLS_PORT:}
   data:
