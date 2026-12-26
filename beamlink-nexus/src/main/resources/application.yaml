@@ -39,7 +39,7 @@ spring:
 
 nexus:
   tls:
-    port: ${NEXUS_TLS_PORT:7473}
+    port: ${NEXUS_TLS_PORT:}
   data:
     directory: ${beamlink.runtime.dir}
   update:

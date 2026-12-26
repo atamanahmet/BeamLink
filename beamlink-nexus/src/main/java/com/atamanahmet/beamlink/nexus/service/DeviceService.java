@@ -43,6 +43,15 @@ public class DeviceService {
         return deviceRepository.save(device);
     }
 
+    /**
+     * Saves a device with a new TLS port or pin and marks peer lists as outdated.
+     */
+    @Transactional
+    public void saveTlsChange(Device device) {
+        deviceRepository.save(device);
+        peerListService.incrementVersion();
+    }
+
     @Transactional
     public DeviceStatusResponse updateDeviceStatus(DeviceStatusRequest request) {
         StatusUpdatePayload payload = StatusUpdatePayload.builder()

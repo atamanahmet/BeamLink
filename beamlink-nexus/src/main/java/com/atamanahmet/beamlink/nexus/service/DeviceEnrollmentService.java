@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -164,8 +165,13 @@ public class DeviceEnrollmentService {
             return TokenPollResult.error(HttpStatus.FORBIDDEN, "access_denied", null);
         }
         if (tlsBind) {
+            String previousFingerprint = device.getTlsFingerprint();
+            Integer previousPort = device.getTlsPort();
             applyTls(device, tlsFingerprint, tlsPort);
-            deviceService.saveDevice(device);
+            if (!Objects.equals(previousFingerprint, device.getTlsFingerprint())
+                    || !Objects.equals(previousPort, device.getTlsPort())) {
+                deviceService.saveTlsChange(device);
+            }
         }
         String authToken = deviceTokenService.generateAuthToken(device.getId());
         String publicToken = deviceTokenService.generatePublicToken(device.getId(), device.getPublicId());

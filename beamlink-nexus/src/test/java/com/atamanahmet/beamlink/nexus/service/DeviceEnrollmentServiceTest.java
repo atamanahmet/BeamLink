@@ -102,7 +102,7 @@ class DeviceEnrollmentServiceTest {
         assertThat(result.body()).isNull();
         assertThat(setup.device.getTlsFingerprint()).isEqualTo(honestFp);
         assertThat(setup.device.getTlsPort()).isEqualTo(9091);
-        verify(setup.devices, never()).saveDevice(any());
+        verify(setup.devices, never()).saveTlsChange(any());
     }
 
     @Test
@@ -128,7 +128,18 @@ class DeviceEnrollmentServiceTest {
         assertThat(result.body()).isNotNull();
         assertThat(setup.device.getTlsFingerprint()).isEqualTo(nextFp);
         assertThat(setup.device.getTlsPort()).isEqualTo(nextPort);
-        verify(setup.devices).saveDevice(setup.device);
+        verify(setup.devices).saveTlsChange(setup.device);
+    }
+
+    @Test
+    void shouldNotMarkPeerListsOutdatedWhenTlsIsUnchanged() throws Exception {
+        TokenSetup setup = approvedSetup();
+        String fingerprint = setup.device.getTlsFingerprint();
+        String sig = signToken(setup.deviceId.toString(), setup.challenge, fingerprint, 9091, ownLeaf);
+
+        setup.service.token(setup.deviceId, setup.challenge, sig, fingerprint, 9091, ownLeaf, setup.now);
+
+        verify(setup.devices, never()).saveTlsChange(any());
     }
 
     @Test

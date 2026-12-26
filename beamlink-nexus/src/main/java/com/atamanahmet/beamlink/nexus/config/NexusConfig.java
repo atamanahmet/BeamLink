@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.nexus.config;
 
+import com.atamanahmet.beamlink.common.net.LanTlsPort;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,16 +19,19 @@ import java.time.Duration;
 public class NexusConfig {
 
     private final NexusNetworkConfig networkConfig;
+    private final LanTlsPort lanTlsPort;
     @Value("${nexus.ip:auto}")
     private String configuredIp;
-    @Value("${nexus.tls.port}")
-    private int tlsPort;
     @Value("${nexus.name}")
     private String name;
     @Value("${nexus.admin.username}")
     private String adminUsername;
     @Value("${nexus.admin.password}")
     private String adminPassword;
+
+    public int getTlsPort() {
+        return lanTlsPort.value();
+    }
 
     public String getIp() {
         return "auto".equalsIgnoreCase(this.configuredIp) ? this.networkConfig.getResolvedIp() : this.configuredIp;
