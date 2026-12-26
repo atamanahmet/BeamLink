@@ -28,14 +28,13 @@ public class NexusMdnsAdvertiser implements ApplicationListener<WebServerInitial
     private static final String SERVICE_TYPE = "_beamlink._tcp.local.";
     private static final String SERVICE_NAME = "BeamlinkNexus";
 
-    private final NexusNetworkConfig networkConfig;
     private final NexusConfig nexusConfig;
 
     private JmDNS jmDNS;
 
     @Override
     public void onApplicationEvent(WebServerInitializedEvent event) {
-        String ip = networkConfig.getResolvedIp();
+        String ip = nexusConfig.getIp();
 
         try {
             InetAddress address = InetAddress.getByName(ip);

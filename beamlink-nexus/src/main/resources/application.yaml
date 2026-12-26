@@ -17,7 +17,9 @@ spring:
       max-file-size: -1
       max-request-size: -1
   config:
-    import: optional:file:../config/.env[.properties]
+    import:
+      - optional:file:../config/.env[.properties]
+      - optional:file:${beamlink.runtime.dir}/config.properties
   datasource:
     driver-class-name: org.sqlite.JDBC
     url: "jdbc:sqlite:${beamlink.runtime.dir}/data/database/nexus.db?journal_mode=WAL&busy_timeout=3000&foreign_keys=on"
@@ -48,16 +50,16 @@ nexus:
     directory: ${beamlink.runtime.dir}/data/uploads
   approval:
     required: true
-  name: ${NEXUS_NAME}
+  name: ${NEXUS_NAME:Nexus}
   ip: ${NEXUS_IP:auto}
   monitoring:
     interval: 60000
   jwt:
-    admin-expiration-minutes: ${NEXUS_JWT_ADMIN_EXPIRATION_MINUTES}
-    device-auth-expiration-days: ${NEXUS_JWT_AGENT_AUTH_EXPIRATION_DAYS}
-    device-public-expiration-days: ${NEXUS_JWT_AGENT_PUBLIC_EXPIRATION_DAYS}
+    admin-expiration-minutes: ${NEXUS_JWT_ADMIN_EXPIRATION_MINUTES:480}
+    device-auth-expiration-days: ${NEXUS_JWT_AGENT_AUTH_EXPIRATION_DAYS:90}
+    device-public-expiration-days: ${NEXUS_JWT_AGENT_PUBLIC_EXPIRATION_DAYS:30}
   cors:
-    static-origins: ${NEXUS_CORS_STATIC_ORIGINS}
+    static-origins: ${NEXUS_CORS_STATIC_ORIGINS:}
   admin:
     username: ${NEXUS_ADMIN_USERNAME:}
     password: ${NEXUS_ADMIN_PASSWORD:}
