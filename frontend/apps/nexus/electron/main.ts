@@ -11,7 +11,6 @@ const { appSender, getWindow } = runDesktopApp({
   label: "Nexus",
   mainDir: __dirname,
   devPort: 5173,
-  backendPort: 7472,
   uiSecretEnv: "NEXUS_UI_SECRET",
   autostart: {
     appId: "com.beamlink.nexus",

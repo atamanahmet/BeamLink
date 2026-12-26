@@ -1,5 +1,12 @@
+import fs from "fs";
+import os from "os";
+import path from "path";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { waitForBackend, type BackendStatus } from "./backendProcess.ts";
+import {
+  waitForBackend,
+  waitForRuntimePort,
+  type BackendStatus,
+} from "./backendProcess.ts";
 
 const url = "http://localhost:1/actuator/health";
 
@@ -52,5 +59,33 @@ describe("waitForBackend", () => {
 
     expect(ok).toBe(false);
     expect(statuses.map((s) => s.attempt)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("waitForRuntimePort", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "beamlink-port-"));
+  const file = path.join(dir, "peer-runtime.json");
+
+  afterEach(() => {
+    fs.rmSync(file, { force: true });
+  });
+
+  test("waits past a half written file and returns the port", async () => {
+    fs.writeFileSync(file, '{"port":');
+    setTimeout(() => fs.writeFileSync(file, '{"port":51234}'), 20);
+
+    const port = await waitForRuntimePort(file, () => true, 100, 5);
+
+    expect(port).toBe(51234);
+  });
+
+  test("returns null when the file never appears", async () => {
+    expect(await waitForRuntimePort(file, () => true, 3, 1)).toBeNull();
+  });
+
+  test("returns null when the backend is not running", async () => {
+    fs.writeFileSync(file, '{"port":51234}');
+
+    expect(await waitForRuntimePort(file, () => false, 3, 1)).toBeNull();
   });
 });

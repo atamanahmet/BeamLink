@@ -28,7 +28,6 @@ export type DesktopAppOptions = {
   label: "Peer" | "Nexus";
   mainDir: string;
   devPort: number;
-  backendPort: number;
   uiSecretEnv: "PEER_UI_SECRET" | "NEXUS_UI_SECRET";
   autostart: AutostartOptions;
 };
@@ -39,14 +38,11 @@ export type DesktopApp = {
 };
 
 /**
- * Injects the UI secret on requests to the local backend or Vite proxy.
+ * Injects the UI secret on requests to the local backend.
  */
-function installUiSecretHeader(ports: number[], secret: string): void {
+function installUiSecretHeader(port: number, secret: string): void {
   const filter = {
-    urls: ports.flatMap((port) => [
-      `http://localhost:${port}/*`,
-      `http://127.0.0.1:${port}/*`,
-    ]),
+    urls: [`http://localhost:${port}/*`, `http://127.0.0.1:${port}/*`],
   };
   session.defaultSession.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
     const requestHeaders = { ...details.requestHeaders };
@@ -124,15 +120,12 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
     });
 
     app.whenReady().then(async () => {
-      installUiSecretHeader(
-        [options.backendPort, options.devPort],
-        uiSecret,
-      );
       restrictPermissions(session.defaultSession, appSender);
+      let connectSrc = "'none'";
       if (appSender.packaged) {
         serveAppBundle(
           path.join(options.mainDir, "../dist"),
-          `http://localhost:${options.backendPort}`,
+          () => connectSrc,
         );
       }
 
@@ -202,12 +195,29 @@ export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
         isQuitting: () => isQuitting,
       });
       backend = backendProcess;
+
+      const runtimeFile = path.join(runtimeDir, `${options.name}-runtime.json`);
+      await fs.promises.rm(runtimeFile, { force: true });
       backendProcess.start();
 
       const port = await waitForRuntimePort(
-        path.join(runtimeDir, `${options.name}-runtime.json`),
-        options.backendPort,
+        runtimeFile,
+        backendProcess.isRunning,
       );
+      if (port === null) {
+        if (backendProcess.isRunning()) {
+          sendStatus({
+            status: "error",
+            message: "Backend did not report its port after 60 seconds.",
+          });
+        }
+        return;
+      }
+      installUiSecretHeader(port, uiSecret);
+      if (appSender.packaged) {
+        connectSrc = `http://localhost:${port}`;
+        mainWindow.webContents.reload();
+      }
 
       try {
         const ok = await waitForBackend(

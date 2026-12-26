@@ -6,7 +6,6 @@ const { appSender, getWindow } = runDesktopApp({
   label: "Peer",
   mainDir: __dirname,
   devPort: 5174,
-  backendPort: 9090,
   uiSecretEnv: "PEER_UI_SECRET",
   autostart: {
     appId: "com.beamlink.peer",

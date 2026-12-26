@@ -25,7 +25,10 @@ export function registerAppScheme(): void {
 /**
  * Serves the built renderer on the app scheme with a fresh nonce per page load.
  */
-export function serveAppBundle(distDir: string, connectSrc: string): void {
+export function serveAppBundle(
+  distDir: string,
+  connectSrc: () => string,
+): void {
   const indexFile = path.join(distDir, "index.html");
 
   protocol.handle(APP_SCHEME, async (request) => {
@@ -41,7 +44,7 @@ export function serveAppBundle(distDir: string, connectSrc: string): void {
     return new Response(injectNonce(html, nonce), {
       headers: {
         "content-type": "text/html; charset=utf-8",
-        "content-security-policy": buildCsp(connectSrc, nonce),
+        "content-security-policy": buildCsp(connectSrc(), nonce),
       },
     });
   });

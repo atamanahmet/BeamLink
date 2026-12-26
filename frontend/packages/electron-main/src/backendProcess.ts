@@ -98,43 +98,36 @@ export function createBackendProcess(options: BackendProcessOptions) {
 }
 
 /**
- * Reads the backend port from the runtime file, or returns the default.
+ * Reads the port from the runtime file, or null when it is missing or incomplete.
  */
-function readRuntimePort(runtimePath: string, defaultPort: number): number {
-  const fileName = path.basename(runtimePath);
+async function readRuntimePort(runtimePath: string): Promise<number | null> {
   try {
-    const raw = fs.readFileSync(runtimePath, "utf-8");
-    const parsed = JSON.parse(raw);
-    const port = parseInt(parsed.port, 10);
-    console.log(`[backend] port from ${fileName}: ${port}`);
-    return port;
+    const raw = await fs.promises.readFile(runtimePath, "utf-8");
+    const port: unknown = JSON.parse(raw).port;
+    return typeof port === "number" ? port : null;
   } catch {
-    console.log(
-      `[backend] ${fileName} not found, using default port: ${defaultPort}`,
-    );
-    return defaultPort;
+    return null;
   }
 }
 
 /**
- * Waits for the runtime file and returns the backend port.
+ * Waits for the backend to write its port.
+ * Returns null when the process stops or all retries are used.
  */
 export async function waitForRuntimePort(
   runtimePath: string,
-  defaultPort: number,
-  retries = 30,
+  isRunning: () => boolean,
+  retries = 120,
   intervalMs = 500,
-): Promise<number> {
-  for (let i = 0; i < retries; i++) {
-    if (fs.existsSync(runtimePath)) {
-      return readRuntimePort(runtimePath, defaultPort);
+): Promise<number | null> {
+  for (let i = 0; i < retries && isRunning(); i++) {
+    const port = await readRuntimePort(runtimePath);
+    if (port !== null) {
+      return port;
     }
     await new Promise((res) => setTimeout(res, intervalMs));
   }
-  console.log(
-    `[backend] ${path.basename(runtimePath)} never appeared, using default: ${defaultPort}`,
-  );
-  return defaultPort;
+  return null;
 }
 
 /**
