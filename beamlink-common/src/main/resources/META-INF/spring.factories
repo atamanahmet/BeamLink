@@ -1,1 +1,2 @@
-org.springframework.boot.EnvironmentPostProcessor=com.atamanahmet.beamlink.common.config.RuntimeDirectoryEnvironmentPostProcessor
+org.springframework.boot.EnvironmentPostProcessor=com.atamanahmet.beamlink.common.config.RuntimeDirectoryEnvironmentPostProcessor,\
+  com.atamanahmet.beamlink.common.config.UserConfigFileEnvironmentPostProcessor
