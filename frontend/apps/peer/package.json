@@ -76,10 +76,6 @@
         "to": "jre"
       },
       {
-        "from": "../../../resources/peer/config",
-        "to": "config"
-      },
-      {
         "from": "../../../resources/peer/backend",
         "to": "backend"
       }

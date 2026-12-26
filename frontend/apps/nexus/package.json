@@ -76,10 +76,6 @@
         "to": "jre"
       },
       {
-        "from": "../../../resources/nexus/config",
-        "to": "config"
-      },
-      {
         "from": "../../../resources/nexus/backend",
         "to": "backend"
       }

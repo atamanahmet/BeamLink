@@ -324,12 +324,12 @@ _copy-nexus:
 	@echo "  Found: $$(basename $(NEXUS_JAR))"
 	cp $(NEXUS_JAR) $(NEXUS_BACKEND)/beamlink-nexus.jar
 	@echo "  ✓ JAR -> resources/nexus/backend/beamlink-nexus.jar"
-	@if [ ! -f "$(NEXUS_JAVA_DIR)/.env" ]; then \
-		echo "✗ ERROR: .env not found in $(NEXUS_JAVA_DIR)"; \
-		exit 1; \
+	@if [ -f "$(NEXUS_JAVA_DIR)/.env" ]; then \
+		cp $(NEXUS_JAVA_DIR)/.env $(NEXUS_CONFIG)/.env; \
+		echo "  ✓ .env -> resources/nexus/config/.env (dev only, not packaged)"; \
+	else \
+		echo "  No .env, defaults are used"; \
 	fi
-	cp $(NEXUS_JAVA_DIR)/.env $(NEXUS_CONFIG)/.env
-	@echo "  ✓ .env -> resources/nexus/config/.env"
 
 _copy-peer:
 	@echo ""
@@ -343,12 +343,12 @@ _copy-peer:
 	@echo "  Found: $$(basename $(PEER_JAR))"
 	cp $(PEER_JAR) $(PEER_BACKEND)/beamlink-peer.jar
 	@echo "  ✓ JAR -> resources/peer/backend/beamlink-peer.jar"
-	@if [ ! -f "$(PEER_JAVA_DIR)/.env" ]; then \
-		echo "✗ ERROR: .env not found in $(PEER_JAVA_DIR)"; \
-		exit 1; \
+	@if [ -f "$(PEER_JAVA_DIR)/.env" ]; then \
+		cp $(PEER_JAVA_DIR)/.env $(PEER_CONFIG)/.env; \
+		echo "  ✓ .env -> resources/peer/config/.env (dev only, not packaged)"; \
+	else \
+		echo "  No .env, defaults are used"; \
 	fi
-	cp $(PEER_JAVA_DIR)/.env $(PEER_CONFIG)/.env
-	@echo "  ✓ .env -> resources/peer/config/.env"
 
 _dist-nexus:
 	@echo ""
