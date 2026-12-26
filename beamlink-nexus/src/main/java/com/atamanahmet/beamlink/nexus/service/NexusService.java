@@ -38,7 +38,6 @@ public class NexusService {
             n.setNexusId(UUID.randomUUID());
             n.setNexusName(nexusConfig.getName());
             n.setIpAddress(nexusConfig.getIp());
-            n.setPort(nexusConfig.getNexusPort());
             n.setTokenVersion(0);
             if (hasAdminSeed()) {
                 n.setUsername(nexusConfig.getAdminUsername().trim());
@@ -163,10 +162,6 @@ public class NexusService {
 
     public String getNexusIp() {
         return nexus.getIpAddress();
-    }
-
-    public Integer getNexusPort() {
-        return nexus.getPort();
     }
 
     public String getNexusName() {

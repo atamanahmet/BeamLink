@@ -33,9 +33,6 @@ public class Nexus {
     @Column(nullable = false)
     private String ipAddress;
 
-    @Column(nullable = false)
-    private Integer port;
-
     @Column
     private String publicToken;
 

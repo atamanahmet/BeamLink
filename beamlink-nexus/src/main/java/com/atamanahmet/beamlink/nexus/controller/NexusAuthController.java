@@ -228,7 +228,6 @@ public class NexusAuthController {
                 nexus.getNexusId(),
                 nexus.getNexusName(),
                 nexus.getIpAddress(),
-                nexus.getPort(),
                 nexus.getUsername(),
                 nexusService.hasRecoveryCode()
         ));

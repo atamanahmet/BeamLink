@@ -1,5 +1,5 @@
 server:
-  port: ${NEXUS_PORT:7472}
+  port: 0
   address: 127.0.0.1
   tomcat:
     max-http-form-post-size: -1
