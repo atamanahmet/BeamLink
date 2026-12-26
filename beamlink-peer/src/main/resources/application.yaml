@@ -17,7 +17,9 @@ spring:
       max-file-size: -1
       max-request-size: -1
   config:
-    import: optional:file:../config/.env[.properties]
+    import:
+      - optional:file:../config/.env[.properties]
+      - optional:file:${beamlink.runtime.dir}/config.properties
   datasource:
     url: "jdbc:sqlite:${beamlink.runtime.dir}/data/database/peer.db?journal_mode=WAL&busy_timeout=3000&foreign_keys=on"
     driver-class-name: org.sqlite.JDBC
