@@ -51,6 +51,13 @@ public class NetworkRegistrationService {
     }
 
     /**
+     * Tells nexus the TLS port of an approved device.
+     */
+    public void reportTlsPort() {
+        enrollmentClient.reportTlsPort();
+    }
+
+    /**
      * Register with the device public key then poll tokens.
      */
     public void registerWithNexus() {

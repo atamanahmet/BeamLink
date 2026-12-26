@@ -1,6 +1,7 @@
 package com.atamanahmet.beamlink.peer.config;
 
 import com.atamanahmet.beamlink.peer.security.DeviceTlsCert;
+import com.atamanahmet.beamlink.common.net.LanTlsPort;
 import org.apache.catalina.connector.Connector;
 import org.apache.coyote.http11.Http11NioProtocol;
 import org.apache.tomcat.util.net.SSLHostConfig;
@@ -13,6 +14,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.nio.file.Path;
 
 /**
  * Extra Tomcat TLS connector. Main HTTP stays on server.port.
@@ -20,14 +22,26 @@ import java.net.UnknownHostException;
 @Configuration
 public class DeviceTlsConnectorConfig {
 
+    private static final int DEFAULT_TLS_PORT = 9091;
+
     /**
-     * Adds a TLS connector on DEVICE_TLS_PORT bound to all interfaces.
+     * The LAN TLS port for this run.
+     */
+    @Bean
+    public LanTlsPort lanTlsPort(
+            @Value("${peer.tls.port:}") String configured,
+            @Value("${beamlink.runtime.dir}") Path runtimeDir) {
+        return LanTlsPort.select(configured, runtimeDir, DEFAULT_TLS_PORT, LanTlsPort.WhenBusy.MOVE);
+    }
+
+    /**
+     * Adds a TLS connector on that port, bound to all interfaces.
      */
     @Bean
     public WebServerFactoryCustomizer<TomcatServletWebServerFactory> tlsConnector(
             DeviceTlsCert cert,
-            @Value("${peer.tls.port}") int tlsPort) {
-        return factory -> factory.addAdditionalConnectors(httpsConnector(cert, tlsPort));
+            LanTlsPort tlsPort) {
+        return factory -> factory.addAdditionalConnectors(httpsConnector(cert, tlsPort.value()));
     }
 
     private static Connector httpsConnector(DeviceTlsCert cert, int tlsPort) {

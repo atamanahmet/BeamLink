@@ -44,6 +44,7 @@ public class DeviceEnrollmentClient {
 
     private final AtomicBoolean polling = new AtomicBoolean(false);
     private final AtomicLong lastRecoveryMs = new AtomicLong(0);
+    private volatile boolean tlsPortReported;
     private volatile int pollBase = EnrollmentPollRule.DEFAULT_INTERVAL_SECONDS;
     private volatile int pollSticky = EnrollmentPollRule.DEFAULT_INTERVAL_SECONDS;
     private volatile int pollFailures = 0;
@@ -89,6 +90,18 @@ public class DeviceEnrollmentClient {
             deviceService.transitionTo(DeviceState.PENDING_APPROVAL);
             pollUntilSettled(deviceId, call.interval > 0 ? call.interval : EnrollmentPollRule.DEFAULT_INTERVAL_SECONDS);
         }
+    }
+
+    /**
+     * Sends the current TLS port to nexus one time per run, through a signed token call.
+     * The issued tokens are not stored. A failed call is tried again next time.
+     */
+    public void reportTlsPort() {
+        UUID deviceId = deviceService.getDeviceId();
+        if (tlsPortReported || deviceId == null) {
+            return;
+        }
+        tlsPortReported = challengeAndToken(deviceId).ok;
     }
 
     /**

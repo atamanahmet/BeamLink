@@ -92,9 +92,12 @@ public class NexusStatusService {
                 }
             }
 
-        } else if (state == DeviceState.APPROVED && !wsService.isConnected()) {
-            log.info("Device approved but WS disconnected. Reconnecting...");
-            wsService.connect(nexusAddressHolder.getNexusUrl());
+        } else if (state == DeviceState.APPROVED) {
+            networkRegistrationService.reportTlsPort();
+            if (!wsService.isConnected()) {
+                log.info("Device approved but WS disconnected. Reconnecting...");
+                wsService.connect(nexusAddressHolder.getNexusUrl());
+            }
         }
     }
 

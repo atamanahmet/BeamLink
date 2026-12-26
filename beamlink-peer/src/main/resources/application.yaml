@@ -47,7 +47,7 @@ peer:
   ip-address: ${PEER_IP:auto}
   name: ${PEER_NAME:beamlink-peer}
   tls:
-    port: ${PEER_TLS_PORT:9091}
+    port: ${PEER_TLS_PORT:}
   data:
     directory: ${beamlink.runtime.dir}
   update:
