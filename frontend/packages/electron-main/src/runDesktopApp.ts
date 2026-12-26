@@ -28,7 +28,6 @@ export type DesktopAppOptions = {
   name: "peer" | "nexus";
   label: "Peer" | "Nexus";
   mainDir: string;
-  devPort: number;
   uiSecretEnv: "PEER_UI_SECRET" | "NEXUS_UI_SECRET";
   autostart: AutostartOptions;
 };
@@ -56,10 +55,12 @@ function installUiSecretHeader(port: number, secret: string): void {
  * Wires the window, tray, IPC handlers and bundled backend of a desktop app.
  */
 export function runDesktopApp(options: DesktopAppOptions): DesktopApp {
-  const devOrigin = `http://localhost:${options.devPort}`;
+  const packaged = process.env.NODE_ENV !== "development";
   const appSender: AppSenderGuardOptions = {
-    packaged: process.env.NODE_ENV !== "development",
-    devOrigin,
+    packaged,
+    devOrigin: packaged
+      ? ""
+      : new URL(process.env.VITE_DEV_SERVER_URL ?? "").origin,
   };
   registerAppScheme();
 
