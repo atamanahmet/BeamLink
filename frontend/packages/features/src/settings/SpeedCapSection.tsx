@@ -19,8 +19,8 @@ export function SpeedCapSection({
   onChangeValue,
   onSave,
 }: SpeedCapSectionProps) {
-  const numberValue =
-    speedCap.value === "" ? "" : Number(speedCap.value);
+  const loading = speedCap.value === null;
+  const numberValue = speedCap.value ? Number(speedCap.value) : "";
 
   return (
     <SettingsCard>
@@ -39,6 +39,7 @@ export function SpeedCapSection({
             min={1}
             max={1000}
             value={numberValue}
+            disabled={loading}
             onChange={(val) => {
               if (val === "" || val === undefined || val === null) {
                 onChangeValue("");
@@ -57,7 +58,7 @@ export function SpeedCapSection({
           </Text>
           <Button
             onClick={onSave}
-            disabled={speedCap.save === "saving"}
+            disabled={loading || speedCap.save === "saving"}
             leftSection={
               speedCap.save === "saving" ? (
                 <Loader size={16} color="white" type="dots" />

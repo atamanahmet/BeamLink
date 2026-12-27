@@ -14,9 +14,11 @@ export async function saveResumePolicyAction(
   resumePolicy: ResumePolicyState,
   setResumePolicy: SetResumePolicy,
 ): Promise<void> {
+  const policy = resumePolicy.value;
+  if (policy === null) return;
   setResumePolicy((prev) => ({ ...prev, save: "saving", error: null, correlationId: null }));
   try {
-    await settingsApi.putResumePolicy(resumePolicy.value);
+    await settingsApi.putResumePolicy(policy);
     setResumePolicy((prev) => ({ ...prev, save: "success", error: null, correlationId: null }));
     setTimeout(
       () => setResumePolicy((prev) => ({ ...prev, save: "idle" })),

@@ -9,7 +9,7 @@ import {
 type TransfersHeaderProps = {
   unit: SpeedUnit;
   totalLimitMbps: number | null;
-  totalLimitDraft: string | number;
+  totalLimitDraft: string | number | null;
   onTotalLimitDraftChange: (value: string | number) => void;
   onSaveTotalLimit: () => void;
   filter: TransferStateFilter;
@@ -58,7 +58,8 @@ export function TransfersHeader({
           size="xs"
           w={96}
           min={0}
-          value={totalLimitDraft}
+          value={totalLimitDraft ?? ""}
+          disabled={totalLimitDraft === null}
           onChange={(val) => {
             if (val === "" || val === undefined || val === null) {
               onTotalLimitDraftChange("");
@@ -72,13 +73,21 @@ export function TransfersHeader({
         <Text size="xs" c="var(--bl-text-secondary)">
           {unit}
         </Text>
-        <Button size="xs" variant="light" color="brand" onClick={onSaveTotalLimit}>
+        <Button
+          size="xs"
+          variant="light"
+          color="brand"
+          onClick={onSaveTotalLimit}
+          disabled={totalLimitDraft === null}
+        >
           Save
         </Button>
         <Text size="xs" c="var(--bl-text-muted)">
-          {totalLimitMbps == null
-            ? "Unlimited"
-            : `${fromMbps(totalLimitMbps, unit).toFixed(2)} ${unit}`}
+          {totalLimitDraft === null
+            ? "Not loaded"
+            : totalLimitMbps == null
+              ? "Unlimited"
+              : `${fromMbps(totalLimitMbps, unit).toFixed(2)} ${unit}`}
         </Text>
       </Group>
 

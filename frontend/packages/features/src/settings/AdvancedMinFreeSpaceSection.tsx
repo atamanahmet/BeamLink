@@ -24,8 +24,8 @@ export function AdvancedMinFreeSpaceSection({
   onSave,
   onResetDefault,
 }: AdvancedMinFreeSpaceSectionProps) {
-  const numberValue =
-    minFreeSpace.value === "" ? "" : Number(minFreeSpace.value);
+  const loading = minFreeSpace.value === null;
+  const numberValue = minFreeSpace.value ? Number(minFreeSpace.value) : "";
 
   return (
     <SettingsCard>
@@ -50,6 +50,7 @@ export function AdvancedMinFreeSpaceSection({
             step={0.25}
             decimalScale={2}
             value={numberValue}
+            disabled={loading}
             onChange={(val) => {
               if (val === "" || val === undefined || val === null) {
                 onChangeValue("");
@@ -68,7 +69,7 @@ export function AdvancedMinFreeSpaceSection({
           </Text>
           <Button
             onClick={onSave}
-            disabled={minFreeSpace.save === "saving"}
+            disabled={loading || minFreeSpace.save === "saving"}
             leftSection={
               minFreeSpace.save === "saving" ? (
                 <Loader size={16} color="white" type="dots" />
@@ -77,7 +78,7 @@ export function AdvancedMinFreeSpaceSection({
           >
             {minFreeSpace.save === "saving" ? "Saving..." : "Save"}
           </Button>
-          <Button variant="default" onClick={onResetDefault}>
+          <Button variant="default" onClick={onResetDefault} disabled={loading}>
             Reset to default
           </Button>
         </Group>

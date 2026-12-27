@@ -41,4 +41,14 @@ describe("saveResumePolicyAction", () => {
     expect(next.correlationId).toBe("c-rp");
     expect(next.save).toBe("error");
   });
+
+  it("does not write a policy that never loaded", async () => {
+    const putResumePolicy = vi.fn();
+    await saveResumePolicyAction(
+      { putResumePolicy } as never,
+      basePolicy({ value: null }),
+      vi.fn(),
+    );
+    expect(putResumePolicy).not.toHaveBeenCalled();
+  });
 });

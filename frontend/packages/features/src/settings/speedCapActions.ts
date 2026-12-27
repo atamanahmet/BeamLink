@@ -12,6 +12,7 @@ export async function saveSpeedCapAction(
   speedCap: SpeedCapState,
   setSpeedCap: SetSpeedCap,
 ): Promise<void> {
+  if (speedCap.value === null) return;
   const parsed = parseFloat(speedCap.value);
   if (isNaN(parsed) || parsed < 1 || parsed > 1000) {
     setSpeedCap((prev) => ({

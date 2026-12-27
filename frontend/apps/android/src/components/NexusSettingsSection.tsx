@@ -24,7 +24,7 @@ export function NexusSettingsSection() {
   const tlsPin = useNexusTlsPin(androidNexusTlsPinAdapter);
   const [status, setStatus] = useState<RegistrationStatus | null>(null);
   const [receiveOn, setReceiveOn] = useState(false);
-  const [minFreeGib, setMinFreeGib] = useState(1);
+  const [minFreeGib, setMinFreeGib] = useState<number | null>(null);
   const [minFreeError, setMinFreeError] = useState("");
   const [minFreeBusy, setMinFreeBusy] = useState(false);
 
@@ -40,9 +40,13 @@ export function NexusSettingsSection() {
       void Beamlink.getReceiveEnabled().then((r) => setReceiveOn(r.enabled));
     };
     pullReceive();
-    void Beamlink.getMinFreeSpaceBytes().then((r) => {
-      setMinFreeGib(bytesToGib(r.value));
-    });
+    void Beamlink.getMinFreeSpaceBytes()
+      .then((r) => {
+        setMinFreeGib(bytesToGib(r.value));
+      })
+      .catch(() => {
+        setMinFreeError("Failed to load disk reserve.");
+      });
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         pullReceive();
@@ -118,7 +122,8 @@ export function NexusSettingsSection() {
             max={1024}
             step={0.25}
             decimalScale={2}
-            value={minFreeGib}
+            value={minFreeGib ?? ""}
+            disabled={minFreeGib === null}
             onChange={(val) => {
               if (typeof val === "number") {
                 setMinFreeGib(val);
@@ -131,7 +136,9 @@ export function NexusSettingsSection() {
           </Text>
           <Button
             loading={minFreeBusy}
+            disabled={minFreeGib === null}
             onClick={() => {
+              if (minFreeGib === null) return;
               void (async () => {
                 setMinFreeBusy(true);
                 setMinFreeError("");
@@ -155,6 +162,7 @@ export function NexusSettingsSection() {
           </Button>
           <Button
             variant="default"
+            disabled={minFreeGib === null}
             onClick={() => {
               setMinFreeGib(1);
               void Beamlink.setMinFreeSpaceBytes({

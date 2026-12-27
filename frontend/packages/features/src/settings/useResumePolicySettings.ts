@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { SettingsApi } from "@beamlink/core";
+import { problemFromUnknown, type SettingsApi } from "@beamlink/core";
 import { saveResumePolicyAction } from "./resumePolicyActions.ts";
 import type { ResumePolicyState } from "./types.ts";
 
@@ -16,7 +16,7 @@ export function useResumePolicySettings(
   settingsApi: SettingsApi,
 ): ResumePolicyControls {
   const [value, setValue] = useState<ResumePolicyState>({
-    value: "OWNER_ONLY",
+    value: null,
     save: "idle",
     error: null,
   });
@@ -33,7 +33,16 @@ export function useResumePolicySettings(
           }));
         }
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const problem = problemFromUnknown(err);
+          setValue((prev) => ({
+            ...prev,
+            error: problem.detail ?? "Failed to load resume policy.",
+            correlationId: problem.correlationId,
+          }));
+        }
+      });
     return () => {
       cancelled = true;
     };

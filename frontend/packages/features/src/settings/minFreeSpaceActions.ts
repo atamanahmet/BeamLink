@@ -14,6 +14,7 @@ export async function saveMinFreeSpaceAction(
   minFreeSpace: MinFreeSpaceState,
   setMinFreeSpace: SetMinFreeSpace,
 ): Promise<void> {
+  if (minFreeSpace.value === null) return;
   const parsed = parseFloat(minFreeSpace.value);
   if (isNaN(parsed) || parsed < 0.25 || parsed > 1024) {
     setMinFreeSpace((prev) => ({

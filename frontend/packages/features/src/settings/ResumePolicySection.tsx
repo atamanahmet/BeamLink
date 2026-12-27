@@ -47,11 +47,14 @@ export function ResumePolicySection({
             ]}
             w={280}
             allowDeselect={false}
+            disabled={resumePolicy.value === null}
           />
           {showSave && onSave ? (
             <Button
               onClick={onSave}
-              disabled={resumePolicy.save === "saving"}
+              disabled={
+                resumePolicy.value === null || resumePolicy.save === "saving"
+              }
               leftSection={
                 resumePolicy.save === "saving" ? (
                   <Loader size={16} color="white" type="dots" />

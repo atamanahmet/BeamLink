@@ -26,21 +26,21 @@ export interface CredentialsState {
 }
 
 export interface SpeedCapState {
-  value: string;
+  value: string | null;
   save: SaveState;
   error: string | null;
   correlationId?: string | null;
 }
 
 export interface ResumePolicyState {
-  value: "OWNER_ONLY" | "ANYONE";
+  value: "OWNER_ONLY" | "ANYONE" | null;
   save: SaveState;
   error: string | null;
   correlationId?: string | null;
 }
 
 export interface MinFreeSpaceState {
-  value: string;
+  value: string | null;
   save: SaveState;
   error: string | null;
   correlationId?: string | null;

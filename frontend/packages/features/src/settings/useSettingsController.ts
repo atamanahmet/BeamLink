@@ -48,12 +48,12 @@ export function useSettingsController({
     error: null,
   });
   const [speedCap, setSpeedCap] = useState<SpeedCapState>({
-    value: "",
+    value: null,
     save: "idle",
     error: null,
   });
   const [minFreeSpace, setMinFreeSpace] = useState<MinFreeSpaceState>({
-    value: "1",
+    value: null,
     save: "idle",
     error: null,
   });
@@ -89,7 +89,16 @@ export function useSettingsController({
           }));
         }
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const problem = problemFromUnknown(err);
+          setSpeedCap((prev) => ({
+            ...prev,
+            error: problem.detail ?? "Failed to load speed cap.",
+            correlationId: problem.correlationId,
+          }));
+        }
+      });
 
     void settingsApi
       .getMinFreeSpace()
@@ -101,7 +110,16 @@ export function useSettingsController({
           }));
         }
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const problem = problemFromUnknown(err);
+          setMinFreeSpace((prev) => ({
+            ...prev,
+            error: problem.detail ?? "Failed to load disk reserve.",
+            correlationId: problem.correlationId,
+          }));
+        }
+      });
 
     return () => {
       cancelled = true;
