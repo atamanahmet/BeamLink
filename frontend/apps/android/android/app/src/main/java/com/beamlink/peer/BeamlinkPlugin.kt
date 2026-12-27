@@ -5,20 +5,22 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import com.beamlink.peer.event.PluginEvents
+import com.beamlink.peer.event.PluginJson
 import com.beamlink.peer.event.ProgressBus
 import com.beamlink.peer.net.AddressGuard
 import com.beamlink.peer.net.NexusClient
+import com.beamlink.peer.net.PeerListController
+import com.beamlink.peer.register.NexusPinController
 import com.beamlink.peer.security.ProbeFailure
-import com.beamlink.peer.receive.DiskReserve
-import com.beamlink.peer.receive.ProtocolException
+import com.beamlink.peer.receive.ReceiveController
 import com.beamlink.peer.receive.ReceiveForegroundService
-import com.beamlink.peer.receive.AwaitingReceiveRule
-import com.beamlink.peer.receive.ReceiveSession
 import com.beamlink.peer.send.TargetDeviceId
-import com.beamlink.peer.send.SendUriRule
+import com.beamlink.peer.send.SendController
 import com.beamlink.peer.send.TransferForegroundService
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -49,41 +51,39 @@ class BeamlinkPlugin : Plugin() {
     private val cancelExecutor = Executors.newSingleThreadExecutor()
     private val probeExecutor = Executors.newSingleThreadExecutor()
     private var pickCall: PluginCall? = null
-    private var sendProgressCb: ((Long, Long, String, String?) -> Unit)? = null
-    private var progressBusCb: ((
-        Long, Long, String, String?, String, String?, String?,
-    ) -> Unit)? = null
-    private var toggleCb: ((Boolean, String) -> Unit)? = null
+    private val events = PluginEvents { name, payload, retain ->
+        notifyListeners(name, payload, retain)
+    }
+    private val pins by lazy { NexusPinController(AppGraph.registration) }
+    private val sender = SendController(
+        hasTokens = { AppGraph.tokenStore.load() != null },
+        isSending = { TransferForegroundService.isSending() },
+        hasPausedJob = { TransferForegroundService.hasPausedJob() },
+        requireAllowedHost = { AddressGuard.requireAllowedHost(it) },
+        startSend = { startSendService(it) },
+        cancelSend = { TransferForegroundService.cancel(context) },
+        resumeSend = { TransferForegroundService.resume(context) },
+    )
+    private val peerList = PeerListController(
+        identity = { peerIdentity() },
+        nexusUrl = { AppGraph.prefs.nexusUrl },
+        tlsPin = { AppGraph.prefs.tlsPin },
+        fetchPeers = { url, token -> nexusClient.fetchPeerSummaries(url, token) },
+    )
+    private val receiver = ReceiveController(
+        sessions = { AppGraph.sessions.all() },
+        accept = { AppGraph.receiveAnswer.accept(it) },
+        decline = { AppGraph.receiveAnswer.decline(it) },
+        cancelFromPhone = { AppGraph.receiveCancel.cancelFromPhone() },
+        resumeTransfer = { AppGraph.stallResume.resume(it) },
+        saveEnabled = { AppGraph.prefs.receiveEnabled = it },
+        startService = { ReceiveForegroundService.start(context) },
+        stopService = { ReceiveForegroundService.stop(context) },
+    )
 
     override fun load() {
         AppGraph.init(context)
-        AppGraph.onRegistrationState = { state, message ->
-            val payload = JSObject()
-            payload.put("state", state)
-            payload.put("message", message)
-            payload.put("hasTokens", AppGraph.tokenStore.load() != null)
-            payload.put("fingerprint", AppGraph.registration.fingerprint())
-            notifyListeners("registrationState", payload, true)
-        }
-        AppGraph.onAuthLost = { AppGraph.registration.recoverAfterAuthLoss() }
-        AppGraph.onIncomingChanged = { notifyListeners("incomingChanged", JSObject()) }
-        val sendCb: (Long, Long, String, String?) -> Unit =
-            { bytes, total, state, error ->
-                emitProgress(bytes, total, state, error, "send")
-            }
-        sendProgressCb = sendCb
-        TransferForegroundService.progressListener = sendCb
-        val busCb: (Long, Long, String, String?, String, String?, String?) -> Unit =
-            { bytes, total, state, error, direction, name, peer ->
-                emitProgress(bytes, total, state, error, direction, name, peer)
-            }
-        progressBusCb = busCb
-        ProgressBus.listener = busCb
-        val toggle: (Boolean, String) -> Unit = { enabled, message ->
-            emitReceiveToggle(enabled, message)
-        }
-        toggleCb = toggle
-        ReceiveForegroundService.toggleListener = toggle
+        events.attach()
         if (AppGraph.prefs.receiveEnabled) {
             ReceiveForegroundService.start(context)
         }
@@ -93,18 +93,7 @@ class BeamlinkPlugin : Plugin() {
      * Drops this plugin's callbacks only. Leaves a newer plugin's listeners.
      */
     override fun handleOnDestroy() {
-        val sendMine = sendProgressCb
-        if (sendMine != null && TransferForegroundService.progressListener === sendMine) {
-            TransferForegroundService.progressListener = null
-        }
-        val toggleMine = toggleCb
-        if (toggleMine != null && ReceiveForegroundService.toggleListener === toggleMine) {
-            ReceiveForegroundService.toggleListener = null
-        }
-        val busMine = progressBusCb
-        if (busMine != null && ProgressBus.listener === busMine) {
-            ProgressBus.listener = null
-        }
+        events.detach()
         super.handleOnDestroy()
     }
 
@@ -122,50 +111,11 @@ class BeamlinkPlugin : Plugin() {
      * Pushes the live receive switch and resumes the enrollment poll.
      */
     override fun handleOnResume() {
-        emitReceiveToggle(ReceiveForegroundService.running, "")
+        events.receiveToggle(ReceiveForegroundService.running, "")
         if (AppGraph.ready) {
             AppGraph.registration.onAppForeground()
         }
         super.handleOnResume()
-    }
-
-    /**
-     * Tells the web view the receive switch state.
-     */
-    private fun emitReceiveToggle(enabled: Boolean, message: String) {
-        val payload = JSObject()
-        payload.put("enabled", enabled)
-        payload.put("message", message)
-        notifyListeners("receiveToggle", payload, true)
-    }
-
-    /**
-     * Pushes a send or receive progress event to the WebView.
-     */
-    private fun emitProgress(
-        bytes: Long,
-        total: Long,
-        state: String,
-        error: String?,
-        direction: String,
-        name: String? = null,
-        peer: String? = null,
-    ) {
-        val payload = JSObject()
-        payload.put("bytes", bytes)
-        payload.put("total", total)
-        payload.put("state", state)
-        payload.put("direction", direction)
-        if (error != null) {
-            payload.put("error", error)
-        }
-        if (name != null) {
-            payload.put("name", name)
-        }
-        if (peer != null) {
-            payload.put("peer", peer)
-        }
-        notifyListeners("sendProgress", payload, true)
     }
 
     /**
@@ -174,7 +124,7 @@ class BeamlinkPlugin : Plugin() {
     @PluginMethod
     fun getNexusAddress(call: PluginCall) {
         val result = JSObject()
-        result.put("url", AppGraph.registration.getNexusAddress())
+        result.put("url", pins.address())
         call.resolve(result)
     }
 
@@ -185,7 +135,7 @@ class BeamlinkPlugin : Plugin() {
     fun setNexusAddress(call: PluginCall) {
         val url = call.getString("url") ?: ""
         try {
-            AppGraph.registration.setNexusAddress(url)
+            pins.setAddress(url)
             call.resolve()
         } catch (e: Exception) {
             call.reject(e.message ?: "Invalid nexus address")
@@ -200,10 +150,10 @@ class BeamlinkPlugin : Plugin() {
         val url = call.getString("url") ?: ""
         probeExecutor.execute {
             try {
-                val fingerprint = AppGraph.registration.probe(url)
+                val probe = pins.probe(url)
                 val result = JSObject()
-                result.put("fingerprint", fingerprint)
-                result.put("url", AppGraph.registration.getNexusAddress())
+                result.put("fingerprint", probe.fingerprint)
+                result.put("url", probe.url)
                 call.resolve(result)
             } catch (e: Exception) {
                 call.reject(e.message ?: ProbeFailure.UNREACHABLE)
@@ -219,7 +169,7 @@ class BeamlinkPlugin : Plugin() {
         val url = call.getString("url") ?: ""
         val fingerprint = call.getString("fingerprint") ?: ""
         try {
-            AppGraph.registration.confirm(url, fingerprint)
+            pins.confirm(url, fingerprint)
             call.resolve()
         } catch (e: Exception) {
             call.reject(e.message ?: "Nexus TLS confirm failed")
@@ -231,7 +181,7 @@ class BeamlinkPlugin : Plugin() {
      */
     @PluginMethod
     fun clearNexusPin(call: PluginCall) {
-        AppGraph.registration.clearPin()
+        pins.clear()
         call.resolve()
     }
 
@@ -240,10 +190,11 @@ class BeamlinkPlugin : Plugin() {
      */
     @PluginMethod
     fun getNexusTlsStatus(call: PluginCall) {
+        val status = pins.status()
         val result = JSObject()
-        result.put("url", AppGraph.registration.getNexusAddress())
-        result.put("pinSet", AppGraph.registration.hasPin())
-        result.put("pendingFingerprint", AppGraph.registration.pendingFingerprint())
+        result.put("url", status.url)
+        result.put("pinSet", status.pinSet)
+        result.put("pendingFingerprint", status.pendingFingerprint)
         call.resolve(result)
     }
 
@@ -286,7 +237,7 @@ class BeamlinkPlugin : Plugin() {
     @PluginMethod
     fun resetDevice(call: PluginCall) {
         AppGraph.deviceReset.run(context.applicationContext)
-        emitReceiveToggle(false, "")
+        events.receiveToggle(false, "")
         call.resolve()
     }
 
@@ -295,44 +246,16 @@ class BeamlinkPlugin : Plugin() {
      */
     @PluginMethod
     fun getPeers(call: PluginCall) {
-        val tokens = AppGraph.tokenStore.load()
-        if (tokens == null) {
-            call.reject("Waiting for approval. Tokens not available.")
-            return
-        }
-        val nexusUrl = AppGraph.prefs.nexusUrl
-        if (nexusUrl.isBlank()) {
-            call.reject("Nexus address is not configured")
-            return
-        }
         try {
-            if (AppGraph.prefs.tlsPin.isBlank()) {
-                call.reject(com.beamlink.peer.security.NexusTlsPin.MISSING_PIN)
-                return
-            }
-            AddressGuard.requireAllowedNexusUrl(nexusUrl)
-            val peers = nexusClient.fetchPeerSummaries(nexusUrl, tokens.publicToken)
-            val selfId = AppGraph.prefs.deviceId.ifBlank { tokens.deviceId }
             val array = JSArray()
-            for (peer in peers) {
-                if (peer.id == selfId) continue
-                val item = JSObject()
-                item.put("id", peer.id)
-                item.put("deviceName", peer.deviceName)
-                item.put("ipAddress", peer.ipAddress)
-                item.put("online", peer.online)
-                if (peer.tlsPort != null) {
-                    item.put("tlsPort", peer.tlsPort)
-                }
-                if (peer.tlsFingerprint != null) {
-                    item.put("tlsFingerprint", peer.tlsFingerprint)
-                }
-                array.put(item)
+            for (peer in peerList.peers()) {
+                array.put(PluginJson.peer(peer))
             }
             val result = JSObject()
             result.put("peers", array)
             call.resolve(result)
         } catch (e: Exception) {
+            Log.w(TAG, "Peer list failed", e)
             call.reject(e.message ?: "Peer list failed")
         }
     }
@@ -383,58 +306,21 @@ class BeamlinkPlugin : Plugin() {
      */
     @PluginMethod
     fun sendFiles(call: PluginCall) {
-        if (AppGraph.tokenStore.load() == null) {
-            call.reject("Waiting for approval. Tokens not available.")
-            return
-        }
-        if (TransferForegroundService.isSending()) {
-            call.reject("A send is already running")
-            return
-        }
-        val files = call.getArray("files")
-        if (files == null || files.length() == 0) {
-            call.reject("No files to send")
-            return
-        }
-        val targetIp = call.getString("targetIp") ?: ""
-        val targetDeviceId = TargetDeviceId.parseUuidOrNull(call.getString("targetDeviceId"))
-        if (targetDeviceId == null) {
-            call.reject("targetDeviceId required")
-            return
-        }
-        val tlsFingerprint = call.getString("tlsFingerprint")?.takeIf { it.isNotBlank() }
-        val tlsPortRaw = call.data.optInt("tlsPort", -1)
-        val tlsPort = tlsPortRaw.takeIf { it > 0 }
         try {
-            AddressGuard.requireAllowedHost(targetIp)
+            sender.send(
+                SendController.Request(
+                    files = sendFilesOf(call.getArray("files")),
+                    targetIp = call.getString("targetIp") ?: "",
+                    targetDeviceId = call.getString("targetDeviceId"),
+                    tlsFingerprint = call.getString("tlsFingerprint")?.takeIf { it.isNotBlank() },
+                    tlsPort = call.data.optInt("tlsPort", -1).takeIf { it > 0 },
+                ),
+            )
+            call.resolve()
         } catch (e: Exception) {
-            call.reject(e.message ?: "Peer address refused")
-            return
+            Log.w(TAG, "Send refused", e)
+            call.reject(e.message ?: "Send failed")
         }
-        val uris = ArrayList<String>()
-        val names = ArrayList<String>()
-        val sizes = LongArray(files.length())
-        for (i in 0 until files.length()) {
-            val item = files.getJSONObject(i)
-            uris.add(item.getString("uri"))
-            names.add(item.optString("name", "file"))
-            sizes[i] = item.optLong("size", 0L)
-        }
-        if (!uris.all(SendUriRule::allows)) {
-            call.reject("Only shared or picked files can be sent")
-            return
-        }
-        TransferForegroundService.startSend(
-            context,
-            uris,
-            names,
-            sizes,
-            targetIp,
-            targetDeviceId.toString(),
-            tlsFingerprint,
-            tlsPort,
-        )
-        call.resolve()
     }
 
     /**
@@ -442,7 +328,7 @@ class BeamlinkPlugin : Plugin() {
      */
     @PluginMethod
     fun cancelSend(call: PluginCall) {
-        TransferForegroundService.cancel(context)
+        sender.cancel()
         call.resolve()
     }
 
@@ -451,16 +337,13 @@ class BeamlinkPlugin : Plugin() {
      */
     @PluginMethod
     fun resumeSend(call: PluginCall) {
-        if (AppGraph.tokenStore.load() == null) {
-            call.reject("Waiting for approval. Tokens not available.")
-            return
+        try {
+            sender.resume()
+            call.resolve()
+        } catch (e: Exception) {
+            Log.w(TAG, "Resume send refused", e)
+            call.reject(e.message ?: "Resume failed")
         }
-        if (!TransferForegroundService.hasPausedJob()) {
-            call.reject("Nothing to resume")
-            return
-        }
-        TransferForegroundService.resume(context)
-        call.resolve()
     }
 
     /**
@@ -480,21 +363,7 @@ class BeamlinkPlugin : Plugin() {
     fun getTransferSlots(call: PluginCall) {
         val slots = JSArray()
         for (slot in ProgressBus.snapshot()) {
-            val item = JSObject()
-            item.put("bytes", slot.bytes)
-            item.put("total", slot.total)
-            item.put("state", slot.state)
-            item.put("direction", slot.direction)
-            if (slot.error != null) {
-                item.put("error", slot.error)
-            }
-            if (slot.name != null) {
-                item.put("name", slot.name)
-            }
-            if (slot.peer != null) {
-                item.put("peer", slot.peer)
-            }
-            slots.put(item)
+            slots.put(PluginJson.progress(slot))
         }
         val result = JSObject()
         result.put("slots", slots)
@@ -509,12 +378,8 @@ class BeamlinkPlugin : Plugin() {
         val enabled = call.getBoolean("enabled") ?: false
         if (enabled) {
             maybeRequestNotifications()
-            AppGraph.prefs.receiveEnabled = true
-            ReceiveForegroundService.start(context)
-        } else {
-            AppGraph.prefs.receiveEnabled = false
-            ReceiveForegroundService.stop(context)
         }
+        receiver.setEnabled(enabled)
         val result = JSObject()
         result.put("enabled", enabled)
         call.resolve(result)
@@ -539,9 +404,6 @@ class BeamlinkPlugin : Plugin() {
         }
     }
 
-    /**
-     * Cancels inbound transfers and notifies each sender.
-     */
     /**
      * Returns the stored disk reserve in bytes.
      */
@@ -577,28 +439,20 @@ class BeamlinkPlugin : Plugin() {
     @PluginMethod
     fun getIncoming(call: PluginCall) {
         val requests = JSArray()
-        for (offer in AppGraph.incomingOffers()) {
-            requests.put(
-                JSObject()
-                    .put("id", offer.id.toString())
-                    .put("type", offer.type)
-                    .put("name", offer.name)
-                    .put("fileCount", offer.transferIds.size)
-                    .put("totalSize", offer.totalSize)
-                    .put("sourceDeviceId", offer.sourceDeviceId),
-            )
+        for (offer in receiver.incoming()) {
+            requests.put(PluginJson.incoming(offer))
         }
         call.resolve(JSObject().put("requests", requests))
     }
 
     @PluginMethod
     fun acceptIncoming(call: PluginCall) {
-        answerIncoming(call) { AppGraph.receiveAnswer.accept(it) }
+        answerIncoming(call) { receiver.accept(it) }
     }
 
     @PluginMethod
     fun declineIncoming(call: PluginCall) {
-        answerIncoming(call) { AppGraph.receiveAnswer.decline(it) }
+        answerIncoming(call) { receiver.decline(it) }
     }
 
     @PluginMethod
@@ -636,10 +490,13 @@ class BeamlinkPlugin : Plugin() {
         }
     }
 
+    /**
+     * Cancels inbound transfers and notifies each sender.
+     */
     @PluginMethod
     fun cancelReceive(call: PluginCall) {
         cancelExecutor.execute {
-            AppGraph.receiveCancel.cancelFromPhone()
+            receiver.cancel()
         }
         call.resolve()
     }
@@ -651,20 +508,10 @@ class BeamlinkPlugin : Plugin() {
     fun resumeReceive(call: PluginCall) {
         cancelExecutor.execute {
             try {
-                val session = AppGraph.sessions.all().firstOrNull {
-                    it.status == ReceiveSession.PAUSED && !AwaitingReceiveRule.isAwaiting(it)
-                }
-                if (session != null) {
-                    AppGraph.stallResume.resume(session.transferId)
-                }
+                receiver.resume()
                 call.resolve()
-            } catch (e: ProtocolException) {
-                if (e.code == DiskReserve.CODE) {
-                    call.resolve()
-                } else {
-                    call.reject(e.message ?: "Resume failed")
-                }
             } catch (e: Exception) {
+                Log.w(TAG, "Resume receive failed", e)
                 call.reject(e.message ?: "Resume failed")
             }
         }
@@ -674,7 +521,49 @@ class BeamlinkPlugin : Plugin() {
      * Asks the web view to open the transfers screen.
      */
     fun openTransfers() {
-        notifyListeners("openTransfers", JSObject(), true)
+        events.openTransfers()
+    }
+
+    /**
+     * Reads the file refs of a send request.
+     */
+    private fun sendFilesOf(files: JSArray?): List<SendController.File> {
+        if (files == null) return emptyList()
+        return (0 until files.length()).map { index ->
+            val item = files.getJSONObject(index)
+            SendController.File(
+                uri = item.optString("uri"),
+                name = item.optString("name", "file"),
+                size = item.optLong("size", 0L),
+            )
+        }
+    }
+
+    /**
+     * Hands a checked send to the foreground service.
+     */
+    private fun startSendService(request: SendController.Request) {
+        TransferForegroundService.startSend(
+            context,
+            ArrayList(request.files.map { it.uri }),
+            ArrayList(request.files.map { it.name }),
+            request.files.map { it.size }.toLongArray(),
+            request.targetIp,
+            requireNotNull(request.targetDeviceId) { "targetDeviceId required" },
+            request.tlsFingerprint,
+            request.tlsPort,
+        )
+    }
+
+    /**
+     * Own device id and public token, or null before approval.
+     */
+    private fun peerIdentity(): PeerListController.Identity? {
+        val tokens = AppGraph.tokenStore.load() ?: return null
+        return PeerListController.Identity(
+            deviceId = AppGraph.prefs.deviceId.ifBlank { tokens.deviceId },
+            publicToken = tokens.publicToken,
+        )
     }
 
     /**
@@ -697,6 +586,8 @@ class BeamlinkPlugin : Plugin() {
     }
 
     companion object {
+        private const val TAG = "BeamlinkPlugin"
+
         /**
          * Finds the registered Beamlink plugin on the bridge.
          */
