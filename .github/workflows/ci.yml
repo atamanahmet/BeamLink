@@ -97,7 +97,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
           cache: maven
       - name: Test
         run: mvn -B -ntp -pl beamlink-nexus -am test
@@ -119,7 +119,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
           cache: maven
       - name: Test
         run: mvn -B -ntp -pl beamlink-peer -am test
