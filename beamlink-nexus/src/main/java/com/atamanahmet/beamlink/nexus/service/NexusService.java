@@ -1,9 +1,13 @@
 package com.atamanahmet.beamlink.nexus.service;
 
+import com.atamanahmet.beamlink.common.service.TokenRenewRule;
 import com.atamanahmet.beamlink.nexus.config.NexusConfig;
 import com.atamanahmet.beamlink.nexus.domain.Nexus;
 import com.atamanahmet.beamlink.nexus.repository.NexusRepository;
 import com.atamanahmet.beamlink.nexus.security.DeviceTokenService;
+import com.atamanahmet.beamlink.nexus.security.enums.TokenType;
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.exceptions.JWTDecodeException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Slf4j
@@ -28,6 +33,9 @@ public class NexusService {
 
     /** Cheap cache of token_version, cleared on bump. */
     private volatile Integer tokenVersionCache;
+
+    /** Cached so that chunk requests do not decode the token. */
+    private volatile Instant publicTokenRenewAt;
 
     @PostConstruct
     public synchronized void init() {
@@ -52,12 +60,8 @@ public class NexusService {
         });
         tokenVersionCache = nexus.getTokenVersion();
 
-        if (nexus.getPublicToken() == null || !isRsaToken(nexus.getPublicToken())) {
-            nexus.setPublicToken(
-                    deviceTokenService.generatePublicToken(nexus.getNexusId(), nexus.getNexusId()));
-            persist();
-            log.info("Nexus peer public token generated.");
-        }
+        publicTokenRenewAt = renewAtOf(nexus.getPublicToken());
+        renewPublicTokenIfDue();
 
         log.info("Nexus loaded: name={}, nexusId={}", nexus.getNexusName(), nexus.getNexusId());
     }
@@ -74,15 +78,33 @@ public class NexusService {
     }
 
     /**
-     * Peek at token type without verifying.
+     * Reads the renew time without verifying. A missing or other token is due at once.
      */
-    private boolean isRsaToken(String token) {
+    private Instant renewAtOf(String token) {
         try {
-            DecodedJWT decoded = com.auth0.jwt.JWT.decode(token);
-            String type = decoded.getClaim("type").asString();
-            return "DEVICE_PUBLIC".equals(type);
-        } catch (Exception e) {
-            return false;
+            DecodedJWT decoded = JWT.decode(token);
+            if (!TokenType.DEVICE_PUBLIC.name().equals(decoded.getClaim("type").asString())) {
+                return Instant.EPOCH;
+            }
+            return TokenRenewRule.renewAt(decoded.getIssuedAtAsInstant(), decoded.getExpiresAtAsInstant());
+        } catch (JWTDecodeException e) {
+            return Instant.EPOCH;
+        }
+    }
+
+    private void renewPublicTokenIfDue() {
+        if (Instant.now().isBefore(publicTokenRenewAt)) {
+            return;
+        }
+        synchronized (this) {
+            if (Instant.now().isBefore(publicTokenRenewAt)) {
+                return;
+            }
+            String token = deviceTokenService.generatePublicToken(nexus.getNexusId(), nexus.getNexusId());
+            nexus.setPublicToken(token);
+            persist();
+            publicTokenRenewAt = renewAtOf(token);
+            log.info("Nexus peer public token generated.");
         }
     }
 
@@ -90,7 +112,7 @@ public class NexusService {
      * RSA-signed token nexus uses to identify itself to other nodes as a peer.
      */
     public String getPeerPublicToken() {
-        return nexus.getPublicToken();
+        return getPublicToken();
     }
 
     /**
@@ -228,11 +250,7 @@ public class NexusService {
     }
 
     public String getPublicToken() {
+        renewPublicTokenIfDue();
         return nexus.getPublicToken();
-    }
-
-    public synchronized void storePublicToken(String token) {
-        nexus.setPublicToken(token);
-        persist();
     }
 }
