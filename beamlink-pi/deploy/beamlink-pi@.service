@@ -1,0 +1,19 @@
+# Start for one user: systemctl enable --now beamlink-pi@<user>
+[Unit]
+Description=BeamLink receive peer
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=%i
+# Options such as -allow zip,iso go in /etc/beamlink-pi.conf
+EnvironmentFile=-/etc/beamlink-pi.conf
+ExecStart=/usr/local/bin/beamlink-pi serve $BEAMLINK_PI_OPTIONS
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
