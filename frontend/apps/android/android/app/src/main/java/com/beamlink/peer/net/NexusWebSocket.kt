@@ -22,6 +22,7 @@ class NexusWebSocket(
     private val prefs: NexusPrefs,
     private val tokenStore: TokenStore,
     private val onAuthLost: (() -> Unit)? = null,
+    private val onStatusTick: (() -> Unit)? = null,
     private val client: OkHttpClient = HttpJsonClient.buildSharedClient(),
 ) {
 
@@ -95,6 +96,7 @@ class NexusWebSocket(
         status = scheduler.scheduleAtFixedRate({
             if (!running.get()) return@scheduleAtFixedRate
             sendStatus(ws)
+            onStatusTick?.invoke()
         }, 30, 30, TimeUnit.SECONDS)
     }
 

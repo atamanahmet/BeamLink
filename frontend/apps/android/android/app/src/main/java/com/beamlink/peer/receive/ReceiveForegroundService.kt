@@ -59,6 +59,7 @@ class ReceiveForegroundService : Service() {
                 AppGraph.prefs,
                 AppGraph.tokenStore,
                 onAuthLost = { AppGraph.onAuthLost?.invoke() },
+                onStatusTick = { AppGraph.registration.refreshTokensIfDue() },
             )
             webSocket?.start()
         }

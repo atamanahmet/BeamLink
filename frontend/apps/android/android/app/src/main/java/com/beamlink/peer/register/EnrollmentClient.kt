@@ -123,6 +123,26 @@ class EnrollmentClient(
     }
 
     /**
+     * Gets new tokens when the public token is due. A failed call keeps the old ones.
+     */
+    fun refreshTokensIfDue() {
+        val tokens = tokenStore.load() ?: return
+        if (prefs.registrationState != NexusPrefs.STATE_APPROVED ||
+            !TokenRenewRule.isDue(tokens.publicToken, System.currentTimeMillis())
+        ) {
+            return
+        }
+        val deviceId = prefs.deviceId
+        if (deviceId.isBlank() || prefs.nexusUrl.isBlank() || prefs.tlsPin.isBlank()) {
+            return
+        }
+        val call = challengeAndToken(prefs.nexusUrl.trimEnd('/'), deviceId)
+        if (call.ok && call.authToken != null && call.publicToken != null && tokenStore.load() != null) {
+            tokenStore.save(tokens.copy(authToken = call.authToken, publicToken = call.publicToken))
+        }
+    }
+
+    /**
      * Resume token poll when local state is pending. Keeps the last interval.
      */
     fun resumePollIfPending(immediate: Boolean = false) {

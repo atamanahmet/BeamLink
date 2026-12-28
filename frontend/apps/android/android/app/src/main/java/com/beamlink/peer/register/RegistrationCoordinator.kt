@@ -168,6 +168,13 @@ class RegistrationCoordinator(
     }
 
     /**
+     * Replaces tokens that are close to expiry.
+     */
+    fun refreshTokensIfDue() {
+        executor.execute { enrollment.refreshTokensIfDue() }
+    }
+
+    /**
      * Stops enrollment token polling.
      */
     fun stopEnrollmentPoll() {
@@ -201,6 +208,7 @@ class RegistrationCoordinator(
      * Restarts the poll with an immediate call when the app returns.
      */
     fun onAppForeground() {
+        refreshTokensIfDue()
         applyPollOwner(EnrollmentPollOwnerRule.onForeground(prefs.registrationState))
     }
 
