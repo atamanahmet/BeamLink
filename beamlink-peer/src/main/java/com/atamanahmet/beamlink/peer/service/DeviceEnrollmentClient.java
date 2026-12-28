@@ -1,5 +1,6 @@
 package com.atamanahmet.beamlink.peer.service;
 
+import com.atamanahmet.beamlink.common.service.TokenRenewRule;
 import com.atamanahmet.beamlink.peer.config.DeviceConfig;
 import com.atamanahmet.beamlink.peer.config.NexusAddressHolder;
 import com.atamanahmet.beamlink.peer.domain.Device;
@@ -12,6 +13,9 @@ import com.atamanahmet.beamlink.peer.security.DeviceSignaturePayload;
 import com.atamanahmet.beamlink.peer.security.NexusTlsFingerprint;
 import com.atamanahmet.beamlink.peer.security.NexusTlsPin;
 import tools.jackson.databind.JsonNode;
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.exceptions.JWTDecodeException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,6 +24,7 @@ import reactor.core.scheduler.Schedulers;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -93,15 +98,29 @@ public class DeviceEnrollmentClient {
     }
 
     /**
-     * Sends the current TLS port to nexus one time per run, through a signed token call.
-     * The issued tokens are not stored. A failed call is tried again next time.
+     * Gets new tokens once per run, so nexus learns the TLS port, then again when the
+     * public token is due. A failed call is tried again next time.
      */
-    public void reportTlsPort() {
+    public void refreshTokens() {
         UUID deviceId = deviceService.getDeviceId();
-        if (tlsPortReported || deviceId == null) {
+        if (deviceId == null || (tlsPortReported && !publicTokenDue())) {
             return;
         }
-        tlsPortReported = challengeAndToken(deviceId).ok;
+        TokenCall call = challengeAndToken(deviceId);
+        if (call.ok) {
+            tlsPortReported = true;
+            deviceService.storeTokens(call.authToken, call.publicToken);
+        }
+    }
+
+    private boolean publicTokenDue() {
+        try {
+            DecodedJWT token = JWT.decode(deviceService.getPublicToken());
+            return !Instant.now().isBefore(
+                    TokenRenewRule.renewAt(token.getIssuedAtAsInstant(), token.getExpiresAtAsInstant()));
+        } catch (JWTDecodeException e) {
+            return true;
+        }
     }
 
     /**

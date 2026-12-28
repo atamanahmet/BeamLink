@@ -51,10 +51,10 @@ public class NetworkRegistrationService {
     }
 
     /**
-     * Tells nexus the TLS port of an approved device.
+     * Keeps the tokens of an approved device fresh and reports its TLS port.
      */
-    public void reportTlsPort() {
-        enrollmentClient.reportTlsPort();
+    public void refreshTokens() {
+        enrollmentClient.refreshTokens();
     }
 
     /**
